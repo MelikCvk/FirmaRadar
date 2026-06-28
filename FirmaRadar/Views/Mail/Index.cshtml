@@ -1,0 +1,235 @@
+@model List<FirmaRadar.Models.EmailLog>
+
+@{
+    ViewData["Title"] = "Mail Gönder";
+    var leads = ViewBag.Leads as List<FirmaRadar.Models.Lead> ?? new List<FirmaRadar.Models.Lead>();
+    var templates = ViewBag.Templates as List<FirmaRadar.Models.MailTemplate> ?? new List<FirmaRadar.Models.MailTemplate>();
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">📧 Mail Merkezi</div>
+        <div class="fr-topbar-subtitle">
+            Firma seç, şablon uygula ve mail gönderim geçmişini takip et.
+        </div>
+    </div>
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted">
+        @leads.Count e-posta adresli firma · @templates.Count aktif şablon
+    </div>
+
+    <div class="d-flex gap-2">
+        <a asp-controller="MailTemplates" asp-action="Create" class="btn btn-secondary">
+            + Şablon Ekle
+        </a>
+
+        <a asp-controller="MailTemplates" asp-action="Index" class="btn btn-dark">
+            Şablonları Yönet
+        </a>
+    </div>
+</div>
+
+@if (!leads.Any())
+{
+    <div class="alert alert-info">
+        E-posta adresi kayıtlı firma bulunamadı.
+        <a asp-controller="Leads" asp-action="Index" class="alert-link">
+            Firmalar ekranına git
+        </a>
+        ve firmalara e-posta adresi ekle.
+    </div>
+}
+else
+{
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="post" asp-controller="Mail" asp-action="Send" id="mailForm">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="templateId" id="templateIdInput" value="" />
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Firma Seç</label>
+                        <select name="leadId" id="leadSelect" class="form-select">
+                            @foreach (var item in leads)
+                            {
+                                <option value="@item.Id"
+                                        data-company="@item.CompanyName"
+                                        data-phone="@item.Phone"
+                                        data-email="@item.Email"
+                                        data-address="@item.Address"
+                                        data-city="@item.City"
+                                        data-district="@item.District">
+                                    @item.CompanyName — @item.Email
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Şablon Seç</label>
+                        <select id="templateSelect" class="form-select">
+                            <option value="">Şablon seçmeden devam et</option>
+
+                            @foreach (var template in templates)
+                            {
+                                <option value="@template.Id"
+                                        data-subject="@template.Subject"
+                                        data-body="@template.Body">
+                                    @(template.IsSystemTemplate ? "🌍" : "🏢") @template.TemplateName
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Konu</label>
+                        <input name="subject"
+                               id="subjectInput"
+                               class="form-control"
+                               placeholder="Mail konusu" />
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Mesaj</label>
+                        <textarea name="body"
+                                  id="bodyInput"
+                                  class="form-control"
+                                  rows="9"
+                                  placeholder="Mail içeriği"></textarea>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-4">
+                    <button class="btn btn-primary" type="submit" id="mailBtn">
+                        Mail Gönder
+                    </button>
+
+                    <a asp-controller="Leads" asp-action="Index" class="btn btn-secondary">
+                        Firmalara Git
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h5 class="mb-1">Mail Geçmişi</h5>
+        <div class="text-muted">@Model.Count kayıt listeleniyor.</div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            Henüz mail gönderilmedi.
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>E-posta</th>
+                        <th>Konu</th>
+                        <th>Durum</th>
+                        <th>Tarih</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.Email</td>
+                            <td class="text-muted small">@item.Subject</td>
+                            <td>
+                                @if (item.IsSuccess)
+                                {
+                                    <span class="fr-status fr-status-customer">Başarılı</span>
+                                }
+                                else
+                                {
+                                    <span class="fr-status fr-status-lost">Başarısız</span>
+                                }
+                            </td>
+                            <td class="small">@item.SentAt.ToString("dd.MM.yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function getLead() {
+            return document.getElementById("leadSelect")?.selectedOptions[0];
+        }
+
+        function replaceVariables(text) {
+            const lead = getLead();
+
+            if (!lead || !text) {
+                return text || "";
+            }
+
+            return text
+                .replaceAll("{FirmaAdi}", lead.dataset.company || "")
+                .replaceAll("{Telefon}", lead.dataset.phone || "")
+                .replaceAll("{Email}", lead.dataset.email || "")
+                .replaceAll("{Adres}", lead.dataset.address || "")
+                .replaceAll("{Il}", lead.dataset.city || "")
+                .replaceAll("{Ilce}", lead.dataset.district || "");
+        }
+
+        function applyTemplate() {
+            const select = document.getElementById("templateSelect");
+            const selected = select?.selectedOptions[0];
+            const templateIdInput = document.getElementById("templateIdInput");
+            const subjectInput = document.getElementById("subjectInput");
+            const bodyInput = document.getElementById("bodyInput");
+
+            if (!selected || !selected.value) {
+                templateIdInput.value = "";
+                subjectInput.value = "";
+                bodyInput.value = "";
+                return;
+            }
+
+            templateIdInput.value = selected.value;
+            subjectInput.value = replaceVariables(selected.dataset.subject || "");
+            bodyInput.value = replaceVariables(selected.dataset.body || "");
+        }
+
+        document.getElementById("templateSelect")?.addEventListener("change", applyTemplate);
+        document.getElementById("leadSelect")?.addEventListener("change", applyTemplate);
+
+        document.getElementById("mailForm")?.addEventListener("submit", function () {
+            const btn = document.getElementById("mailBtn");
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = "Gönderiliyor...";
+            }
+        });
+    </script>
+}

@@ -1,0 +1,62 @@
+﻿@model FirmaRadar.Models.SectorOption
+
+@{
+    ViewData["Title"] = "Sektör Düzenle";
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">✏️ Sektör Düzenle</div>
+        <div class="fr-topbar-subtitle">
+            Sektör adını, durumunu ve sıralamasını güncelle.
+        </div>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" asp-controller="SectorOptions" asp-action="Edit">
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" asp-for="Id" />
+
+            <div class="mb-3">
+                <label class="form-label">Sektör Adı</label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Sıralama</label>
+                <input asp-for="SortOrder" class="form-control" type="number" />
+                <span asp-validation-for="SortOrder" class="text-danger small"></span>
+            </div>
+
+            <div class="form-check mb-4">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label class="form-check-label">Aktif</label>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    Güncelle
+                </button>
+
+                <a asp-controller="SectorOptions"
+                       asp-action="Index"
+                       class="btn btn-secondary">
+                    Geri Dön
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

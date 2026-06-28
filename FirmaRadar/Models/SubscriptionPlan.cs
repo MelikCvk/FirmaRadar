@@ -1,0 +1,23 @@
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace FirmaRadar.Models
+{
+    public class SubscriptionPlan
+    {
+        public int Id { get; set; }
+
+        [Required]
+        [StringLength(100)]
+        public string PlanName { get; set; } = string.Empty;
+
+        public int LeadLimit { get; set; }
+        public int MailLimit { get; set; }
+        public int SmsLimit { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal MonthlyPrice { get; set; }
+
+        public bool IsUnlimited { get; set; } = false;
+    }
+}

@@ -1,0 +1,171 @@
+@model FirmaRadar.Models.Lead
+@using FirmaRadar.Helpers
+
+@{
+    ViewData["Title"] = "Firma Detayı";
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">🏢 Firma Detayı</div>
+        <div class="fr-topbar-subtitle">
+            @Model.CompanyName için iletişim, konum ve satış durumu bilgileri.
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+
+    <div class="col-lg-8">
+
+        <div class="card mb-4">
+            <div class="card-body">
+
+                <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+                    <div>
+                        <h3 class="mb-1">@Model.CompanyName</h3>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.Sector))
+                        {
+                            <div class="text-muted">@Model.Sector</div>
+                        }
+                    </div>
+
+                    <span class="fr-status @LeadStatuses.BadgeClass(Model.Status)">
+                        @Model.Status
+                    </span>
+                </div>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <div class="fr-info-box">
+                            <div class="fr-info-label">Telefon</div>
+                            <div class="fr-info-value">
+                                @(string.IsNullOrWhiteSpace(Model.Phone) ? "-" : Model.Phone)
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="fr-info-box">
+                            <div class="fr-info-label">E-posta</div>
+                            <div class="fr-info-value">
+                                @(string.IsNullOrWhiteSpace(Model.Email) ? "-" : Model.Email)
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="fr-info-box">
+                            <div class="fr-info-label">Website</div>
+                            <div class="fr-info-value">
+                                @if (!string.IsNullOrWhiteSpace(Model.Website))
+                                {
+                                    <a href="@Model.Website" target="_blank">@Model.Website</a>
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="fr-info-box">
+                            <div class="fr-info-label">Konum</div>
+                            <div class="fr-info-value">
+                                @($"{Model.City} / {Model.District}")
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="fr-info-box">
+                            <div class="fr-info-label">Adres</div>
+                            <div class="fr-info-value">
+                                @(string.IsNullOrWhiteSpace(Model.Address) ? "-" : Model.Address)
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="fr-info-box">
+                            <div class="fr-info-label">Notlar</div>
+                            <div class="fr-info-value">
+                                @(string.IsNullOrWhiteSpace(Model.Notes) ? "Henüz not eklenmemiş." : Model.Notes)
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <a asp-controller="Leads"
+                           asp-action="Edit"
+                           asp-route-id="@Model.Id"
+                           class="btn btn-primary">
+                        Düzenle
+                    </a>
+
+                    <a asp-controller="Leads"
+                           asp-action="Index"
+                           class="btn btn-secondary">
+                        Geri Dön
+                    </a>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <div class="col-lg-4">
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="mb-3">Radar Bilgisi</h5>
+
+                <div class="fr-mini-list">
+                    <div>
+                        <span>Oluşturulma</span>
+                        <strong>@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</strong>
+                    </div>
+
+                    <div>
+                        <span>Güncelleme</span>
+                        <strong>
+                            @(Model.UpdatedAt.HasValue ? Model.UpdatedAt.Value.ToString("dd.MM.yyyy HH:mm") : "-")
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>Google Puanı</span>
+                        <strong>
+                            @(Model.Rating.HasValue ? Model.Rating.Value.ToString("0.0") : "-")
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>Yorum Sayısı</span>
+                        <strong>
+                            @(Model.ReviewCount.HasValue ? Model.ReviewCount.Value.ToString() : "-")
+                        </strong>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.GoogleMapsUrl))
+                {
+                    <a href="@Model.GoogleMapsUrl"
+                           target="_blank"
+                           class="btn btn-secondary w-100 mt-3">
+                        Google Haritalar’da Aç
+                    </a>
+                }
+            </div>
+        </div>
+
+    </div>
+
+</div>

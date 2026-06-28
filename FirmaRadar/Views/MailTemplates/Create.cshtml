@@ -1,0 +1,75 @@
+﻿@model FirmaRadar.Models.MailTemplate
+@using Microsoft.AspNetCore.Http
+
+@{
+    ViewData["Title"] = "Mail Şablonu Ekle";
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">➕ Mail Şablonu Ekle</div>
+        <div class="fr-topbar-subtitle">
+            Tekrar kullanabileceğin hazır mail metni oluştur.
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" asp-controller="MailTemplates" asp-action="Create">
+            @Html.AntiForgeryToken()
+
+            @if (Context.Session.GetString("Role") == "SuperAdmin")
+            {
+                <div class="form-check mb-3">
+                    <input asp-for="IsSystemTemplate" class="form-check-input" />
+                    <label class="form-check-label">
+                        Sistem şablonu olarak oluştur
+                    </label>
+                </div>
+            }
+
+            <div class="mb-3">
+                <label class="form-label">Şablon Adı</label>
+                <input asp-for="TemplateName"
+                       class="form-control"
+                       placeholder="Örn: İlk Tanıtım Maili" />
+                <span asp-validation-for="TemplateName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Konu</label>
+                <input asp-for="Subject"
+                       class="form-control"
+                       placeholder="{FirmaAdi} için özel çözüm" />
+                <span asp-validation-for="Subject" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Mesaj</label>
+                <textarea asp-for="Body"
+                          class="form-control"
+                          rows="10"
+                          placeholder="Merhaba {FirmaAdi},&#10;&#10;Firmanız için sunduğumuz çözüm hakkında bilgi vermek isteriz."></textarea>
+                <span asp-validation-for="Body" class="text-danger small"></span>
+            </div>
+
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    Kaydet
+                </button>
+
+                <a asp-controller="MailTemplates"
+                       asp-action="Index"
+                       class="btn btn-secondary">
+                    Geri Dön
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

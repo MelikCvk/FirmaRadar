@@ -1,0 +1,166 @@
+@model List<FirmaRadar.Models.Lead>
+@using FirmaRadar.Helpers
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">🏢 Firma Havuzu</div>
+        <div class="fr-topbar-subtitle">
+            Kayıtlı firmaları filtrele, durumlarını takip et ve satış sürecini yönet.
+        </div>
+    </div>
+}
+@{
+    var statuses = LeadStatuses.All;
+    var selectedStatus = ViewBag.Status as string;
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" asp-controller="Leads" asp-action="Index" class="row g-3 align-items-end">
+
+            <div class="col-md-5">
+                <label class="form-label">Firma Ara</label>
+                <input name="search"
+                       value="@ViewBag.Search"
+                       class="form-control"
+                       placeholder="Firma adı, telefon, e-posta, şehir veya ilçe" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Durum</label>
+                <select name="status" class="form-select">
+                    <option value="">Tüm Durumlar</option>
+
+                    @foreach (var status in statuses)
+                    {
+                        <option value="@status" selected="@(selectedStatus == status)">
+                            @status
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    Filtrele
+                </button>
+
+                <a asp-controller="Leads" asp-action="Index" class="btn btn-secondary w-100">
+                    Temizle
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted">
+        Toplam @Model.Count firma listeleniyor.
+    </div>
+
+    <a asp-controller="Leads" asp-action="Create" class="btn btn-primary">
+        + Firma Ekle
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Firma</th>
+                    <th>Telefon</th>
+                    <th>E-posta</th>
+                    <th>Şehir / İlçe</th>
+                    <th>Durum</th>
+                    <th width="220">İşlem</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @if (Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@item.CompanyName</strong>
+
+                                @if (!string.IsNullOrWhiteSpace(item.Website))
+                                {
+                                    <div>
+                                        <a href="@item.Website" target="_blank" class="text-muted small">
+                                            @item.Website
+                                        </a>
+                                    </div>
+                                }
+                            </td>
+
+                            <td>@item.Phone</td>
+                            <td>@item.Email</td>
+                            <td>@item.City / @item.District</td>
+
+                            <td>
+                                <span class="fr-status @LeadStatuses.BadgeClass(item.Status)">
+                                    @item.Status
+                                </span>
+                            </td>
+
+                            <td>
+                                <div class="d-flex gap-1 flex-wrap">
+                                    <a asp-controller="Leads"
+                                           asp-action="Details"
+                                           asp-route-id="@item.Id"
+                                           class="btn btn-secondary btn-sm">
+                                        Detay
+                                    </a>
+
+                                    <a asp-controller="Leads"
+                                           asp-action="Edit"
+                                           asp-route-id="@item.Id"
+                                           class="btn btn-warning btn-sm">
+                                        Düzenle
+                                    </a>
+
+                                    <form asp-controller="Leads"
+                                          asp-action="Delete"
+                                          asp-route-id="@item.Id"
+                                          method="post"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Bu firma silinsin mi?')">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <button type="submit" class="btn btn-danger btn-sm">
+                                            Sil
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            Henüz firma bulunamadı.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+    </div>
+</div>

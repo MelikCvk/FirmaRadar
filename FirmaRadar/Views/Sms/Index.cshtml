@@ -1,0 +1,253 @@
+@model List<FirmaRadar.Models.SmsLog>
+
+@{
+    ViewData["Title"] = "SMS Gönder";
+    var leads = ViewBag.Leads as List<FirmaRadar.Models.Lead> ?? new List<FirmaRadar.Models.Lead>();
+    var statuses = ViewBag.Statuses as List<string> ?? new List<string>();
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">💬 SMS Merkezi</div>
+        <div class="fr-topbar-subtitle">
+            Tekil veya toplu SMS gönder, gönderim geçmişini takip et.
+        </div>
+    </div>
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted">
+        @leads.Count telefon numaralı firma
+    </div>
+
+    <a asp-controller="Leads" asp-action="Index" class="btn btn-secondary">
+        Firmalara Git
+    </a>
+</div>
+
+@if (!leads.Any())
+{
+    <div class="alert alert-info">
+        Telefon numarası kayıtlı firma bulunamadı.
+        <a asp-controller="Leads" asp-action="Create" class="alert-link">
+            Firma ekle
+        </a>
+        veya mevcut firmalara telefon numarası ekle.
+    </div>
+}
+else
+{
+    <div class="row g-4 mb-4">
+
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="mb-1">Tekil SMS</h5>
+                    <p class="text-muted mb-3">Seçtiğin tek bir firmaya SMS gönder.</p>
+
+                    <form method="post" asp-controller="Sms" asp-action="Send" id="smsFormSingle">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label">Firma Seç</label>
+                            <select name="leadId" class="form-select">
+                                @foreach (var item in leads)
+                                {
+                                    <option value="@item.Id">
+                                        @item.CompanyName — @item.Phone
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">SMS Mesajı</label>
+                            <textarea name="message"
+                                      id="smsMessageSingle"
+                                      class="form-control sms-message"
+                                      rows="5"
+                                      maxlength="160"
+                                      placeholder="Merhaba, firmanız için özel çözümümüz hakkında bilgi vermek isteriz."></textarea>
+
+                            <div class="d-flex justify-content-between mt-2">
+                                <div class="text-muted small">Maksimum 160 karakter</div>
+                                <div class="text-muted small">
+                                    <span class="sms-counter">0</span>/160
+                                </div>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary" type="submit" id="smsBtnSingle">
+                            SMS Gönder
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="mb-1">Toplu SMS</h5>
+                    <p class="text-muted mb-3">Seçilen gruptaki firmalara sırayla SMS gönder.</p>
+
+                    <form method="post" asp-controller="Sms" asp-action="SendBulk" id="smsFormBulk">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label">Hedef Grup</label>
+                            <select name="targetGroup" id="targetGroupSelect" class="form-select">
+                                <option value="all">Tüm telefon numarası olan firmalar</option>
+                                <option value="new">Yeni firmalar</option>
+                                <option value="customers">Müşteri olanlar</option>
+                                <option value="status">Duruma göre seç</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3" id="statusSelectWrapper" style="display:none;">
+                            <label class="form-label">Durum Seç</label>
+                            <select name="targetStatus" class="form-select">
+                                @foreach (var status in statuses)
+                                {
+                                    <option value="@status">@status</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">SMS Mesajı</label>
+                            <textarea name="message"
+                                      id="smsMessageBulk"
+                                      class="form-control sms-message"
+                                      rows="5"
+                                      maxlength="160"
+                                      placeholder="Merhaba, firmanız için özel çözümümüz hakkında bilgi vermek isteriz."></textarea>
+
+                            <div class="d-flex justify-content-between mt-2">
+                                <div class="text-muted small">Maksimum 160 karakter</div>
+                                <div class="text-muted small">
+                                    <span class="sms-counter">0</span>/160
+                                </div>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-dark"
+                                type="submit"
+                                id="smsBtnBulk"
+                                onclick="return confirm('Seçilen gruba toplu SMS gönderilsin mi?')">
+                            Toplu SMS Gönder
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h5 class="mb-1">SMS Geçmişi</h5>
+        <div class="text-muted">@Model.Count kayıt listeleniyor.</div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            Henüz SMS gönderilmedi.
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Telefon</th>
+                        <th>Mesaj</th>
+                        <th>Durum</th>
+                        <th>Tarih</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.ToPhone</td>
+                            <td class="text-muted small">@item.Message</td>
+                            <td>
+                                @if (item.IsSuccess)
+                                {
+                                    <span class="fr-status fr-status-customer">Başarılı</span>
+                                }
+                                else
+                                {
+                                    <span class="fr-status fr-status-lost" title="@item.ErrorMessage">
+                                        Başarısız
+                                    </span>
+                                }
+                            </td>
+                            <td class="small">@item.SentAt.ToString("dd.MM.yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        document.querySelectorAll(".sms-message").forEach(function (textarea) {
+            textarea.addEventListener("input", function () {
+                const counter = textarea.parentElement.querySelector(".sms-counter");
+                if (counter) {
+                    counter.textContent = textarea.value.length;
+                }
+            });
+        });
+
+        const targetGroupSelect = document.getElementById("targetGroupSelect");
+        const statusSelectWrapper = document.getElementById("statusSelectWrapper");
+
+        if (targetGroupSelect && statusSelectWrapper) {
+            targetGroupSelect.addEventListener("change", function () {
+                statusSelectWrapper.style.display =
+                    targetGroupSelect.value === "status" ? "block" : "none";
+            });
+        }
+
+        document.getElementById("smsFormSingle")?.addEventListener("submit", function () {
+            const btn = document.getElementById("smsBtnSingle");
+
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = "Gönderiliyor...";
+            }
+        });
+
+        document.getElementById("smsFormBulk")?.addEventListener("submit", function () {
+            const btn = document.getElementById("smsBtnBulk");
+
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = "Toplu gönderim yapılıyor...";
+            }
+        });
+    </script>
+}

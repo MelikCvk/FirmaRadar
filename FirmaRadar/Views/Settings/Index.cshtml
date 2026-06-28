@@ -1,0 +1,85 @@
+﻿@using Microsoft.AspNetCore.Http
+
+@{
+    ViewData["Title"] = "Ayarlar";
+    var isSuperAdmin = Context.Session.GetString("Role") == "SuperAdmin";
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">⚙️ Ayarlar Merkezi</div>
+        <div class="fr-topbar-subtitle">
+            FirmaRadar hesap, gönderim ve sistem ayarlarını tek yerden yönet.
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+
+    @if (!isSuperAdmin)
+    {
+        <div class="col-md-6 col-xl-4">
+            <a asp-controller="MailSettings" asp-action="Index" class="fr-settings-card">
+                <div class="fr-settings-icon">📧</div>
+                <div>
+                    <h5>Mail Ayarları</h5>
+                    <p>SMTP sunucu, gönderici maili ve mail şifresi bilgilerini yönet.</p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-xl-4">
+            <a asp-controller="SmsSettings" asp-action="Index" class="fr-settings-card">
+                <div class="fr-settings-icon">💬</div>
+                <div>
+                    <h5>SMS Ayarları</h5>
+                    <p>SMS sağlayıcı bilgilerini ve aktif gönderim hesabını yönet.</p>
+                </div>
+            </a>
+        </div>
+    }
+
+    <div class="col-md-6 col-xl-4">
+        <a asp-controller="SectorOptions" asp-action="Index" class="fr-settings-card">
+            <div class="fr-settings-icon">🏷️</div>
+            <div>
+                <h5>Sektör Yönetimi</h5>
+                <p>Firma arama ekranında kullanılacak sektörleri ekle, düzenle veya pasife al.</p>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <a asp-controller="MailTemplates" asp-action="Index" class="fr-settings-card">
+            <div class="fr-settings-icon">📄</div>
+            <div>
+                <h5>Mail Şablonları</h5>
+                <p>Sistem ve firmaya özel mail şablonlarını yönet.</p>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <a asp-controller="Leads" asp-action="Index" class="fr-settings-card">
+            <div class="fr-settings-icon">🏢</div>
+            <div>
+                <h5>Firma Verileri</h5>
+                <p>Kayıtlı firma havuzunu görüntüle, düzenle ve satış durumlarını yönet.</p>
+            </div>
+        </a>
+    </div>
+
+    @if (isSuperAdmin)
+    {
+        <div class="col-md-6 col-xl-4">
+            <a asp-controller="SuperAdmin" asp-action="Index" class="fr-settings-card">
+                <div class="fr-settings-icon">🛡️</div>
+                <div>
+                    <h5>Sistem Yönetimi</h5>
+                    <p>Firmaları, kullanıcıları, paketleri ve genel SaaS yönetimini kontrol et.</p>
+                </div>
+            </a>
+        </div>
+    }
+
+</div>

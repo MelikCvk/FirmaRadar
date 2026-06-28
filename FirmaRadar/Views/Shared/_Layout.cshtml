@@ -1,0 +1,87 @@
+@using Microsoft.AspNetCore.Http
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - FirmaRadar</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+
+<body>
+    <div class="fr-app">
+
+        <aside class="fr-sidebar">
+            <div class="fr-brand">
+                <div class="fr-radar-logo">
+                    <div class="fr-radar-sweep"></div>
+                    <div class="fr-radar-dot"></div>
+                </div>
+
+                <div>
+                    <div class="fr-brand-title">FirmaRadar</div>
+                    <div class="fr-brand-subtitle">SaaS CRM</div>
+                </div>
+            </div>
+
+            <nav class="fr-menu">
+                <a asp-controller="Home" asp-action="Index" class="fr-menu-item">📊 Panel</a>
+                <a asp-controller="SuperAdmin" asp-action="Index" class="fr-menu-item">🛡️ SuperAdmin</a>
+                <a asp-controller="Leads" asp-action="Index" class="fr-menu-item">🏢 Firmalar</a>
+                <a asp-controller="Leads" asp-action="Create" class="fr-menu-item">➕ Firma Ekle</a>
+                <a asp-controller="Search" asp-action="Index" class="fr-menu-item">🔎 Firma Ara</a>
+                <a asp-controller="Mail" asp-action="Index" class="fr-menu-item">📧 Mail Gönder</a>
+                <a asp-controller="Sms" asp-action="Index" class="fr-menu-item">💬 SMS Gönder</a>
+                <a asp-controller="MailTemplates" asp-action="Index" class="fr-menu-item">📄 Mail Şablonları</a>
+                <a asp-controller="Settings" asp-action="Index" class="fr-menu-item">⚙️ Ayarlar</a>
+            </nav>
+
+            <div class="fr-sidebar-footer">
+                <a asp-controller="Account" asp-action="Logout" class="fr-menu-item fr-logout">🚪 Çıkış</a>
+            </div>
+        </aside>
+
+        <main class="fr-main">
+
+            <header class="fr-topbar">
+                <div class="fr-page-header">
+                    @if (IsSectionDefined("PageHeader"))
+                    {
+                        @RenderSection("PageHeader", required: false)
+                    }
+                    else
+                    {
+                        <div>
+                            <div class="fr-topbar-title">FirmaRadar</div>
+                            <div class="fr-topbar-subtitle">
+                                Satış takibi ve firma yönetim paneli
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="fr-user-card">
+                    <div class="fr-user-title">Kullanıcı</div>
+                    <div class="fr-user-subtitle">
+                        @Context.Session.GetString("FullName") · @Context.Session.GetString("Role")
+                    </div>
+                </div>
+            </header>
+
+            <section class="fr-content">
+                @RenderBody()
+            </section>
+
+        </main>
+
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

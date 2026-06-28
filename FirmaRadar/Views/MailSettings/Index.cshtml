@@ -1,0 +1,81 @@
+﻿@model FirmaRadar.Models.TenantMailSetting
+
+@{
+    ViewData["Title"] = "Mail Ayarları";
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">📧 Mail Ayarları</div>
+        <div class="fr-topbar-subtitle">
+            Kendi mail hesabın üzerinden gönderim yapmak için SMTP bilgilerini yönet.
+        </div>
+    </div>
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" asp-controller="MailSettings" asp-action="Index">
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="TenantId" />
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">SMTP Host</label>
+                    <input asp-for="SmtpHost" class="form-control" placeholder="smtp.gmail.com" />
+                    <span asp-validation-for="SmtpHost" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">SMTP Port</label>
+                    <input asp-for="SmtpPort" class="form-control" placeholder="587" />
+                    <span asp-validation-for="SmtpPort" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Mail Adresi</label>
+                    <input asp-for="MailAddress" class="form-control" placeholder="info@firma.com" />
+                    <span asp-validation-for="MailAddress" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Mail Şifresi / Uygulama Şifresi</label>
+                    <input asp-for="MailPassword" type="password" class="form-control" />
+                    <span asp-validation-for="MailPassword" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Gönderici Adı</label>
+                    <input asp-for="SenderName" class="form-control" placeholder="Firma Adı" />
+                    <span asp-validation-for="SenderName" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    Ayarları Kaydet
+                </button>
+
+                <a asp-controller="Settings" asp-action="Index" class="btn btn-secondary">
+                    Geri Dön
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

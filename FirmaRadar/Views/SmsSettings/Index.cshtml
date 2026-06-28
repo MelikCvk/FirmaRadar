@@ -1,0 +1,113 @@
+﻿@model FirmaRadar.Models.TenantSmsSetting
+
+<h2 class="page-title">SMS Ayarları</h2>
+<p class="page-subtitle">SMS sağlayıcını seç, sadece gerekli bilgileri gir.</p>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<form method="post" class="firma-form">
+
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="TenantId" />
+
+    <div class="mb-3">
+        <label>SMS Sağlayıcı</label>
+        <select asp-for="ProviderName" id="providerSelect" class="form-select">
+            <option value="Netgsm">Netgsm</option>
+            <option value="IletiMerkezi">İleti Merkezi</option>
+            <option value="Verimor">Verimor</option>
+            <option value="Mutlucell">Mutlucell</option>
+        </select>
+    </div>
+
+    <div class="mb-3 provider-field username-field">
+        <label>Kullanıcı Adı</label>
+        <input asp-for="Username" class="form-control" placeholder="Kullanıcı adı" />
+    </div>
+
+    <div class="mb-3 provider-field password-field">
+        <label>Şifre</label>
+        <input asp-for="Password" type="password" class="form-control" placeholder="Şifre" />
+    </div>
+
+    <div class="mb-3 provider-field api-key-field">
+        <label>API Key</label>
+        <input asp-for="ApiKey" class="form-control" placeholder="API Key" />
+    </div>
+
+    <div class="mb-3 provider-field api-secret-field">
+        <label>API Secret</label>
+        <input asp-for="ApiSecret" type="password" class="form-control" placeholder="API Secret" />
+    </div>
+
+    <div class="mb-3 provider-field customer-code-field">
+        <label>Müşteri Kodu</label>
+        <input asp-for="CustomerCode" class="form-control" placeholder="Müşteri kodu" />
+    </div>
+
+    <div class="mb-3 provider-field header-field">
+        <label>SMS Başlığı</label>
+        <input asp-for="Header" class="form-control" placeholder="Örn: FIRMAADI" />
+    </div>
+
+    <div class="form-check mb-3">
+        <input asp-for="IsActive" class="form-check-input" />
+        <label class="form-check-label">Aktif</label>
+    </div>
+
+    <button class="btn btn-primary">Ayarları Kaydet</button>
+</form>
+
+@section Scripts {
+    <script>
+        function updateProviderFields() {
+            const provider = document.getElementById("providerSelect").value;
+
+            document.querySelectorAll(".provider-field").forEach(x => {
+                x.style.display = "none";
+            });
+
+            if (provider === "Netgsm") {
+                show(".username-field");
+                show(".password-field");
+                show(".header-field");
+            }
+
+            if (provider === "IletiMerkezi") {
+                show(".customer-code-field");
+                show(".username-field");
+                show(".password-field");
+                show(".header-field");
+            }
+
+            if (provider === "Verimor") {
+                show(".api-key-field");
+                show(".api-secret-field");
+                show(".header-field");
+            }
+
+            if (provider === "Mutlucell") {
+                show(".username-field");
+                show(".password-field");
+                show(".header-field");
+            }
+        }
+
+        function show(selector) {
+            document.querySelector(selector).style.display = "block";
+        }
+
+        document.getElementById("providerSelect")
+            .addEventListener("change", updateProviderFields);
+
+        updateProviderFields();
+    </script>
+}

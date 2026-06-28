@@ -1,0 +1,418 @@
+﻿@model List<FirmaRadar.Models.PlaceResult>
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">🔎 Firma Tarama Merkezi</div>
+        <div class="fr-topbar-subtitle">
+            Ülke, şehir, çoklu ilçe ve sektörlere göre yeni firmalar keşfet.
+        </div>
+    </div>
+}
+
+@{
+    var sectors = ViewBag.Sectors as List<string> ?? new List<string>();
+    var selectedSectors = ViewBag.SelectedSectors as List<string> ?? new List<string>();
+    var selectedDistricts = ViewBag.SelectedDistricts as List<string> ?? new List<string>();
+    var selectAllSectors = ViewBag.SelectAllSectors == true;
+}
+
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger">
+        <strong>Arama Hatası:</strong>
+        <div class="mt-2">@ViewBag.ApiError</div>
+    </div>
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="post" asp-controller="Search" asp-action="Index" id="searchForm">
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" name="countryPlaceId" id="countryPlaceId" value="@ViewBag.CountryPlaceId" />
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Ülke <span class="text-danger">*</span></label>
+                    <select name="country" id="countrySelect" class="form-select">
+                        <option value="Türkiye" data-code="TR" selected="@(ViewBag.Country == "Türkiye")">Türkiye</option>
+                        <option value="Amerika Birleşik Devletleri" data-code="US" selected="@(ViewBag.Country == "Amerika Birleşik Devletleri")">Amerika Birleşik Devletleri</option>
+                        <option value="Almanya" data-code="DE" selected="@(ViewBag.Country == "Almanya")">Almanya</option>
+                        <option value="Fransa" data-code="FR" selected="@(ViewBag.Country == "Fransa")">Fransa</option>
+                        <option value="İngiltere" data-code="GB" selected="@(ViewBag.Country == "İngiltere")">İngiltere</option>
+                        <option value="İtalya" data-code="IT" selected="@(ViewBag.Country == "İtalya")">İtalya</option>
+                        <option value="İspanya" data-code="ES" selected="@(ViewBag.Country == "İspanya")">İspanya</option>
+                        <option value="Hollanda" data-code="NL" selected="@(ViewBag.Country == "Hollanda")">Hollanda</option>
+                        <option value="Belçika" data-code="BE" selected="@(ViewBag.Country == "Belçika")">Belçika</option>
+                        <option value="İsviçre" data-code="CH" selected="@(ViewBag.Country == "İsviçre")">İsviçre</option>
+                        <option value="Azerbaycan" data-code="AZ" selected="@(ViewBag.Country == "Azerbaycan")">Azerbaycan</option>
+                        <option value="Birleşik Arap Emirlikleri" data-code="AE" selected="@(ViewBag.Country == "Birleşik Arap Emirlikleri")">Birleşik Arap Emirlikleri</option>
+                        <option value="Suudi Arabistan" data-code="SA" selected="@(ViewBag.Country == "Suudi Arabistan")">Suudi Arabistan</option>
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Şehir</label>
+                    <input name="city"
+                           id="cityInput"
+                           class="form-control"
+                           value="@ViewBag.City"
+                           placeholder="İstanbul, Ankara, New York..." />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">İlçe / Bölge Çoklu Seçim</label>
+
+                    <div class="fr-tag-input">
+                        <input id="districtInput"
+                               type="text"
+                               class="form-control"
+                               placeholder="Kadıköy yaz, Enter'a bas" />
+
+                        <button type="button" class="btn btn-secondary" id="addDistrictBtn">
+                            Ekle
+                        </button>
+                    </div>
+
+                    <div id="districtTags" class="fr-tag-list mt-2">
+                        @foreach (var district in selectedDistricts)
+                        {
+                            <span class="fr-tag" data-value="@district">
+                                @district
+                                <button type="button" class="fr-tag-remove">×</button>
+                                <input type="hidden" name="selectedDistricts" value="@district" />
+                            </span>
+                        }
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Mahalle</label>
+                    <input name="neighborhood"
+                           class="form-control"
+                           value="@ViewBag.Neighborhood"
+                           placeholder="Fenerbahçe, Atatürk, Mevlana..." />
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Sektörler <span class="text-danger">*</span></label>
+
+                    <div class="fr-sector-collapse">
+                        <button type="button" class="fr-sector-toggle" id="sectorToggle">
+                            <span>›</span>
+                            <strong>Sektör Seç</strong>
+                            <small id="selectedSectorCount">(0)</small>
+                        </button>
+
+                        <div class="fr-sector-panel" id="sectorPanel">
+                            <div class="fr-sector-top">
+                                <label class="fr-sector-item fr-sector-all">
+                                    <input type="checkbox"
+                                           name="selectAllSectors"
+                                           value="true"
+                                           id="selectAllSectors"
+                                    @(selectAllSectors ? "checked" : "") />
+                                    <span>Tümü</span>
+                                </label>
+                            </div>
+
+                            <div class="fr-sector-grid">
+                                @foreach (var sector in sectors)
+                                {
+                                    <label class="fr-sector-item">
+                                        <input type="checkbox"
+                                               name="selectedSectors"
+                                               value="@sector"
+                                               class="sector-checkbox"
+                                        @(selectedSectors.Contains(sector) ? "checked" : "") />
+                                        <span>@sector</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Özel Sektör</label>
+                    <input name="customSector"
+                           class="form-control"
+                           value="@ViewBag.CustomSector"
+                           placeholder="Örn: CNC atölyesi, halı yıkama, medikal firma..." />
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    Firmaları Tara
+                </button>
+
+                <a asp-controller="Search" asp-action="Index" class="btn btn-secondary">
+                    Temizle
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model != null && Model.Any())
+{
+    <form method="post" asp-controller="Search" asp-action="SaveSelected">
+        @Html.AntiForgeryToken()
+
+        <input type="hidden" name="country" value="@ViewBag.Country" />
+        <input type="hidden" name="countryPlaceId" value="@ViewBag.CountryPlaceId" />
+        <input type="hidden" name="city" value="@ViewBag.City" />
+        <input type="hidden" name="neighborhood" value="@ViewBag.Neighborhood" />
+        <input type="hidden" name="selectAllSectors" value="@selectAllSectors" />
+        <input type="hidden" name="customSector" value="@ViewBag.CustomSector" />
+
+        @foreach (var district in selectedDistricts)
+        {
+            <input type="hidden" name="selectedDistricts" value="@district" />
+        }
+
+        @foreach (var sector in selectedSectors)
+        {
+            <input type="hidden" name="selectedSectors" value="@sector" />
+        }
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="mb-1">Bulunan Firmalar</h5>
+                <div class="text-muted">@Model.Count firma listelendi.</div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit"
+                        name="saveMode"
+                        value="selected"
+                        class="btn btn-primary">
+                    Seçilenleri Kaydet
+                </button>
+
+                <button type="submit"
+                        name="saveMode"
+                        value="all"
+                        class="btn btn-dark"
+                        onclick="return confirm('Listelenen tüm firmalar kaydedilsin mi?')">
+                    Tümünü Kaydet
+                </button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th width="45">
+                                <input type="checkbox" id="selectAllPlaces" />
+                            </th>
+                            <th>Firma</th>
+                            <th>Sektör</th>
+                            <th>İlçe</th>
+                            <th>Telefon</th>
+                            <th>Adres</th>
+                            <th>Puan</th>
+                            <th>Yorum</th>
+                            <th>Google</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @for (var i = 0; i < Model.Count; i++)
+                        {
+                            var item = Model[i];
+
+                            <tr>
+                                <td>
+                                    <input type="checkbox"
+                                           class="place-checkbox"
+                                           name="selectedIndexes"
+                                           value="@i" />
+                                </td>
+
+                                <td>
+                                    <strong>@item.CompanyName</strong>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.Website))
+                                    {
+                                        <div>
+                                            <a href="@item.Website" target="_blank" class="text-muted small">
+                                                @item.Website
+                                            </a>
+                                        </div>
+                                    }
+
+                                    <input type="hidden" name="places[@i].PlaceId" value="@item.PlaceId" />
+                                    <input type="hidden" name="places[@i].CompanyName" value="@item.CompanyName" />
+                                    <input type="hidden" name="places[@i].Phone" value="@item.Phone" />
+                                    <input type="hidden" name="places[@i].Website" value="@item.Website" />
+                                    <input type="hidden" name="places[@i].Address" value="@item.Address" />
+                                    <input type="hidden" name="places[@i].GoogleMapsUrl" value="@item.GoogleMapsUrl" />
+                                    <input type="hidden" name="places[@i].Rating" value="@item.Rating" />
+                                    <input type="hidden" name="places[@i].ReviewCount" value="@item.ReviewCount" />
+                                    <input type="hidden" name="places[@i].SearchSector" value="@item.SearchSector" />
+                                    <input type="hidden" name="places[@i].SearchDistrict" value="@item.SearchDistrict" />
+                                </td>
+
+                                <td>@(string.IsNullOrWhiteSpace(item.SearchSector) ? "-" : item.SearchSector)</td>
+                                <td>@(string.IsNullOrWhiteSpace(item.SearchDistrict) ? "-" : item.SearchDistrict)</td>
+                                <td>@(string.IsNullOrWhiteSpace(item.Phone) ? "-" : item.Phone)</td>
+                                <td>@(string.IsNullOrWhiteSpace(item.Address) ? "-" : item.Address)</td>
+                                <td>@(item.Rating.HasValue ? item.Rating.Value.ToString("0.0") : "-")</td>
+                                <td>@(item.ReviewCount.HasValue ? item.ReviewCount.Value.ToString() : "-")</td>
+
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(item.GoogleMapsUrl))
+                                    {
+                                        <a href="@item.GoogleMapsUrl" target="_blank" class="btn btn-dark btn-sm">
+                                            Aç
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </form>
+}
+else
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            Henüz arama yapılmadı veya sonuç bulunamadı.
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        const countrySelect = document.getElementById("countrySelect");
+        const countryPlaceId = document.getElementById("countryPlaceId");
+
+        function syncCountryCode() {
+            const selected = countrySelect?.selectedOptions[0];
+            if (selected && countryPlaceId) {
+                countryPlaceId.value = selected.dataset.code || "";
+            }
+        }
+
+        countrySelect?.addEventListener("change", syncCountryCode);
+        syncCountryCode();
+
+        const districtInput = document.getElementById("districtInput");
+        const districtTags = document.getElementById("districtTags");
+        const addDistrictBtn = document.getElementById("addDistrictBtn");
+
+        function addDistrict(value) {
+            const district = value.trim();
+
+            if (!district) return;
+
+            const exists = [...districtTags.querySelectorAll(".fr-tag")]
+                .some(x => x.dataset.value.toLowerCase() === district.toLowerCase());
+
+            if (exists) {
+                districtInput.value = "";
+                return;
+            }
+
+            const tag = document.createElement("span");
+            tag.className = "fr-tag";
+            tag.dataset.value = district;
+            tag.innerHTML = `
+                ${district}
+                <button type="button" class="fr-tag-remove">×</button>
+                <input type="hidden" name="selectedDistricts" value="${district}" />
+            `;
+
+            districtTags.appendChild(tag);
+            districtInput.value = "";
+        }
+
+        addDistrictBtn?.addEventListener("click", function () {
+            addDistrict(districtInput.value);
+        });
+
+        districtInput?.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                addDistrict(districtInput.value);
+            }
+        });
+
+        districtTags?.addEventListener("click", function (e) {
+            if (e.target.classList.contains("fr-tag-remove")) {
+                e.target.closest(".fr-tag").remove();
+            }
+        });
+
+        const sectorToggle = document.getElementById("sectorToggle");
+        const sectorPanel = document.getElementById("sectorPanel");
+        const selectAllSectors = document.getElementById("selectAllSectors");
+        const selectedSectorCount = document.getElementById("selectedSectorCount");
+
+        function updateSectorCount() {
+            const checked = document.querySelectorAll(".sector-checkbox:checked").length;
+            selectedSectorCount.textContent = `(${checked})`;
+        }
+
+        sectorToggle?.addEventListener("click", function () {
+            sectorPanel.classList.toggle("open");
+            sectorToggle.classList.toggle("active");
+        });
+
+        selectAllSectors?.addEventListener("change", function () {
+            document.querySelectorAll(".sector-checkbox").forEach(function (checkbox) {
+                if (selectAllSectors.checked) {
+                    checkbox.checked = true;
+                    checkbox.disabled = true;
+                } else {
+                    checkbox.checked = false;
+                    checkbox.disabled = false;
+                }
+            });
+
+            updateSectorCount();
+        });
+
+        document.querySelectorAll(".sector-checkbox").forEach(function (checkbox) {
+            checkbox.addEventListener("change", updateSectorCount);
+        });
+
+        if (selectAllSectors && selectAllSectors.checked) {
+            document.querySelectorAll(".sector-checkbox").forEach(function (checkbox) {
+                checkbox.checked = true;
+                checkbox.disabled = true;
+            });
+        }
+
+        updateSectorCount();
+
+        const selectAllPlaces = document.getElementById("selectAllPlaces");
+
+        selectAllPlaces?.addEventListener("change", function () {
+            document.querySelectorAll(".place-checkbox").forEach(function (checkbox) {
+                checkbox.checked = selectAllPlaces.checked;
+            });
+        });
+    </script>
+}

@@ -1,0 +1,59 @@
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace FirmaRadar.Models
+{
+    public class Lead
+    {
+        public int Id { get; set; }
+
+        public int? TenantId { get; set; }
+
+        [Required]
+        [StringLength(250)]
+        public string CompanyName { get; set; } = string.Empty;
+
+        [StringLength(50)]
+        public string? Phone { get; set; }
+
+        [StringLength(150)]
+        public string? Email { get; set; }
+
+        [StringLength(250)]
+        public string? Website { get; set; }
+
+        [StringLength(500)]
+        public string? Address { get; set; }
+
+        [StringLength(100)]
+        public string? City { get; set; }
+
+        [StringLength(100)]
+        public string? District { get; set; }
+
+        [StringLength(100)]
+        public string? Sector { get; set; }
+
+        [StringLength(250)]
+        public string? GooglePlaceId { get; set; }
+
+        [StringLength(500)]
+        public string? GoogleMapsUrl { get; set; }
+
+        [Column(TypeName = "decimal(3,2)")]
+        public decimal? Rating { get; set; }
+
+        public int? ReviewCount { get; set; }
+
+        [StringLength(50)]
+        public string Status { get; set; } = "Yeni";
+
+        public string? Notes { get; set; }
+
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+        public DateTime? UpdatedAt { get; set; }
+
+        public Tenant? Tenant { get; set; }
+    }
+}

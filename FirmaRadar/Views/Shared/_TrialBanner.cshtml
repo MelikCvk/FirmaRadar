@@ -1,0 +1,12 @@
+@using Microsoft.AspNetCore.Http
+
+@if (Context.Session.GetString("Role") == "Trial")
+{
+    <div class="fr-trial-banner">
+        <div class="fr-trial-banner-text">
+            <i class="ti ti-info-circle"></i>
+            Deneme hesabındasın · her aramada ilk 10 sonucu görüyorsun
+        </div>
+        <a href="#" class="fr-trial-banner-btn">Üyelik al →</a>
+    </div>
+}

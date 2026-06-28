@@ -1,0 +1,70 @@
+﻿@model List<FirmaRadar.Models.Tenant>
+
+<h2 class="page-title">SuperAdmin Paneli</h2>
+<p class="page-subtitle">Tüm müşterileri, kullanıcıları ve sistem kullanımını yönet.</p>
+
+<div class="row">
+    <div class="col-md-3 mb-3">
+        <div class="stat-card bg-radar">
+            <h6>Toplam Müşteri</h6>
+            <h2>@ViewBag.TotalTenants</h2>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="stat-card bg-green">
+            <h6>Toplam Kullanıcı</h6>
+            <h2>@ViewBag.TotalUsers</h2>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="stat-card bg-orange">
+            <h6>Toplam Firma</h6>
+            <h2>@ViewBag.TotalLeads</h2>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="stat-card bg-purple">
+            <h6>SMS / Mail</h6>
+            <h2>@ViewBag.TotalSms / @ViewBag.TotalEmails</h2>
+        </div>
+    </div>
+</div>
+
+<h5 class="mt-4">Müşteri Firmalar</h5>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Firma</th>
+            <th>Paket</th>
+            <th>Durum</th>
+            <th>Kayıt Tarihi</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Id</td>
+                <td>@item.CompanyName</td>
+                <td>@item.PackageName</td>
+                <td>
+                    @if (item.IsActive)
+                    {
+                        <span class="badge bg-success">Aktif</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">Pasif</span>
+                    }
+                </td>
+                <td>@item.CreatedAt</td>
+            </tr>
+        }
+    </tbody>
+</table>

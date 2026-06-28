@@ -1,0 +1,125 @@
+@model FirmaRadar.Models.Lead
+
+@{
+    ViewData["Title"] = "Firma Düzenle";
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">✏️ Firma Düzenle</div>
+        <div class="fr-topbar-subtitle">
+            @Model.CompanyName bilgilerini güncelle.
+        </div>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" asp-controller="Leads" asp-action="Edit">
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="TenantId" />
+            <input type="hidden" asp-for="CreatedAt" />
+            <input type="hidden" asp-for="GooglePlaceId" />
+            <input type="hidden" asp-for="GoogleMapsUrl" />
+            <input type="hidden" asp-for="Rating" />
+            <input type="hidden" asp-for="ReviewCount" />
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Firma Adı <span class="text-danger">*</span></label>
+                    <input asp-for="CompanyName" class="form-control" required />
+                    <span asp-validation-for="CompanyName" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Telefon</label>
+                    <input asp-for="Phone" class="form-control" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">E-posta</label>
+                    <input asp-for="Email" class="form-control" type="email" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Website</label>
+                    <input asp-for="Website" class="form-control" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Şehir</label>
+                    <input asp-for="City" class="form-control" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">İlçe</label>
+                    <input asp-for="District" class="form-control" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Sektör</label>
+                    <input asp-for="Sector" class="form-control" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Durum</label>
+                    <select asp-for="Status" class="form-select">
+                        @if (ViewBag.Statuses != null)
+                        {
+                            foreach (var status in ViewBag.Statuses)
+                            {
+                                <option value="@status" selected="@(Model.Status == status)">
+                                    @status
+                                </option>
+                            }
+                        }
+                        else
+                        {
+                            <option value="@Model.Status">@Model.Status</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Adres</label>
+                    <textarea asp-for="Address" class="form-control" rows="2"></textarea>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Notlar</label>
+                    <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    Güncelle
+                </button>
+
+                <a asp-controller="Leads"
+                       asp-action="Details"
+                       asp-route-id="@Model.Id"
+                       class="btn btn-secondary">
+                    Detay
+                </a>
+
+                <a asp-controller="Leads"
+                       asp-action="Index"
+                       class="btn btn-secondary">
+                    Geri Dön
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

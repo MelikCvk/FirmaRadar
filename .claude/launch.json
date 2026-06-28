@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "firmaradar",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "FirmaRadar/FirmaRadar.csproj", "--urls", "http://localhost:5264"],
+      "port": 5264
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+<h2 class="page-title">Bugünün Radar Özeti</h2>
+<p class="page-subtitle">FirmaRadar genel görünüm ve satış takibi</p>
+
+<div class="row mb-4">
+
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <h6>Toplam Firma</h6>
+            <h2>@ViewBag.TotalLeads</h2>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <h6>Bugün Eklenen</h6>
+            <h2>@ViewBag.TodayLeads</h2>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <h6>Yeni Firmalar</h6>
+            <h2>@ViewBag.NewLeads</h2>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <h6>Müşteri Olanlar</h6>
+            <h2 style="color:#21C285;">@ViewBag.Customers</h2>
+        </div>
+    </div>
+
+</div>
+
+<div class="row">
+
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-body">
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="mb-1">Hızlı İşlemler</h5>
+                        <p class="text-muted mb-0">En sık kullanılan işlemler</p>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-controller="Leads" asp-action="Create" class="btn btn-primary">➕ Firma Ekle</a>
+                    <a asp-controller="Leads" asp-action="Index" class="btn btn-dark">🏢 Firmalar</a>
+                    <a asp-controller="Search" asp-action="Index" class="btn btn-secondary">🔎 Firma Ara</a>
+                    <a asp-controller="Mail" asp-action="Index" class="btn btn-secondary">📧 Mail Gönder</a>
+                    <a asp-controller="Sms" asp-action="Index" class="btn btn-secondary">💬 SMS Gönder</a>
+                    <a asp-controller="MailTemplates" asp-action="Index" class="btn btn-secondary">📄 Şablonlar</a>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-body">
+
+                <h5 class="mb-3">Satış Hunisi</h5>
+
+                <table class="table mb-0">
+                    <tbody>
+                        <tr>
+                            <td>Yeni Firma</td>
+                            <td class="text-end">@ViewBag.NewLeads</td>
+                        </tr>
+                        <tr>
+                            <td>Mail Gönderildi</td>
+                            <td class="text-end">@ViewBag.MailSent</td>
+                        </tr>
+                        <tr>
+                            <td>Müşteri Oldu</td>
+                            <td class="text-end">@ViewBag.Customers</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 mb-4">
+
+        <div class="card">
+            <div class="card-body">
+                <h5 class="mb-3">Sistem Durumu</h5>
+
+                <div class="d-flex flex-column gap-2">
+                    <div>🟢 Veritabanı Bağlı</div>
+                    <div>🟢 Firma Modülü Aktif</div>
+                    <div>🟢 Mail Modülü Aktif</div>
+                    <div>🟢 Şablon Sistemi Aktif</div>
+                    <div>🟡 SMS Sağlayıcı Test Bekliyor</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-body">
+                <h5 class="mb-3">Radar Notu</h5>
+                <p class="text-muted mb-0">
+                    Bugün eklenen firmaları düzenli takip et. Mail gönderilen firmalara 2-3 gün sonra tekrar dönüş yap.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+</div>
