@@ -32,4 +32,4 @@ Sunucuya yayın, yedek ve ayarlar: [YAYIN.md](YAYIN.md)
 
 ## Güvenlik
 
-Anahtar ve şifreler depoya konmaz. Google, SMTP, SMS ve PayTR bilgileri sunucuda şifreli saklanır; `App_Data` klasörü git'e girmez.
+Anahtar ve şifreler depoya konmaz. Panelden girilen SMTP, SMS, Google ve PayTR şifreleri şifreli saklanır; `App_Data` klasörü git'e girmez.
