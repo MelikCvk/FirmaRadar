@@ -367,3 +367,6 @@ appsettings.Local.json
 yayin/
 *.zip
 *.bak
+
+# Ücretsiz arama verisi (telefon ve e-posta içerir)
+firma-verisi*.db

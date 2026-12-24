@@ -289,6 +289,83 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         Assert.Equal(240, o.Db(d => d.Leads.Count(x => x.TenantId == id)));
     }
 
+    /// <summary>firma-verisi.py'nin ürettiği dosyanın küçük bir örneği.</summary>
+    private static void AcikVeriYaz(string klasor, string ad, params (string Id, string Ad, string Kategori, string Ilce, string Mahalle, string? Tel, string? Eposta)[] firmalar)
+    {
+        using var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(klasor, ad)};Pooling=False");
+        c.Open();
+        void Calistir(string sql, params object?[] p)
+        {
+            using var k = c.CreateCommand();
+            k.CommandText = sql;
+            for (var i = 0; i < p.Length; i++) k.Parameters.AddWithValue("$" + i, p[i] ?? DBNull.Value);
+            k.ExecuteNonQuery();
+        }
+        Calistir("""
+            CREATE TABLE Firma (IlceSade TEXT NOT NULL, Id TEXT NOT NULL, Ad TEXT NOT NULL, AdSade TEXT NOT NULL, Kategori TEXT NOT NULL, Ilce TEXT NOT NULL, Mahalle TEXT, MahalleSade TEXT, Adres TEXT,
+              Telefon TEXT, Site TEXT, Eposta TEXT, Guven REAL NOT NULL, PRIMARY KEY (IlceSade, Id)) WITHOUT ROWID;
+            CREATE TABLE Kategori (Ad TEXT PRIMARY KEY, Yol TEXT NOT NULL); CREATE TABLE Bilgi (Ad TEXT PRIMARY KEY, Deger TEXT);
+            INSERT INTO Kategori VALUES ('orthodontics', ',health_care,dental_clinic,orthodontics,'), ('cafe', ',food_and_drink,cafe,'), ('gym', ',gym,');
+            """);
+        foreach (var (a, d) in new[] { ("Surum", "1"), ("Il", "İstanbul"), ("Sayi", firmalar.Length.ToString()) }) Calistir("INSERT INTO Bilgi VALUES ($0, $1)", a, d);
+        foreach (var f in firmalar)
+            Calistir("INSERT INTO Firma VALUES ($0,$1,$2,$3,$4,$5,$6,$7,'Sokak 1',$8,'https://site.ornek.com',$9,0.9)", AcikVeriSektor.Sade(f.Ilce), f.Id, f.Ad, $" {AcikVeriSektor.Sade(f.Ad)} ", f.Kategori, f.Ilce, f.Mahalle, AcikVeriSektor.Sade(f.Mahalle), f.Tel, f.Eposta);
+    }
+
+    [Fact]
+    public async Task Ucretsiz_arama_googlea_gitmez_hak_dusurmez_ve_epostayla_kaydeder()
+    {
+        using var o = new Ortam();
+        o.Ag.Yanit = Google;
+        AcikVeriYaz(o.Klasor, "firma-verisi-1.db", ("eski", "Eski Diş", "orthodontics", "Kâğıthane", "Merkez", null, null));
+        AcikVeriYaz(o.Klasor, "firma-verisi-2.db",
+            ("1", "Beyaz Ortodonti", "orthodontics", "Kâğıthane", "Çağlayan", "0212 000 00 01", "bir@ornek.com"),
+            ("2", "ŞİRİN DİŞ-HEKİMİ", "gym", "Kâğıthane", "Merkez", "0212 000 00 02", null),
+            ("3", "Dişli Makine", "gym", "Kâğıthane", "Merkez", "0212 000 00 03", null),
+            ("4", "Kadıköy Diş", "orthodontics", "Kadıköy", "Moda", "0216 000 00 04", "dort@ornek.com"),
+            ("5", "Köşe Kahve", "cafe", "Kâğıthane", "Merkez", "0212 000 00 05", "bes@ornek.com"));
+        var (t, id, _) = await o.MusteriAsync();
+        var hak = o.Db(d => d.TenantUsages.Where(x => x.TenantId == id).Sum(x => x.SearchCount));
+        async Task<string> Ham(params (string, string)[] a) => await (await t.Gonder("/firma-ara", [("country", "Türkiye"), ("countryPlaceId", "TR"), .. a])).Content.ReadAsStringAsync();
+        async Task<string[]> Ara(params (string, string)[] a) => Regex.Matches(await Ham(a), "\\.PlaceId\" value=\"([^\"]+)").Select(x => x.Groups[1].Value).ToArray();
+        (string, string) dis = ("selectedSectors", "Diş Kliniği"), kagithane = ("selectedDistricts", "kağıthane");
+
+        // En yeni dosya okunur; kategori alt dalı ve addaki tam kelime tutar, "Dişli" tutmaz
+        Assert.Equal(["ov:1", "ov:2"], await Ara(dis, kagithane, ("city", "istanbul")));
+        Assert.Equal(["ov:1", "ov:2", "ov:4"], (await Ara(dis)).Order());
+        Assert.Equal(["ov:1"], await Ara(dis, kagithane, ("neighborhood", "ÇAĞLAYAN Mah.")));
+        Assert.Equal(["ov:1"], await Ara(dis, kagithane, ("onlyEmail", "true")));
+        Assert.Equal(["ov:5"], await Ara(("customSector", "köşe")));
+        Assert.Contains("bu ilçe bulunamadı: Çankaya", WebUtility.HtmlDecode(await Ham(dis, ("selectedDistricts", "Çankaya"))));
+        Assert.Contains("yalnızca İstanbul için", WebUtility.HtmlDecode(await Ham(dis, ("city", "Bursa"))));
+
+        // Kaydedince e-posta hazırdır, sonraki aramada görünmez
+        var html = await Ham(dis, kagithane);
+        var alanlar = Regex.Matches(html, "<input type=\"hidden\" name=\"(places\\[[^\"]+)\" value=\"([^\"]*)\"").Select(m => (m.Groups[1].Value, WebUtility.HtmlDecode(m.Groups[2].Value))).ToArray();
+        await t.GonderSayfadan("/firma-ara", "/firma-ara/kaydet", [.. alanlar, ("country", "Türkiye"), ("countryPlaceId", "TR"), ("city", "İstanbul"), ("source", "acik"), ("saveMode", "all")]);
+        var l = o.Db(d => d.Leads.Where(x => x.TenantId == id).OrderBy(x => x.GooglePlaceId).ToList());
+        Assert.Equal(2, l.Count);
+        Assert.Equal(("bir@ornek.com", EmailStatuses.Found, "Kâğıthane", "Sokak 1, Çağlayan Mah., Kâğıthane/İstanbul"), (l[0].Email, l[0].EmailStatus, l[0].District, l[0].Address));
+        Assert.Null(l[1].Email);
+        Assert.Contains("2 firma zaten listenizde", WebUtility.HtmlDecode(await Ham(dis, kagithane)));
+
+        Assert.Equal(hak, o.Db(d => d.TenantUsages.Where(x => x.TenantId == id).Sum(x => x.SearchCount)));
+        Assert.DoesNotContain(o.Ag.Istekler, x => x.Adres.Contains("places.googleapis"));
+
+        // Google aynı firmayı başka kimlikle verirse telefonundan tanınır; çöpteyse eski kaydı geri gelir
+        (string, string)[] google = [("places[0].PlaceId", "g1"), ("places[0].CompanyName", "Beyaz"), ("places[0].Phone", "(0212) 000 00 01"), ("country", "Türkiye"), ("countryPlaceId", "TR"), ("saveMode", "all")];
+        await t.GonderSayfadan("/firma-ara", "/firma-ara/kaydet", google);
+        Assert.Equal(2, o.Db(d => d.Leads.Count(x => x.TenantId == id)));
+        o.Sql($"UPDATE Leads SET DeletedAt = {DateTime.Now}, UnsubscribedAt = {DateTime.Now} WHERE Id = {l[0].Id}");
+        await t.GonderSayfadan("/firma-ara", "/firma-ara/kaydet", google);
+        Assert.NotNull(o.Db(d => d.Leads.Single(x => x.Id == l[0].Id)).UnsubscribedAt);
+        Assert.Equal(2, o.Db(d => d.Leads.IgnoreQueryFilters().Count(x => x.TenantId == id)));
+    }
+
+    [Fact]
+    public void Her_hazir_sektorun_ucretsiz_aramada_karsiligi_var() =>
+        Assert.Equal(SectorOptions.All.SelectMany(x => x.Names).Order(), AcikVeriSektor.Hepsi.Keys.Order());
+
     [Fact]
     public async Task Arama_siniri_ve_google_hatasi()
     {

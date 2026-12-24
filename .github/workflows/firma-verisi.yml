@@ -1,0 +1,45 @@
+# Ücretsiz firma aramasının verisini (Overture Maps, İstanbul) her ay yeniler ve sunucudaki App_Data klasörüne koyar.
+# Dosyada telefon ve e-posta vardır; depo herkese açık olduğu için depoya ya da çalışma çıktılarına konmaz, doğrudan sunucuya gider.
+# Site açık kalır. Yeni veri eksik görünürse yüklenmez, eskisi kullanılmaya devam eder. Elle: Actions → "Firma verisi" → Run workflow.
+name: Firma verisi (her ay)
+
+on:
+  schedule:
+    - cron: '17 1 22 * *'   # her ayın 22'si; Overture ay ortasında yeni sürüm çıkarır
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/firma-verisi.yml', '.github/scripts/firma-verisi.py']
+
+concurrency:
+  group: firma-verisi
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  veri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      FTP_SERVER: 104.247.162.18
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_KLASORU: ${{ vars.FTP_KLASORU || vars.SITE_HOST || 'firmaradar.cevikpos.com' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Veriyi hazırla
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install -q 'pyarrow>=18,<25' 'requests>=2.32,<3' 'shapely>=2,<3'
+          "$RUNNER_TEMP/v/bin/python" .github/scripts/firma-verisi.py "İstanbul" "$RUNNER_TEMP/veri.db" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Sunucuya yükle
+        env:
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$FTP_PASSWORD" ] || [ -z "$FTP_USERNAME" ]; then echo "::error::FTP_USERNAME ya da FTP_PASSWORD secret'ı eksik."; exit 1; fi
+          sudo apt-get install -y -qq lftp >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq lftp >/dev/null)
+          .github/scripts/yedek.sh firma-verisi "$RUNNER_TEMP/veri.db" "firma-verisi-$(date -u +%Y%m%d%H%M%S).db"

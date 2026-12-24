@@ -6,7 +6,7 @@
     <div>
         <div class="fr-topbar-title">Firma Ara</div>
         <div class="fr-topbar-subtitle">
-            Google Haritalar üzerinden sektör ve konuma göre potansiyel firmaları bulun.
+            Sektör ve konuma göre potansiyel firmaları bulun.
         </div>
     </div>
 }
@@ -16,13 +16,15 @@
     var sectors = (ViewBag.Sectors as List<IGrouping<string, FirmaRadar.Models.SectorOption>>) ?? [];
     var selectedSectors = ViewBag.SelectedSectors as List<string> ?? new List<string>();
     var selectedDistricts = ViewBag.SelectedDistricts as List<string> ?? new List<string>();
+    var acik = ViewBag.AcikVeri as FirmaRadar.Services.AcikVeri.Dosya;
+    var acikMi = ViewBag.Source == "acik";
 }
 
 <div class="search-page">
     <div class="search-hero">
         <div>
             <h1>Firma Ara</h1>
-            <p>Google Haritalar üzerinden sektör ve konuma göre potansiyel firmaları bulun.</p>
+            <p>Sektör ve konuma göre potansiyel firmaları bulun.</p>
         </div>
         <a asp-controller="Leads" asp-action="Index" class="btn btn-secondary">
             <i class="ti ti-building-store me-1"></i> Firmalarım
@@ -45,6 +47,26 @@
                 @Html.AntiForgeryToken()
 
                 <input type="hidden" name="countryPlaceId" id="countryPlaceId" value="@ViewBag.CountryPlaceId" />
+
+                @if (acik != null)
+                {
+                    <div class="search-kaynak" role="radiogroup" aria-label="Arama kaynağı">
+                        <label>
+                            <input type="radio" name="source" value="acik" checked="@acikMi" />
+                            <span><b>Ücretsiz arama</b><small>@acik.Il, @acik.Sayi.ToString("N0") firma. Bilinen e-postalar hazır gelir, arama hakkınız düşmez.</small></span>
+                        </label>
+                        <label>
+                            <input type="radio" name="source" value="google" checked="@(!acikMi)" />
+                            <span><b>Google Haritalar</b><small>Her şehir ve ülke, puan ve yorum sayısıyla. Arama hakkı kullanır.</small></span>
+                        </label>
+                    </div>
+                    <datalist id="ilceler">
+                        @foreach (var x in acik.Ilceler)
+                        {
+                            <option value="@x"></option>
+                        }
+                    </datalist>
+                }
 
                 <div class="search-form-grid">
                     <div class="search-field">
@@ -74,7 +96,7 @@
                     <div class="search-field search-field-wide">
                         <label class="form-label">İlçe / Bölge</label>
                         <div class="fr-tag-input">
-                            <input id="districtInput" type="text" class="form-control" placeholder="Kadıköy yaz, Enter'a bas" />
+                            <input id="districtInput" type="text" list="ilceler" class="form-control" placeholder="Kadıköy yaz, Enter'a bas" />
                             <button type="button" class="btn btn-secondary" id="addDistrictBtn">Ekle</button>
                         </div>
 
@@ -138,6 +160,18 @@
                     </div>
                 </div>
 
+                @if (acik != null)
+                {
+                    <div class="mt-3" data-kaynak="acik" hidden="@(!acikMi)">
+                        <label class="form-check">
+                            <input type="checkbox" class="form-check-input" name="onlyEmail" value="true" checked="@(ViewBag.OnlyEmail == true)" />
+                            <span class="form-check-label">Yalnızca e-postası olan firmalar</span>
+                        </label>
+                        <div class="text-muted small mt-2">Bir aramada en çok @(ViewBag.Trial == true ? SearchController.TrialResults : FirmaRadar.Services.AcikVeri.EnCok) firma gelir. Kaydettikten sonra aynı aramayı yapınca sıradakiler gelir. Kaynak: <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener noreferrer">Overture Maps Foundation</a>.</div>
+                    </div>
+                }
+
+                <div data-kaynak="google" hidden="@acikMi">
                 @if (ViewBag.Trial != true)
                 {
                     <div class="search-field mt-3">
@@ -154,6 +188,7 @@
                 {
                     <div class="text-muted small mt-2">Bu ay kalan Google isteği: <b>@(await google.RemainingAsync()) / @google.Limit</b> (<a href="/yonetim/ayarlar">sınırı değiştir</a>)</div>
                 }
+                </div>
 
                 <div class="search-actions">
                     <button type="submit" class="btn btn-primary" id="searchBtn">
@@ -177,7 +212,7 @@
     {
         <div class="card mb-4"><div class="card-body">
             <strong>Daha fazla firma için mahalle mahalle tarayın</strong>
-            <p class="text-muted small mb-2">Google bir aramada en çok 60 firma verir. Mahalle seçip yeniden arayınca yeni firmalar gelir.</p>
+            <p class="text-muted small mb-2">@(acikMi ? "Mahalle seçip yeniden arayınca yalnızca o mahallelerin firmaları gelir." : "Google bir aramada en çok 60 firma verir. Mahalle seçip yeniden arayınca yeni firmalar gelir.")</p>
             <div class="fr-tag-list" id="mahalleler">
                 @foreach (var x in mahalleler)
                 {
@@ -198,6 +233,8 @@
             <input type="hidden" name="city" value="@ViewBag.City" />
             <input type="hidden" name="neighborhood" value="@ViewBag.Neighborhood" />
             <input type="hidden" name="customSector" value="@ViewBag.CustomSector" />
+            <input type="hidden" name="source" value="@ViewBag.Source" />
+            <input type="hidden" name="onlyEmail" value="@(ViewBag.OnlyEmail == true ? "true" : "false")" />
 
             @foreach (var district in selectedDistricts)
             {
@@ -212,7 +249,7 @@
             <div class="search-results-head">
                 <div>
                     <h2>Bulunan Firmalar</h2>
-                    <p>@Model.Count yeni firma.</p>
+                    <p>@(ViewBag.Total is int toplam && toplam > Model.Count ? $"{toplam:N0} yeni firmadan {Model.Count} tanesi gösteriliyor." : $"{Model.Count} yeni firma.")@(Model.Any(x => x.Email != null) ? $" {Model.Count(x => x.Email != null)} tanesinin e-postası var." : "")</p>
                 </div>
 
                 <div class="search-save-actions">
@@ -243,11 +280,14 @@
                             <div class="search-result-main">
                                 <div class="search-result-title-row">
                                     <h3>@(string.IsNullOrWhiteSpace(item.CompanyName) ? "Firma adı bulunamadı" : item.CompanyName)</h3>
+                                    @if (item.Rating.HasValue)
+                                    {
                                     <span class="search-rating">
                                         <i class="ti ti-star-filled"></i>
-                                        @(item.Rating.HasValue ? item.Rating.Value.ToString("0.0") : "-")
+                                        @item.Rating.Value.ToString("0.0")
                                         <small>/ @(item.ReviewCount.HasValue ? item.ReviewCount.Value.ToString() : "0") yorum</small>
                                     </span>
+                                    }
                                 </div>
 
                                 <div class="search-result-meta">
@@ -259,6 +299,13 @@
                                         <i class="ti ti-phone"></i>
                                         <span>@(string.IsNullOrWhiteSpace(item.Phone) ? "Telefon yok" : item.Phone)</span>
                                     </div>
+                                    @if (!string.IsNullOrWhiteSpace(item.Email))
+                                    {
+                                        <div>
+                                            <i class="ti ti-mail"></i>
+                                            <span>@item.Email</span>
+                                        </div>
+                                    }
                                     <div>
                                         <i class="ti ti-category"></i>
                                         <span>@(string.IsNullOrWhiteSpace(item.SearchSector) ? "Sektör belirtilmedi" : item.SearchSector)</span>
@@ -292,6 +339,7 @@
                                 <input type="hidden" name="places[@i].PlaceId" value="@item.PlaceId" />
                                 <input type="hidden" name="places[@i].CompanyName" value="@item.CompanyName" />
                                 <input type="hidden" name="places[@i].Phone" value="@item.Phone" />
+                                <input type="hidden" name="places[@i].Email" value="@item.Email" />
                                 <input type="hidden" name="places[@i].Website" value="@item.Website" />
                                 <input type="hidden" name="places[@i].Address" value="@item.Address" />
                                 <input type="hidden" name="places[@i].GoogleMapsUrl" value="@item.GoogleMapsUrl" />
@@ -317,7 +365,7 @@
                 <div class="search-kilit-kutu">
                     <div class="search-lock-icon"><i class="ti ti-lock"></i></div>
                     <h3>Daha fazla firma için üyelik alın</h3>
-                    <p>Deneme hesabında her aramada en çok 10 firma gelir. Ücretli paketlerde bu sayı 60'a çıkar.</p>
+                    <p>Deneme hesabında her aramada en çok 10 firma gelir. Ücretli paketlerde bu sayı @(acikMi ? "500'e" : "60'a") çıkar.</p>
                     <a href="/paketim" class="btn btn-primary">Üyelik al</a>
                 </div>
             </div>
@@ -347,6 +395,11 @@
 
         countrySelect?.addEventListener("change", syncCountryCode);
         syncCountryCode();
+
+        // Kaynak değişince yalnızca o kaynağın seçenekleri görünür
+        document.querySelectorAll("[name=source][type=radio]").forEach(x => x.addEventListener("change", function () {
+            document.querySelectorAll("[data-kaynak]").forEach(y => y.hidden = y.dataset.kaynak !== x.value);
+        }));
 
         const districtInput = document.getElementById("districtInput");
         const districtTags = document.getElementById("districtTags");

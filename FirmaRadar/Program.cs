@@ -88,6 +88,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options
     .UseSqlite(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = paths.DatabaseFile, ForeignKeys = true }.ToString())
     .AddInterceptors(SqliteFunctions.Instance));
 
+builder.Services.AddSingleton<AcikVeri>();
 builder.Services.AddSingleton<EmailFinder>();
 builder.Services.AddHttpClient(EmailFinder.ClientName).ConfigurePrimaryHttpMessageHandler(PublicOnlyHandler.Create);
 builder.Services.AddSingleton<EmailDiscoveryWorker>();

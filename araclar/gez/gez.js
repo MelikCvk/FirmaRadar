@@ -11,6 +11,7 @@ const sorunlar = [], sorun = (...x) => { sorunlar.push(x.join(" ")); console.log
 const bekle = (ad, sart) => sart ? console.log("tamam", ad) : sorun(ad);
 
 for (const k of [veri, shot]) { fs.rmSync(k, { recursive: true, force: true }); fs.mkdirSync(k, { recursive: true }); }
+execFileSync("python3", [path.join(__dirname, "../../.github/scripts/firma-verisi.py"), "--ornek", veri + "/firma-verisi-ornek.db"]);
 
 const adlar = ["Örnek Diş Kliniği", "Numune Ağız ve Diş", "Deneme Polikliniği", "Temsili Diş Merkezi", "Misal Ortodonti", "Taslak Gülüş Kliniği", "Örnek Çocuk Diş", "Numune İmplant Merkezi", "Deneme Diş Estetik", "Temsili Ağız Sağlığı", "Misal Diş Hekimi", "Taslak Dental"];
 function sahteGoogle() {
@@ -96,7 +97,14 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     await m.click("button:has-text('Ödemeyi yaptım')"); bekle("ödeme bildirimi", (await yazi(m)).includes("Bildiriminiz alındı"));
     await y.goto(B + "/yonetim"); await y.screenshot({ path: shot + "/yonetim-havale.png" }); await y.click("text=Ödendi, paketi aç"); bekle("havale onayı", (await yazi(y)).includes("paketi açıldı"));
 
-    await m.goto(B + "/firma-ara"); await m.fill("#cityInput", "İstanbul");
+    // Ücretsiz arama: Google'a gitmeden, e-postası hazır firmalar
+    await m.goto(B + "/firma-ara"); await m.fill("#districtInput", "Kağıthane"); await m.press("#districtInput", "Enter"); await m.fill("[name=customSector]", "Diş kliniği");
+    await m.check("[name=onlyEmail]"); await m.click("#searchForm [type=submit]"); await m.waitForSelector(".place-checkbox");
+    bekle("ücretsiz arama 15 firma", await m.locator(".place-checkbox").count() === 15 && (await yazi(m)).includes("15 tanesinin e-postası var")); await m.screenshot({ path: shot + "/ucretsiz-ara.png", fullPage: true });
+    const cepAra = await ac("cep", await m.context().storageState()); await cepAra.goto(B + "/firma-ara"); await cepAra.screenshot({ path: shot + "/ucretsiz-ara-cep.png" });
+    await m.locator(".place-checkbox").first().check(); await m.click("[name=saveMode][value=selected]"); bekle("ücretsiz firma e-postasıyla kaydedildi", (await yazi(m)).includes("1 tanesinin e-postası hazır") && await m.locator(".place-checkbox").count() === 14);
+
+    await m.goto(B + "/firma-ara"); await m.check("[name=source][value=google]"); bekle("kaynak değişince seçenekler değişir", await m.isVisible("#depthSelect") && !await m.isVisible("[name=onlyEmail]")); await m.fill("#cityInput", "İstanbul");
     for (const d of ["Kadıköy", "Üsküdar"]) { await m.fill("#districtInput", d); await m.press("#districtInput", "Enter"); }
     await m.fill("[name=customSector]", "Diş kliniği"); await m.click("#searchForm [type=submit]"); await m.waitForSelector(".place-checkbox");
     bekle("arama sonucu 24", await m.locator(".place-checkbox").count() === 24);

@@ -1,10 +1,11 @@
-﻿namespace FirmaRadar.Models
+namespace FirmaRadar.Models
 {
     public class PlaceResult
     {
         public string? PlaceId { get; set; }
         public string? CompanyName { get; set; }
         public string? Phone { get; set; }
+        public string? Email { get; set; }
         public string? Website { get; set; }
         public string? Address { get; set; }
         public string? GoogleMapsUrl { get; set; }

@@ -17,9 +17,11 @@ namespace FirmaRadar.Controllers
         private readonly LimitService _limitService;
         private readonly ILogger<SearchController> _logger;
         private readonly GoogleQuota _quota;
+        private readonly AcikVeri _acikVeri;
 
-        public SearchController(GooglePlacesService googlePlacesService, AppDbContext context, LimitService limitService, ILogger<SearchController> logger, GoogleQuota quota)
+        public SearchController(GooglePlacesService googlePlacesService, AppDbContext context, LimitService limitService, ILogger<SearchController> logger, GoogleQuota quota, AcikVeri acikVeri)
         {
+            _acikVeri = acikVeri;
             _quota = quota;
             _googlePlacesService = googlePlacesService;
             _context = context;
@@ -33,11 +35,24 @@ namespace FirmaRadar.Controllers
         /// <summary>Deneme hesabında her arama en çok bu kadar firma getirir.</summary>
         public const int TrialResults = 10;
 
-        /// <summary>Listede olan firma yeniden gösterilmez; aynı firma iki kez kaydedilmez.</summary>
-        private HashSet<string> SavedPlaceIds()
+        /// <summary>Listede olan firma yeniden gösterilmez; aynı firma iki kez kaydedilmez. İki kaynağın kimlikleri farklıdır, bu yüzden telefona da bakılır.</summary>
+        private class Kayitlilar(IEnumerable<(string? Id, string? Telefon)> firmalar)
+        {
+            private readonly HashSet<string> _anahtarlar = firmalar.SelectMany(x => Anahtar(x.Id, x.Telefon)).ToHashSet();
+            public static IEnumerable<string> Anahtar(string? id, string? telefon)
+            {
+                if (!string.IsNullOrWhiteSpace(id)) yield return id;
+                if (AcikVeri.Rakam(telefon) is { Length: 10 } no) yield return "tel:" + no;
+            }
+            public bool Var(string? id, string? telefon) => Anahtar(id, telefon).Any(_anahtarlar.Contains);
+            /// <summary>Birlikte seçilip kaydedilenler arasında telefona bakılmaz; aynı santrali kullanan şubeler eksik kalmasın.</summary>
+            public void Ekle(string id) => _anahtarlar.Add(id);
+        }
+
+        private Kayitlilar Saved()
         {
             var tenantId = CurrentTenantId();
-            return _context.Leads.Where(x => x.TenantId == tenantId && x.GooglePlaceId != null).Select(x => x.GooglePlaceId!).ToHashSet();
+            return new(_context.Leads.Where(x => x.TenantId == tenantId).Select(x => new { x.GooglePlaceId, x.Phone }).AsEnumerable().Select(x => (x.GooglePlaceId, x.Phone)));
         }
 
         /// <summary>Türkiye adresleri mahalleyle başlar; bulunan adreslerden, ayrıca taranabilecek mahalleler çıkarılır.</summary>
@@ -53,6 +68,9 @@ namespace FirmaRadar.Controllers
         private void LoadSectorViewBag()
         {
             if (IsSuperAdmin()) ViewBag.GoogleQuota = _quota;
+            var acik = _acikVeri.Bilgi;
+            ViewBag.AcikVeri = acik;
+            ViewBag.Source = acik != null ? "acik" : "google";
             ViewBag.Depth = IsSuperAdmin() ? GooglePlacesService.MaxPages : 1;
             ViewBag.Trial = _limitService.GetPlan(CurrentTenantId())?.IsTrial == true;
             ViewBag.Sectors = _context.SectorOptions
@@ -71,7 +89,7 @@ namespace FirmaRadar.Controllers
 
             ViewBag.Country = "Türkiye";
             ViewBag.CountryPlaceId = "TR";
-            ViewBag.City = "";
+            ViewBag.City = (ViewBag.AcikVeri as AcikVeri.Dosya)?.Il ?? "";
             ViewBag.SelectedDistricts = new List<string>();
             ViewBag.Neighborhood = "";
             ViewBag.SelectedSectors = new List<string>();
@@ -90,9 +108,13 @@ namespace FirmaRadar.Controllers
             string? neighborhood,
             List<string>? selectedSectors,
             string? customSector,
-            int depth = 1)
+            int depth = 1,
+            string? source = null,
+            bool onlyEmail = false)
         {
             LoadSectorViewBag();
+            ViewBag.Source = source is "acik" or "google" ? source : ViewBag.Source;
+            ViewBag.OnlyEmail = onlyEmail;
             var pages = ViewBag.Trial ? 1 : Math.Clamp(depth, 1, GooglePlacesService.MaxPages);
             ViewBag.Depth = pages;
             SetSearchViewBags(country, countryPlaceId, city, selectedDistricts, neighborhood, selectedSectors, customSector);
@@ -110,6 +132,9 @@ namespace FirmaRadar.Controllers
                 ViewBag.ApiError = "Lütfen en az bir sektör seçin.";
                 return View(new List<PlaceResult>());
             }
+
+            if (ViewBag.Source == "acik")
+                return View(AcikAra(countryPlaceId, city, selectedDistricts, neighborhood, sectorsToSearch, onlyEmail));
 
             var districtsToSearch = BuildDistrictList(selectedDistricts);
 
@@ -158,7 +183,7 @@ namespace FirmaRadar.Controllers
             var found = new List<PlaceResult>();
             var seenPlaceIds = new HashSet<string>();
             var admin = IsSuperAdmin();
-            var saved = SavedPlaceIds();
+            var saved = Saved();
             int failed = 0, used = 0, hidden = 0;
             string? reason = null;
 
@@ -198,7 +223,7 @@ namespace FirmaRadar.Controllers
                         if (!seenPlaceIds.Add(item.PlaceId))
                             continue;
 
-                        if (saved.Contains(item.PlaceId))
+                        if (saved.Var(item.PlaceId, item.Phone))
                         {
                             hidden++;
                             found.Add(item);
@@ -235,6 +260,35 @@ namespace FirmaRadar.Controllers
             return View(finalResults);
         }
 
+        /// <summary>Kendi sunucumuzdaki açık veriden arar: Google isteği yapmaz, arama hakkı düşürmez.</summary>
+        private List<PlaceResult> AcikAra(string ulkeKodu, string? city, List<string>? districts, string? neighborhood, List<string> sektorler, bool yalnizEposta)
+        {
+            List<PlaceResult> Hata(string metin) { ViewBag.ApiError = metin; return []; }
+
+            if (_acikVeri.Bilgi is not { } veri)
+                return Hata("Ücretsiz firma verisi şu an yenileniyor. Biraz sonra tekrar deneyin.");
+            if (ulkeKodu != "TR" || (!string.IsNullOrWhiteSpace(city) && AcikVeriSektor.Sade(city) != AcikVeriSektor.Sade(veri.Il)))
+                return Hata($"Ücretsiz arama şu an yalnızca {veri.Il} için var. Başka bir yer için kaynağı Google Haritalar yapın.");
+            ViewBag.City = veri.Il;
+
+            var ilceler = BuildDistrictList(districts).OfType<string>().ToList();
+            var bilinen = veri.Ilceler.Select(AcikVeriSektor.Sade).ToHashSet();
+            var olmayan = ilceler.Where(x => !bilinen.Contains(AcikVeriSektor.Sade(x))).ToList();
+            if (olmayan.Count > 0)
+                return Hata($"{veri.Il} içinde bu ilçe bulunamadı: {string.Join(", ", olmayan)}. Mahalle adını Mahalle kutusuna yazın.");
+
+            var mahalleler = (neighborhood ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            var kayitli = Saved();
+            var sonuc = _acikVeri.Ara(veri, ilceler, mahalleler, sektorler, yalnizEposta, ViewBag.Trial ? TrialResults : AcikVeri.EnCok, kayitli.Var);
+
+            ViewBag.Hidden = sonuc.Gizli;
+            ViewBag.Total = sonuc.Toplam;
+            ViewBag.Neighborhoods = mahalleler.Count == 0 ? sonuc.Mahalleler : [];
+            if (sonuc.Toplam == 0 && sonuc.Gizli == 0)
+                return Hata("Bu konum ve sektörler için sonuç bulunamadı.");
+            return sonuc.Firmalar;
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult SaveSelected(
@@ -248,9 +302,13 @@ namespace FirmaRadar.Controllers
             string? neighborhood,
             List<string>? selectedSectors,
             string? customSector,
-            string saveMode)
+            string saveMode,
+            string? source = null,
+            bool onlyEmail = false)
         {
             LoadSectorViewBag();
+            ViewBag.Source = source is "acik" or "google" ? source : ViewBag.Source;
+            ViewBag.OnlyEmail = onlyEmail;
             SetSearchViewBags(country, countryPlaceId, city, selectedDistricts, neighborhood, selectedSectors, customSector);
 
             if (places == null || !places.Any())
@@ -282,15 +340,14 @@ namespace FirmaRadar.Controllers
             var tenantId = CurrentTenantId();
             var role = HttpContext.Session.GetString("Role");
 
-            int savedCount = 0;
+            int savedCount = 0, withEmail = 0;
             int skippedCount = 0;
             int limitBlockedCount = 0;
             var remaining = _limitService.RemainingLeads(tenantId, role);
             // Çöp kutusundaki firma yeniden kaydedilirse eski kaydı geri gelir; notu ve "ileti istemiyor" bilgisi kaybolmaz
-            var ids = selectedPlaces.Select(x => x.PlaceId).ToList();
-            var trashed = _context.Leads.IgnoreQueryFilters().Where(x => x.TenantId == tenantId && x.DeletedAt != null && ids.Contains(x.GooglePlaceId!))
-                .AsEnumerable().GroupBy(x => x.GooglePlaceId!).ToDictionary(x => x.Key, x => x.First());
-            var existing = SavedPlaceIds();
+            var trashed = _context.Leads.IgnoreQueryFilters().Where(x => x.TenantId == tenantId && x.DeletedAt != null)
+                .AsEnumerable().SelectMany(x => Kayitlilar.Anahtar(x.GooglePlaceId, x.Phone).Select(k => (k, x))).GroupBy(x => x.k).ToDictionary(x => x.Key, x => x.First().x);
+            var existing = Saved();
 
             foreach (var place in selectedPlaces)
             {
@@ -300,7 +357,7 @@ namespace FirmaRadar.Controllers
                     continue;
                 }
 
-                if (existing.Contains(place.PlaceId))
+                if (existing.Var(place.PlaceId, place.Phone))
                 {
                     skippedCount++;
                     continue;
@@ -312,19 +369,21 @@ namespace FirmaRadar.Controllers
                     continue;
                 }
 
-                if (trashed.TryGetValue(place.PlaceId, out var old))
+                if (Kayitlilar.Anahtar(place.PlaceId, place.Phone).Select(trashed.GetValueOrDefault).FirstOrDefault(x => x != null) is { } old)
                 {
                     old.DeletedAt = null;
-                    existing.Add(place.PlaceId);
+                    existing.Ekle(place.PlaceId);
                     savedCount++;
                     continue;
                 }
 
+                var email = place.Email?.Trim() is { Length: > 0 and <= 150 } e && MimeKit.MailboxAddress.TryParse(e, out var adres) && adres.Address == e && e.Contains('@') ? e : null;
                 var lead = new Lead
                 {
                     TenantId = IsSuperAdmin() ? null : tenantId,
                     CompanyName = Text.Cut(place.CompanyName, 250) ?? "Firma adı bulunamadı",
                     Phone = Text.Cut(place.Phone, 50),
+                    Email = email,
                     Website = Text.CutUrl(place.Website, 250),
                     Address = Text.Cut(place.Address, 500),
                     GooglePlaceId = Text.Cut(place.PlaceId, 250),
@@ -335,27 +394,28 @@ namespace FirmaRadar.Controllers
                     District = Text.Cut(place.SearchDistrict, 100),
                     Sector = Text.Cut(place.SearchSector ?? customSector, 100),
                     Status = "Yeni",
-                    EmailStatus = string.IsNullOrWhiteSpace(place.Website) ? null : EmailStatuses.Queued,
+                    EmailStatus = email != null ? EmailStatuses.Found : string.IsNullOrWhiteSpace(place.Website) ? null : EmailStatuses.Queued,
                     CreatedAt = DateTime.Now
                 };
 
                 _context.Leads.Add(lead);
-                existing.Add(place.PlaceId);
+                existing.Ekle(place.PlaceId);
 
                 savedCount++;
+                if (email != null) withEmail++;
             }
 
             _context.SaveChanges();
             worker.Wake();
 
-            TempData["Success"] = $"{savedCount} firma kaydedildi. {(skippedCount > 0 ? $"{skippedCount} firma zaten listenizdeydi. " : "")}Sitesi olanlarda e-posta aranıyor.";
+            TempData["Success"] = $"{savedCount} firma kaydedildi. {(skippedCount > 0 ? $"{skippedCount} firma zaten listenizdeydi. " : "")}{(withEmail > 0 ? $"{withEmail} tanesinin e-postası hazır. " : "")}Sitesi olup e-postası olmayanlarda e-posta aranıyor.";
 
             if (limitBlockedCount > 0)
                 TempData["Error"] = $"{limitBlockedCount} firma paket limiti nedeniyle kaydedilemedi.";
 
             // Kaydedilenler ekrandan düşer, kalanlar seçilebilir durur
             ModelState.Clear();
-            return View("Index", places.Where(x => x.PlaceId == null || !existing.Contains(x.PlaceId)).ToList());
+            return View("Index", places.Where(x => !existing.Var(x.PlaceId, x.Phone)).ToList());
         }
 
         private List<string?> BuildDistrictList(List<string>? selectedDistricts)

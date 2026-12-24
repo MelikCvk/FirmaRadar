@@ -10,6 +10,7 @@ Bir sorun olduğunda önce **Hızlı arıza tablosu**na bakın. Yollar `FirmaRad
 | Güncelleme ekranında kaldı | Actions → son çalışma → Re-run jobs. Sunucuda `app_offline.htm` kalmış olabilir |
 | Yayın "FTP sunucusu cevap vermiyor" | Barındırmanın güvenlik duvarı; bir süre sonra Re-run. Siteye dokunulmamıştır |
 | Firma araması sonuç vermiyor | Yönetim → Site ayarları → Google anahtarı. Google Cloud'da Places API (New) açık mı, faturalama ve kota |
+| Ücretsiz arama görünmüyor ya da "veri yenileniyor" diyor | Sunucuda `App_Data/firma-verisi-*.db` yok ya da okunamıyor. GitHub → Actions → "Firma verisi" → Run workflow. Veri her ayın 22'sinde kendiliğinden yenilenir |
 | E-posta bulunmuyor | Google e-posta vermez; adres firmanın sitesinden okunur (`Services/EmailFinder.cs`). Sitesi olmayan, adresini yazmayan ya da robotu engelleyen firmada çıkmaz |
 | Mail gitmiyor | Ayarlar → Mail: sunucu, port, şifre. Gönderimler → ayrıntıda her firmanın hatası yazar. Paket mail sınırı |
 | Mail istenmeyene düşüyor | Alan adında SPF, DKIM, DMARC kayıtları; günlük sayıyı düşük başlatıp artırın |
@@ -32,6 +33,7 @@ Bir sorun olduğunda önce **Hızlı arıza tablosu**na bakın. Yollar `FirmaRad
 | `App_Data` içinde | Ne |
 |---|---|
 | `firmaradar.db` | Bütün kayıtlar |
+| `firma-verisi-*.db` | Ücretsiz aramanın verisi (Overture Maps, İstanbul). Yalnızca okunur, yedeğe girmez; `firma-verisi.yml` yeniler. Sektör karşılıkları: `Helpers/AcikVeriSektor.cs` |
 | `ayarlar.json` | Google anahtarı ve site adresi (yayın yazar) |
 | `anahtarlar/` | Kayıtlı şifreleri çözen anahtarlar; kaybolursa mail/SMS şifreleri yeniden girilir |
 | `marka/` | Yüklenen logo ve üretilen simgeler |
