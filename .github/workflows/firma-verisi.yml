@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-    paths: ['.github/workflows/firma-verisi.yml', '.github/scripts/firma-verisi.py']
+    paths: ['.github/workflows/firma-verisi.yml', '.github/scripts/firma-verisi.py', '.github/scripts/yedek.sh']
 
 concurrency:
   group: firma-verisi

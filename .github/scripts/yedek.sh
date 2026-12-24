@@ -46,10 +46,11 @@ case "$1" in
     [[ "$3" =~ ^firma-verisi-[0-9A-Za-z.-]+\.db$ ]] || { echo "::error::Dosya adı hatalı: $3"; exit 1; }
     K=$(kok); A="${K}App_Data"
     tekrar ftp "put $2 -o $A/yeni-firma-verisi.tmp"
-    boy=$(ftp "cls -1 --size --block-size=1 $A/yeni-firma-verisi.tmp" | tr -d '\r' | awk '{print $1}')
-    [ "$boy" = "$(stat -c%s "$2")" ] || { echo "::error::Dosya yarım yüklendi ($boy bayt). Eski veri kullanılmaya devam ediyor."; exit 1; }
+    boy=$(tekrar ftp "cls -1 --size --block-size=1 $A/" | tr -d '\r' | awk '/yeni-firma-verisi\.tmp$/ {print $1}')
+    [ "$boy" = "$(stat -c%s "$2")" ] || { echo "::error::Dosya yarım yüklendi (sunucuda ${boy:-0} bayt). Eski veri kullanılmaya devam ediyor."; exit 1; }
     ftp "mv $A/yeni-firma-verisi.tmp $A/$3"
-    ftp "cls -1 $A/" | tr -d '\r' | sed 's|.*/||' | grep -E '^firma-verisi-.+\.db$' | grep -vxF "$3" | while read -r eski; do
+    # İlk yüklemede eski dosya yoktur; grep'in boş sonucu hata sayılmasın
+    { ftp "cls -1 $A/" | tr -d '\r' | sed 's|.*/||' | grep -E '^firma-verisi-.+\.db$' | grep -vxF "$3" || true; } | while read -r eski; do
       ftp "rm $A/$eski" < /dev/null && echo "Eski veri silindi: $eski" || echo "::warning::Eski veri silinemedi (kullanımda olabilir), bir sonraki çalışmada denenir: $eski"
     done
     echo "Yüklendi: $3 ($boy bayt)" ;;
