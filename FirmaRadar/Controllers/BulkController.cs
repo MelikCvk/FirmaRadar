@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FirmaRadar.Controllers
 {
     /// <summary>Toplu mail ve SMS gönderimi. Buradaki işlem sıraya alır, gönderimi BulkWorker yapar.</summary>
-    public class BulkController(AppDbContext db, BulkWorker worker, MessageSender sender, UnsubscribeLinks links, AuditService audit) : Controller
+    public class BulkController(AppDbContext db, BulkWorker worker, MessageSender sender, UnsubscribeLinks links, AuditService audit, LimitService limits) : Controller
     {
         private bool IsSuperAdmin => HttpContext.Session.GetString("Role") == "SuperAdmin";
         private int? TenantId => HttpContext.Session.GetInt32("TenantId");
@@ -51,6 +51,9 @@ namespace FirmaRadar.Controllers
                 TempData["Error"] = text;
                 return RedirectToAction("Index", isMail ? "Mail" : "Sms");
             }
+
+            if (limits.IsLocked(TenantId, isMail ? UsageKind.Mail : UsageKind.Sms))
+                return Fail($"{(isMail ? "Mail" : "SMS")} kampanyaları ücretli paketlerde açılır.");
 
             message = (message ?? "").Trim();
             subject = subject?.Trim();

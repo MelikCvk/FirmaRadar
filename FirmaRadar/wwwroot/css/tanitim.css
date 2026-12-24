@@ -1,4 +1,4 @@
-:root { --koyu: #10151c; --yesil: #14805e; --yesil-koyu: #0f6e56; --zemin: #f1f3f6; --soluk: #55606d; --cizgi: #dfe3e8; }
+:root { --koyu: #10151c; --yesil: #1D9E75; --yesil-koyu: #0f6e56; --zemin: #f1f3f6; --soluk: #55606d; --cizgi: #dfe3e8; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; font: 17px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--koyu); background: #fff; }
@@ -52,7 +52,7 @@ form p { margin: 0; }
 input, textarea { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border: 1px solid #3a4757; border-radius: 8px; font: inherit; font-size: 16px; background: #1a2330; color: #fff; }
 .genis { grid-column: 1 / -1; }
 .gizli { position: absolute; left: -9999px; }
-.mesaj { padding: 12px 14px; border-radius: 8px; background: #14805e; margin-bottom: 14px; }
+.mesaj { padding: 12px 14px; border-radius: 8px; background: #1D9E75; margin-bottom: 14px; }
 .mesaj.hata { background: #a92b2b; }
 :focus-visible { outline: 3px solid #6fd3b0; outline-offset: 2px; }
 footer { display: flex; flex-wrap: wrap; gap: 10px 24px; padding-block: 28px calc(28px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--soluk); }

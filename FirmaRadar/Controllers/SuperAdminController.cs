@@ -45,7 +45,7 @@ namespace FirmaRadar.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> UpdateTenant(int id, string packageName, string? endsAt, bool isActive)
+        public async Task<IActionResult> UpdateTenant(int id, string packageName, string? endsAt, bool isActive, string? companyName = null)
         {
             var tenant = await _context.Tenants.FirstOrDefaultAsync(x => x.Id == id);
             var plan = await _context.SubscriptionPlans.FirstOrDefaultAsync(x => x.PlanName == packageName);
@@ -68,6 +68,14 @@ namespace FirmaRadar.Controllers
                 end = day.AddDays(1).AddSeconds(-1);
             }
 
+            companyName = companyName?.Trim();
+            if (companyName?.Length > 200)
+            {
+                TempData["Error"] = "Firma adı en fazla 200 karakter olabilir.";
+                return RedirectToAction("Index");
+            }
+
+            if (!string.IsNullOrEmpty(companyName)) tenant.CompanyName = companyName;
             tenant.PackageName = plan.PlanName;
             tenant.IsActive = isActive;
 
@@ -83,6 +91,55 @@ namespace FirmaRadar.Controllers
 
             await _audit.WriteAsync($"{tenant.CompanyName}: paket {plan.PlanName}, bitiş {end?.ToString("dd.MM.yyyy") ?? "süresiz"}, {(isActive ? "aktif" : "kapalı")}");
             TempData["Success"] = $"{tenant.CompanyName} güncellendi.";
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ToggleTenant(int id)
+        {
+            var tenant = await _context.Tenants.FirstOrDefaultAsync(x => x.Id == id);
+
+            if (tenant == null)
+            {
+                TempData["Error"] = "Müşteri bulunamadı.";
+                return RedirectToAction("Index");
+            }
+
+            tenant.IsActive = !tenant.IsActive;
+            await _context.SaveChangesAsync();
+
+            var result = $"{tenant.CompanyName} {(tenant.IsActive ? "açıldı" : "kapatıldı")}";
+            await _audit.WriteAsync(result);
+            TempData["Success"] = result + ".";
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UpdateUser(int userId, string fullName, string email, bool isActive)
+        {
+            var user = await _context.AppUsers.FirstOrDefaultAsync(x => x.Id == userId && x.TenantId != null);
+            fullName = (fullName ?? "").Trim();
+            email = (email ?? "").Trim().ToLowerInvariant();
+
+            string? error = user == null ? "Kullanıcı bulunamadı."
+                : fullName.Length is 0 or > 150 ? "Ad soyad 1-150 karakter olmalı."
+                : email.Length > 150 || !System.Net.Mail.MailAddress.TryCreate(email, out _) ? "E-posta adresi geçersiz."
+                : await _context.AppUsers.AnyAsync(x => x.Id != userId && x.Email == email) ? "Bu e-posta başka bir hesapta kullanılıyor."
+                : null;
+
+            if (error != null)
+            {
+                TempData["Error"] = error;
+                return RedirectToAction("Index");
+            }
+
+            user!.FullName = fullName;
+            user.Email = email;
+            user.IsActive = isActive;
+            await _context.SaveChangesAsync();
+
+            await _audit.WriteAsync($"{email} kullanıcısı güncellendi, {(isActive ? "aktif" : "kapalı")}");
+            TempData["Success"] = $"{email} güncellendi.";
             return RedirectToAction("Index");
         }
 

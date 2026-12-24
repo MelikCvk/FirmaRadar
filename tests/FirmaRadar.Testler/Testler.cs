@@ -28,7 +28,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
     {
         await o.YoneticiAsync();
         Assert.Equal("tamam", await o.Ac().Oku("/saglik"));
-        Assert.Equal(3, o.Db(d => d.SubscriptionPlans.Count(x => x.SearchLimit > 0)));
+        Assert.Equal(4, o.Db(d => d.SubscriptionPlans.Count(x => x.SearchLimit > 0)));
         Assert.Equal(SectorOptions.All.Sum(x => x.Names.Length), o.Db(d => d.SectorOptions.Count()));
         Assert.Equal(5, o.Db(d => d.MailTemplates.Count(x => x.IsSystemTemplate)));
         Assert.False(File.Exists(Path.Combine(o.Klasor, "kurulum-kodu.txt")));
@@ -185,8 +185,65 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         var ilk = await t.Oku("/firmalar");
         Assert.Contains("page=2", ilk);
         Assert.Contains("Toplu-000", ilk);
-        Assert.DoesNotContain("Toplu-120", ilk);
-        Assert.Contains("Toplu-120", await t.Oku("/firmalar?page=2"));
+        Assert.DoesNotContain("Toplu-030", ilk);
+        Assert.Contains("Toplu-030", await t.Oku("/firmalar?page=2"));
+        Assert.Contains("Toplu-149", await t.Oku("/firmalar?sort=ad-ters"));
+        Assert.DoesNotContain("Toplu-149", await t.Oku("/firmalar?sort=ad"));
+    }
+
+    [Fact]
+    public async Task Deneme_hesabi_kisa_arama_yapar_mail_ve_sms_kilitlidir()
+    {
+        o.Ag.Yanit = Google;
+        var (t, id, _) = await o.MusteriAsync(SubscriptionPlan.Trial);
+        var paket = o.Db(d => d.SubscriptionPlans.Single(x => x.PlanName == SubscriptionPlan.Trial));
+        Assert.Equal((20, 0, 0), (paket.LeadLimit, paket.MailLimit, paket.SmsLimit));
+
+        o.Ag.Istekler.Clear();
+        await t.Gonder("/firma-ara", ("country", "Türkiye"), ("countryPlaceId", "TR"), ("city", "Bursa"), ("selectedSectors", "Kafe"));
+        Assert.Contains("\"maxResultCount\":10", o.Ag.Istekler.Single(x => x.Adres.Contains("places")).Govde);
+
+        o.Firma(id);
+        foreach (var yol in new[] { "/mail", "/sms" })
+        {
+            var sayfa = await t.Oku(yol);
+            Assert.Contains("Paketleri gör", sayfa);
+            Assert.DoesNotContain("name=\"leadId\"", sayfa);
+        }
+        await t.GonderSayfadan("/firmalar", "/gonderimler/baslat", ("type", "Mail"), ("targetGroup", "all"), ("subject", "a"), ("message", "b"), ("consent", "true"));
+        Assert.False(o.Db(d => d.BulkJobs.Any(x => x.TenantId == id)));
+        Assert.DoesNotContain("<h2>Deneme</h2>", await t.Oku("/paketim"));
+    }
+
+    [Fact]
+    public async Task Yonetici_musteri_ve_kullaniciyi_duzenler_kapatir()
+    {
+        var (t, id, eposta) = await o.MusteriAsync();
+        var (_, _, baska) = await o.MusteriAsync();
+        var y = await o.YoneticiAsync();
+        var kisi = o.Db(d => d.AppUsers.Single(x => x.Email == eposta).Id);
+        AppUser Kisi() => o.Db(d => d.AppUsers.Single(x => x.Id == kisi));
+
+        var yeni = $"{Guid.NewGuid():N}@test.co";
+        await y.GonderSayfadan("/yonetim", "/yonetim/kullanici", ("userId", $"{kisi}"), ("fullName", "Yeni Ad"), ("email", yeni), ("isActive", "true"));
+        Assert.Equal(("Yeni Ad", yeni), (Kisi().FullName, Kisi().Email));
+
+        // Başkasının e-postası verilemez; yöneticinin kendisi bu formdan değiştirilemez
+        await y.GonderSayfadan("/yonetim", "/yonetim/kullanici", ("userId", $"{kisi}"), ("fullName", "Yeni Ad"), ("email", baska), ("isActive", "true"));
+        Assert.Equal(yeni, Kisi().Email);
+        var yonetici = o.Db(d => d.AppUsers.First(x => x.Role == "SuperAdmin").Id);
+        await y.GonderSayfadan("/yonetim", "/yonetim/kullanici", ("userId", $"{yonetici}"), ("fullName", "X"), ("email", "x@test.co"), ("isActive", "false"));
+        Assert.True(o.Db(d => d.AppUsers.Single(x => x.Id == yonetici).IsActive));
+
+        // Müşteri bu adresleri kullanamaz
+        await t.GonderSayfadan("/firmalar", $"/yonetim/musteri-durum/{id}");
+        Assert.True(o.Db(d => d.Tenants.Single(x => x.Id == id).IsActive));
+
+        await y.GonderSayfadan("/yonetim", $"/yonetim/musteri-durum/{id}");
+        Assert.False(o.Db(d => d.Tenants.Single(x => x.Id == id).IsActive));
+        Assert.Equal(HttpStatusCode.Redirect, (await t.Al("/panel")).StatusCode);
+        await y.GonderSayfadan("/yonetim", $"/yonetim/musteri-durum/{id}");
+        Assert.True(o.Db(d => d.Tenants.Single(x => x.Id == id).IsActive));
     }
 
     // Her aramada 20 farklı firma; adres 250 karakterden uzun, puan küsuratlı

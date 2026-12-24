@@ -2,114 +2,189 @@
 
 @{
     ViewData["Title"] = "Ayarlar";
-    var isSuperAdmin = Context.Session.GetString("Role") == "SuperAdmin";
+    var role = Context.Session.GetString("Role");
+    var isSuperAdmin = role == "SuperAdmin";
 }
 
 @section PageHeader {
     <div>
         <div class="fr-topbar-title">Ayarlar Merkezi</div>
         <div class="fr-topbar-subtitle">
-            FirmaRadar hesap, gönderim ve sistem ayarlarını tek yerden yönet.
+            FirmaRadar hesap, gönderim ve sistem ayarlarını tek yerden yönetin.
         </div>
     </div>
 }
 
-<div class="row g-4">
+<div class="settings-page">
+
+    <div class="settings-hero">
+        <div>
+            <h1>Ayarlar Merkezi</h1>
+            <p>Gönderim hesapları, şablonlar, sektörler ve sistem yönetimi bu merkezden kontrol edilir.</p>
+        </div>
+
+        <div class="settings-role-badge">
+            <i class="ti ti-shield-check"></i>
+            <span>@(isSuperAdmin ? "Sistem yöneticisi" : "Firma yöneticisi")</span>
+        </div>
+    </div>
 
     @if (!isSuperAdmin)
     {
-        <div class="col-md-6 col-xl-4">
-            <a asp-controller="MailSettings" asp-action="Index" class="fr-settings-card">
-                <div class="fr-settings-icon">📧</div>
+        <div class="settings-section">
+            <div class="settings-section-head">
                 <div>
-                    <h5>Mail Ayarları</h5>
-                    <p>SMTP sunucu, gönderici maili ve mail şifresi bilgilerini yönet.</p>
+                    <h2>Gönderim Ayarları</h2>
+                    <p>Mail ve SMS gönderimleri için gerekli bağlantı bilgilerini yönetin.</p>
                 </div>
-            </a>
-        </div>
+            </div>
 
-        <div class="col-md-6 col-xl-4">
-            <a asp-controller="SmsSettings" asp-action="Index" class="fr-settings-card">
-                <div class="fr-settings-icon">💬</div>
-                <div>
-                    <h5>SMS Ayarları</h5>
-                    <p>SMS sağlayıcı bilgilerini ve aktif gönderim hesabını yönet.</p>
+            <div class="row g-4">
+                <div class="col-md-6 col-xl-4">
+                    <a asp-controller="MailSettings" asp-action="Index" class="fr-settings-card settings-card-modern">
+                        <div class="fr-settings-icon settings-icon-mail">
+                            <i class="ti ti-mail-cog"></i>
+                        </div>
+                        <div>
+                            <h5>Mail Ayarları</h5>
+                            <p>SMTP sunucu, gönderici maili ve mail şifresi bilgilerini yönetin.</p>
+                            <span>SMTP yapılandırması</span>
+                        </div>
+                    </a>
                 </div>
-            </a>
+
+                <div class="col-md-6 col-xl-4">
+                    <a asp-controller="SmsSettings" asp-action="Index" class="fr-settings-card settings-card-modern">
+                        <div class="fr-settings-icon settings-icon-sms">
+                            <i class="ti ti-message-cog"></i>
+                        </div>
+                        <div>
+                            <h5>SMS Ayarları</h5>
+                            <p>SMS sağlayıcı bilgilerini ve aktif gönderim hesabını yönetin.</p>
+                            <span>Netgsm / Verimor / İleti Merkezi</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
         </div>
     }
 
-    <div class="col-md-6 col-xl-4">
-        <a asp-controller="Account" asp-action="Password" class="fr-settings-card">
-            <div class="fr-settings-icon">🔑</div>
+    <div class="settings-section">
+        <div class="settings-section-head">
             <div>
-                <h5>Şifre</h5>
-                <p>Giriş şifreni değiştir.</p>
+                <h2>Firma ve İçerik Yönetimi</h2>
+                <p>Firma havuzu, hesap ve kampanya şablonlarını düzenleyin.</p>
             </div>
-        </a>
-    </div>
+        </div>
 
-    <div class="col-md-6 col-xl-4">
-        <a asp-controller="MailTemplates" asp-action="Index" class="fr-settings-card">
-            <div class="fr-settings-icon">📄</div>
-            <div>
-                <h5>Mail Şablonları</h5>
-                <p>Sistem ve firmaya özel mail şablonlarını yönet.</p>
+        <div class="row g-4">
+            <div class="col-md-6 col-xl-4">
+                <a asp-controller="MailTemplates" asp-action="Index" class="fr-settings-card settings-card-modern">
+                    <div class="fr-settings-icon settings-icon-template">
+                        <i class="ti ti-template"></i>
+                    </div>
+                    <div>
+                        <h5>Mail Şablonları</h5>
+                        <p>Sistem ve firmaya özel mail şablonlarını yönetin.</p>
+                        <span>Hazır kampanya metinleri</span>
+                    </div>
+                </a>
             </div>
-        </a>
-    </div>
 
-    <div class="col-md-6 col-xl-4">
-        <a asp-controller="Leads" asp-action="Index" class="fr-settings-card">
-            <div class="fr-settings-icon">🏢</div>
-            <div>
-                <h5>Firma Verileri</h5>
-                <p>Kayıtlı firma havuzunu görüntüle, düzenle ve satış durumlarını yönet.</p>
-            </div>
-        </a>
-    </div>
+                <div class="col-md-6 col-xl-4">
+                    <a asp-controller="SmsTemplates" asp-action="Index" class="fr-settings-card settings-card-modern">
+                        <div class="fr-settings-icon settings-icon-sms"><i class="ti ti-message-cog"></i></div>
+                        <div>
+                            <h5>SMS Şablonları</h5>
+                            <p>Sık kullandığınız SMS metinlerini kaydedin.</p>
+                            <span>Kısa kampanya metinleri</span>
+                        </div>
+                    </a>
+                </div>
 
-    <div class="col-md-6 col-xl-4">
-        <a asp-controller="SmsTemplates" asp-action="Index" class="fr-settings-card">
-            <div class="fr-settings-icon">📝</div>
-            <div>
-                <h5>SMS Şablonları</h5>
-                <p>Sık kullandığın SMS metinlerini kaydet.</p>
+                <div class="col-md-6 col-xl-4">
+                    <a asp-controller="Account" asp-action="Password" class="fr-settings-card settings-card-modern">
+                        <div class="fr-settings-icon settings-icon-admin"><i class="ti ti-key"></i></div>
+                        <div>
+                            <h5>Şifre</h5>
+                            <p>Giriş şifrenizi değiştirin.</p>
+                            <span>Hesap güvenliği</span>
+                        </div>
+                    </a>
+                </div>
+
+            <div class="col-md-6 col-xl-4">
+                <a asp-controller="Leads" asp-action="Index" class="fr-settings-card settings-card-modern">
+                    <div class="fr-settings-icon settings-icon-company">
+                        <i class="ti ti-building-store"></i>
+                    </div>
+                    <div>
+                        <h5>Firma Verileri</h5>
+                        <p>Kayıtlı firma havuzunu görüntüleyin, düzenleyin ve satış durumlarını yönetin.</p>
+                        <span>Firma takip listesi</span>
+                    </div>
+                </a>
             </div>
-        </a>
+        </div>
     </div>
 
     @if (isSuperAdmin)
     {
-        <div class="col-md-6 col-xl-4">
-            <a asp-controller="SuperAdmin" asp-action="Settings" class="fr-settings-card">
-                <div class="fr-settings-icon">🌐</div>
+        <div class="settings-section">
+            <div class="settings-section-head">
                 <div>
-                    <h5>Site Ayarları</h5>
-                    <p>Firma bilgileri, Google anahtarı, sistem maili, PayTR ve bakım modu.</p>
+                    <h2>Sistem Yönetimi</h2>
+                    <p>FirmaRadar SaaS yönetimi için genel kontrol alanları.</p>
                 </div>
-            </a>
-        </div>
+            </div>
 
-        <div class="col-md-6 col-xl-4">
-            <a asp-controller="SectorOptions" asp-action="Index" class="fr-settings-card">
-                <div class="fr-settings-icon">🏷️</div>
-                <div>
-                    <h5>Sektör Yönetimi</h5>
-                    <p>Bütün müşterilerin arama ekranındaki sektör listesini yönet.</p>
+            <div class="row g-4">
+                <div class="col-md-6 col-xl-4">
+                    <a asp-controller="SuperAdmin" asp-action="Settings" class="fr-settings-card settings-card-modern">
+                        <div class="fr-settings-icon settings-icon-mail"><i class="ti ti-world"></i></div>
+                        <div>
+                            <h5>Site Ayarları</h5>
+                            <p>Firma bilgileri, Google anahtarı, sistem maili, PayTR ve bakım modu.</p>
+                            <span>Genel yapılandırma</span>
+                        </div>
+                    </a>
                 </div>
-            </a>
-        </div>
 
-        <div class="col-md-6 col-xl-4">
-            <a asp-controller="SuperAdmin" asp-action="Index" class="fr-settings-card">
-                <div class="fr-settings-icon">🛡️</div>
-                <div>
-                    <h5>Sistem Yönetimi</h5>
-                    <p>Firmaları, kullanıcıları, paketleri ve genel SaaS yönetimini kontrol et.</p>
+                <div class="col-md-6 col-xl-4">
+                    <a asp-controller="SectorOptions" asp-action="Index" class="fr-settings-card settings-card-modern">
+                        <div class="fr-settings-icon settings-icon-sector"><i class="ti ti-tags"></i></div>
+                        <div>
+                            <h5>Sektör Yönetimi</h5>
+                            <p>Firma arama ekranındaki sektörleri ekleyin, düzenleyin veya pasife alın.</p>
+                            <span>Arama seçenekleri</span>
+                        </div>
+                    </a>
                 </div>
-            </a>
+
+                <div class="col-md-6 col-xl-4">
+                    <a asp-controller="SuperAdmin" asp-action="Logs" class="fr-settings-card settings-card-modern">
+                        <div class="fr-settings-icon settings-icon-template"><i class="ti ti-chart-dots-3"></i></div>
+                        <div>
+                            <h5>Ödemeler ve Kayıtlar</h5>
+                            <p>Ödemeleri, yönetim işlemlerini ve hataları izleyin.</p>
+                            <span>Denetim ve hata kaydı</span>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-xl-4">
+                    <a asp-controller="SuperAdmin" asp-action="Index" class="fr-settings-card settings-card-modern">
+                        <div class="fr-settings-icon settings-icon-admin">
+                            <i class="ti ti-shield-lock"></i>
+                        </div>
+                        <div>
+                            <h5>Sistem Yönetimi</h5>
+                            <p>Firmaları, kullanıcıları, paketleri ve genel SaaS yönetimini kontrol edin.</p>
+                            <span>Yönetim paneli</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
         </div>
     }
-
 </div>

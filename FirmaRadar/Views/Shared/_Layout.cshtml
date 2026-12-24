@@ -1,41 +1,44 @@
+@inject FirmaRadar.Services.LimitService Limits
 @{
     var superAdmin = Context.Session.GetString("Role") == "SuperAdmin";
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
     var yer = $"{controller}/{action}";
+    var kiraci = Context.Session.GetInt32("TenantId");
+    var bitis = !superAdmin && kiraci.HasValue ? Limits.EndsAt(kiraci.Value) : null;
+    // Yalnızca son 14 günde hatırlatılır
+    var kalan = bitis is { } b && b < DateTime.Now.AddDays(15) ? (int?)Math.Max(0, (b.Date - DateTime.Today).Days) : null;
+    var kalanMetin = kalan == 0 ? "Paketiniz bugün bitiyor." : $"Paketinizin bitmesine {kalan} gün kaldı.";
+
     var baslikVar = IsSectionDefined("PageHeader");
 
-    // (adres, ad, simge çizgisi, seçili mi)
+    // (adres, ad, simge, seçili mi)
     var menu = new List<(string Adres, string Ad, string Simge, bool Secili)>
     {
-        ("/panel", "Panel", "M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z", controller == "Home"),
-        ("/firmalar", "Firmalar", "M4 21V5l8-2v18M12 9l8 2v10M3 21h18M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2", controller == "Leads" && action != "Create"),
-        ("/firma-ara", "Firma Ara", "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", controller == "Search"),
-        ("/firmalar/ekle", "Firma Ekle", "M12 5v14M5 12h14", yer == "Leads/Create"),
-        ("/mail", "Mail Gönder", "M3 6h18v12H3zM3 7l9 6 9-6", controller == "Mail"),
-        ("/sms", "SMS Gönder", "M4 5h16v11H9l-5 4zM8 9h8M8 12h5", controller == "Sms"),
-        ("/gonderimler", "Gönderimler", "M21 3 3 10l7 3 3 7zM10 13l4-4", controller == "Bulk"),
-        ("/mail-sablonlari", "Mail Şablonları", "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7", controller == "MailTemplates"),
-        ("/sms-sablonlari", "SMS Şablonları", "M5 4h14v16H5zM9 9h6M9 13h6M9 17h3", controller == "SmsTemplates")
+        ("/panel", "Dashboard", "layout-dashboard", controller == "Home"),
+        ("/firmalar", "Firmalarım", "building", controller == "Leads" && action != "Create"),
+        ("/firma-ara", "Firma ara", "search", controller == "Search"),
+        ("/firmalar/ekle", "Firma ekle", "plus", yer == "Leads/Create"),
+        ("/mail", "Mail kampanyaları", "mail", controller == "Mail"),
+        ("/sms", "SMS kampanyaları", "message", controller == "Sms"),
+        ("/gonderimler", "Gönderimler", "send", controller == "Bulk"),
+        ("/mail-sablonlari", "Mail şablonları", "template", controller == "MailTemplates"),
+        ("/sms-sablonlari", "SMS şablonları", "message-cog", controller == "SmsTemplates")
     };
 
     if (superAdmin)
     {
-        menu.Insert(1, ("/yonetim", "Yönetim", "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4", controller is "SuperAdmin" or "SectorOptions"));
+        menu.Insert(1, ("/yonetim", "Yönetim", "shield", controller is "SuperAdmin" or "SectorOptions"));
     }
     else
     {
-        menu.Add(("/paketim", "Paketim", "M3 6h18v12H3zM3 10h18M7 15h4", controller == "Billing"));
+        menu.Add(("/paketim", "Paketim", "credit-card", controller == "Billing"));
     }
 
-    menu.Add(("/ayarlar", "Ayarlar", "M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", controller is "Settings" or "MailSettings" or "SmsSettings" || yer == "Account/Password"));
+    menu.Add(("/ayarlar", "Ayarlar", "settings", controller is "Settings" or "MailSettings" or "SmsSettings" || yer == "Account/Password"));
 
     var gonder = controller is "Mail" or "Sms" or "Bulk";
     var alt = menu.Where(x => x.Adres is "/panel" or "/firmalar" or "/firma-ara").ToList();
-}
-@functions {
-    static Microsoft.AspNetCore.Html.IHtmlContent Simge(string cizgi) =>
-        new Microsoft.AspNetCore.Html.HtmlString($"<svg class=\"fr-simge\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"{cizgi}\"/></svg>");
 }
 <!DOCTYPE html>
 <html lang="tr">
@@ -47,6 +50,7 @@
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/simge.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <partial name="_UygulamaBas" />
 </head>
@@ -63,28 +67,44 @@
 
         <aside class="fr-sidebar">
             <div class="fr-brand">
-                <img src="~/uygulama/simge.svg" alt="" width="34" height="34" />
+                <div class="fr-brand-icon"><i class="ti ti-antenna-bars-5"></i></div>
                 <div>
                     <div class="fr-brand-title">FirmaRadar</div>
-                    <div class="fr-brand-subtitle">Satış takibi</div>
+                    <div class="fr-brand-subtitle">Firma takip paneli</div>
                 </div>
             </div>
 
             <nav class="fr-menu" aria-label="Menü">
                 @foreach (var x in menu)
                 {
-                    <a href="@x.Adres" class="fr-menu-item @(x.Secili ? "secili" : "")" aria-current="@(x.Secili ? "page" : null)">@Simge(x.Simge)@x.Ad</a>
+                    <a href="@x.Adres" class="fr-menu-item @(x.Secili ? "active" : "")" aria-current="@(x.Secili ? "page" : null)"><i class="ti ti-@x.Simge"></i>@x.Ad</a>
                 }
             </nav>
 
+            @if (kalan != null)
+            {
+                <div class="fr-trial-card">
+                    <div class="fr-trial-card-title">@Limits.GetPlan(kiraci)?.PlanName</div>
+                    <div class="fr-trial-days">@if (kalan == 0) { <strong>Son gün</strong> } else { <strong>@kalan</strong><text> gün kaldı</text> }</div>
+                    <a href="/paketim" class="fr-trial-btn">Üyelik al</a>
+                </div>
+            }
+
             <div class="fr-sidebar-footer">
-                <button type="button" class="fr-menu-item fr-menu-dugme" data-uygulama-yukle hidden>@Simge("M12 4v11M8 11l4 4 4-4M5 20h14")Uygulamayı yükle</button>
-                <a href="/cikis" class="fr-menu-item fr-logout">@Simge("M14 4h5v16h-5M4 12h11M8 8l-4 4 4 4")Çıkış</a>
+                <button type="button" class="fr-menu-item fr-menu-dugme" data-uygulama-yukle hidden><i class="ti ti-download"></i>Uygulamayı yükle</button>
+                <a href="/cikis" class="fr-menu-item fr-logout"><i class="ti ti-logout"></i>Çıkış</a>
                 <div class="fr-imza"><partial name="_Imza" /></div>
             </div>
         </aside>
 
         <main class="fr-main">
+            @if (kalan != null)
+            {
+                <div class="fr-trial-banner">
+                    <div class="fr-trial-banner-text"><i class="ti ti-info-circle"></i><span>@kalanMetin</span></div>
+                    <a href="/paketim" class="fr-trial-banner-btn">Üyelik al</a>
+                </div>
+            }
 
             <header class="fr-topbar @(baslikVar ? "" : "fr-topbar-bos")">
                 <div class="fr-page-header">
@@ -118,10 +138,10 @@
     <nav class="fr-sekmeler" aria-label="Hızlı menü">
         @foreach (var x in alt)
         {
-            <a href="@x.Adres" class="@(x.Secili ? "secili" : "")" aria-current="@(x.Secili ? "page" : null)">@Simge(x.Simge)@(x.Adres == "/firma-ara" ? "Ara" : x.Ad)</a>
+            <a href="@x.Adres" class="@(x.Secili ? "active" : "")" aria-current="@(x.Secili ? "page" : null)"><i class="ti ti-@x.Simge"></i>@(x.Adres switch { "/firma-ara" => "Ara", "/panel" => "Panel", "/firmalar" => "Firmalar", _ => x.Ad })</a>
         }
-        <a href="/mail" class="@(gonder ? "secili" : "")">@Simge("M21 3 3 10l7 3 3 7zM10 13l4-4")Gönder</a>
-        <button type="button" data-daha-ac class="@(!gonder && !alt.Any(x => x.Secili) ? "secili" : "")">@Simge("M4 7h16M4 12h16M4 17h16")Menü</button>
+        <a href="/mail" class="@(gonder ? "active" : "")"><i class="ti ti-send"></i>Gönder</a>
+        <button type="button" data-daha-ac class="@(!gonder && !alt.Any(x => x.Secili) ? "active" : "")"><i class="ti ti-menu-2"></i>Menü</button>
     </nav>
 
     <dialog id="daha" class="fr-daha" aria-label="Menü">
@@ -132,9 +152,9 @@
         <nav class="fr-menu" aria-label="Bütün sayfalar">
             @foreach (var x in menu.Except(alt))
             {
-                <a href="@x.Adres" class="fr-menu-item @(x.Secili ? "secili" : "")">@Simge(x.Simge)@x.Ad</a>
+                <a href="@x.Adres" class="fr-menu-item @(x.Secili ? "active" : "")"><i class="ti ti-@x.Simge"></i>@x.Ad</a>
             }
-            <a href="/cikis" class="fr-menu-item">@Simge("M14 4h5v16h-5M4 12h11M8 8l-4 4 4 4")Çıkış</a>
+            <a href="/cikis" class="fr-menu-item"><i class="ti ti-logout"></i>Çıkış</a>
         </nav>
         <div class="fr-imza"><partial name="_Imza" /></div>
     </dialog>

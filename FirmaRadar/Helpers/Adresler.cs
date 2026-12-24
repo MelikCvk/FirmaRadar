@@ -44,6 +44,7 @@ namespace FirmaRadar.Helpers
             ("gonderimler/iptal/{id?}", "Bulk/Cancel"),
             ("mail-sablonlari", "MailTemplates/Index"),
             ("mail-sablonlari/ekle", "MailTemplates/Create"),
+            ("mail-sablonlari/mailden", "MailTemplates/CreateFromMail"),
             ("mail-sablonlari/duzenle/{id?}", "MailTemplates/Edit"),
             ("mail-sablonlari/sil/{id?}", "MailTemplates/Delete"),
             ("mail-sablonlari/gizle/{id?}", "MailTemplates/HideSystemTemplate"),
@@ -63,6 +64,8 @@ namespace FirmaRadar.Helpers
 
             ("yonetim", "SuperAdmin/Index"),
             ("yonetim/musteri/{id?}", "SuperAdmin/UpdateTenant"),
+            ("yonetim/musteri-durum/{id?}", "SuperAdmin/ToggleTenant"),
+            ("yonetim/kullanici", "SuperAdmin/UpdateUser"),
             ("yonetim/paket/{id?}", "SuperAdmin/UpdatePlan"),
             ("yonetim/sifre-sifirla", "SuperAdmin/ResetPassword"),
             ("yonetim/ayarlar", "SuperAdmin/Settings"),

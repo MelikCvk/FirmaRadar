@@ -27,8 +27,12 @@ namespace FirmaRadar.Controllers
         private bool IsSuperAdmin() => HttpContext.Session.GetString("Role") == "SuperAdmin";
         private int? CurrentTenantId() => HttpContext.Session.GetInt32("TenantId");
 
+        /// <summary>Deneme hesabında her arama en çok bu kadar firma getirir.</summary>
+        public const int TrialResults = 10;
+
         private void LoadSectorViewBag()
         {
+            ViewBag.Trial = _limitService.GetPlan(CurrentTenantId())?.IsTrial == true;
             ViewBag.Sectors = _context.SectorOptions
                 .Where(x => x.IsActive)
                 .OrderBy(x => x.SortOrder)
@@ -116,7 +120,7 @@ namespace FirmaRadar.Controllers
                     try
                     {
                         return (x.District, x.Sector, Results: (List<PlaceResult>?)await _googlePlacesService.SearchPlacesAsync(
-                            country.Trim(), city?.Trim(), x.District, neighborhood?.Trim(), x.Sector));
+                            country.Trim(), city?.Trim(), x.District, neighborhood?.Trim(), x.Sector, ViewBag.Trial ? TrialResults : 20));
                     }
                     catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
                     {

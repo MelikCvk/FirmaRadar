@@ -7,105 +7,100 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>FirmaRadar — Giriş</title>
+    <title>FirmaRadar - Giriş</title>
     <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
     <partial name="_UygulamaBas" />
+    <link rel="stylesheet" href="~/css/simge.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body>
+<body class="auth-body">
     <partial name="_UygulamaPerde" />
-    <div class="login-wrap">
+    <div class="auth-shell">
+        <section class="auth-form-side">
+            <div class="auth-form-card">
+                <a href="/" class="auth-brand">
+                    <span class="auth-brand-icon"><i class="ti ti-antenna-bars-5"></i></span>
+                    <span>
+                        <strong>FirmaRadar</strong>
+                        <small>Firma takip ve CRM</small>
+                    </span>
+                </a>
 
-        <!-- SOL: Form -->
-        <div class="login-left">
-            <div class="login-form-box">
-
-                <div class="login-brand">
-                    <div class="login-brand-icon"><img src="/uygulama/simge.svg" alt="" width="42" height="42" /></div>
-                    <div>
-                        <div class="login-brand-name">FirmaRadar</div>
-                        <div class="login-brand-sub">Firma Takip & CRM</div>
-                    </div>
+                <div class="auth-heading">
+                    <h1>Hoş geldiniz</h1>
+                    <p>Devam etmek için hesabınıza giriş yapın.</p>
                 </div>
-
-                <div class="login-title">Hoş geldiniz</div>
-                <div class="login-subtitle">Devam etmek için hesabınıza giriş yapın.</div>
 
                 @if (TempData["Success"] != null)
                 {
-                    <div class="alert-success-custom">@TempData["Success"]</div>
+                    <div class="auth-alert auth-alert-success">@TempData["Success"]</div>
                 }
                 @if (ViewBag.Error != null)
                 {
-                    <div class="alert-danger-custom">@ViewBag.Error</div>
+                    <div class="auth-alert auth-alert-danger">@ViewBag.Error</div>
                 }
 
-                <form method="post" asp-antiforgery="true">
-                    <div style="margin-bottom:16px;">
-                        <label class="login-label">E-posta</label>
-                        <input name="email" type="email" class="login-input"
-                               placeholder="ornek@firma.com" autofocus required />
+                <form method="post" class="auth-form" asp-antiforgery="true">
+                    <div class="auth-field">
+                        <label for="email">E-posta</label>
+                        <input id="email" name="email" type="email" autocomplete="username" class="form-control auth-control" placeholder="ornek@firma.com" autofocus required />
                     </div>
 
-                    <div style="margin-bottom:20px;">
-                        <label class="login-label">Şifre</label>
-                        <input name="password" type="password" class="login-input" required />
+                    <div class="auth-field">
+                        <label for="password">Şifre</label>
+                        <input id="password" name="password" type="password" autocomplete="current-password" class="form-control auth-control" required />
                     </div>
 
-                    <button type="submit" class="login-btn">Giriş Yap</button>
+                    <button type="submit" class="btn btn-primary auth-submit">Giriş Yap</button>
                 </form>
-                <button type="button" class="login-yukle" data-uygulama-yukle hidden>Uygulamayı telefona yükle</button>
 
-                <div class="login-footer">
+                <button type="button" class="btn btn-secondary w-100 mt-2" data-uygulama-yukle hidden><i class="ti ti-download me-1"></i> Uygulamayı telefona yükle</button>
+
+                <div class="auth-footer">
                     @if (ViewBag.RegistrationOpen == true)
                     {
-                        <div>Hesabınız yok mu? <a href="/kayit">Ücretsiz kayıt ol →</a></div>
+                        <div>Hesabınız yok mu? <a href="/kayit">Ücretsiz kayıt ol</a></div>
                     }
                     @if (ViewBag.CanReset == true)
                     {
-                        <div><a href="/sifremi-unuttum">Şifremi unuttum</a></div>
+                        <div class="mt-2"><a href="/sifremi-unuttum">Şifremi unuttum</a></div>
                     }
                     else if (!string.IsNullOrWhiteSpace((string?)ViewBag.SupportEmail))
                     {
-                        <div>Şifrenizi mi unuttunuz? <a href="mailto:@ViewBag.SupportEmail">@ViewBag.SupportEmail</a></div>
+                        <div class="mt-2">Şifrenizi mi unuttunuz? <a href="mailto:@ViewBag.SupportEmail">@ViewBag.SupportEmail</a></div>
                     }
-                    <div><a href="/gizlilik">Gizlilik</a></div>
                 </div>
-
-                <div class="giris-imza"><partial name="_Imza" /></div>
+                <div class="auth-imza"><partial name="_Imza" /></div>
             </div>
-        </div>
+        </section>
 
-        <!-- SAĞ: Yeşil panel -->
-        <div class="login-right">
-            <div class="login-right-inner">
-
-                <div class="login-right-radar"><img src="/uygulama/simge.svg" alt="" width="56" height="56" /></div>
-
-                <div class="login-right-title">
-                    Google Maps'teki firmaları saniyeler içinde firma havuzuna çevir
+        <section class="auth-visual-side">
+            <div class="auth-visual-content">
+                <div class="auth-visual-logo">
+                    <i class="ti ti-antenna-bars-5"></i>
+                    <span>FirmaRadar</span>
                 </div>
 
-                <div class="login-right-desc">
-                    Sektör ve konuma göre ara, tek tıkla CRM'e ekle.
-                    Mail ve SMS gönder, satış sürecini takip et.
-                </div>
+                <h2>Google Maps'teki işletmeleri saniyeler içinde firma havuzuna çevir.</h2>
+                <p>Sektör ve konuma göre ara, firmaları tek panelde takip et, mail ve SMS kampanyalarını düzenli yönet.</p>
 
-                <div class="login-stats">
-                    <div class="login-stat">
-                        <div class="login-stat-value">276</div>
-                        <div class="login-stat-label">hazır sektör</div>
+                <div class="auth-benefits">
+                    <div class="auth-benefit">
+                        <i class="ti ti-map-search"></i>
+                        <span>Konuma göre hızlı firma bulma</span>
                     </div>
-                    <div class="login-stat">
-                        <div class="login-stat-value">4</div>
-                        <div class="login-stat-label">SMS sağlayıcı entegrasyonu</div>
+                    <div class="auth-benefit">
+                        <i class="ti ti-mail-bolt"></i>
+                        <span>Mail ve SMS kampanya takibi</span>
+                    </div>
+                    <div class="auth-benefit">
+                        <i class="ti ti-chart-dots-3"></i>
+                        <span>Tek ekranda satış süreci görünümü</span>
                     </div>
                 </div>
-
             </div>
-        </div>
-
+        </section>
     </div>
 </body>
 </html>

@@ -51,7 +51,7 @@ namespace FirmaRadar.Controllers
             return templates;
         }
 
-        public IActionResult Index()
+        public IActionResult Index(int? firma = null)
         {
             var leads = GetAuthorizedLeads().Where(x => !string.IsNullOrEmpty(x.Email));
 
@@ -60,6 +60,7 @@ namespace FirmaRadar.Controllers
                 .OrderByDescending(x => x.CreatedAt)
                 .ToList();
 
+            ViewBag.Firma = firma;
             ViewBag.Statuses = LeadStatuses.All;
             ViewBag.Templates = GetAuthorizedTemplates().AsNoTracking()
                 .OrderByDescending(x => x.IsSystemTemplate)

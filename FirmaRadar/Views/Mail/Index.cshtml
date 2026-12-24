@@ -1,245 +1,377 @@
 @model List<FirmaRadar.Models.EmailLog>
 
+@inject FirmaRadar.Services.LimitService Limits
 @{
-    ViewData["Title"] = "Mail Gönder";
+    ViewData["Title"] = "Mail Kampanyaları";
+
     var leads = ViewBag.Leads as List<FirmaRadar.Models.Lead> ?? new List<FirmaRadar.Models.Lead>();
-    var statuses = (List<string>)ViewBag.Statuses;
     var templates = ViewBag.Templates as List<FirmaRadar.Models.MailTemplate> ?? new List<FirmaRadar.Models.MailTemplate>();
+
+
+    var statuses = (List<string>)ViewBag.Statuses;
+
+    var totalSend = Model?.Count ?? 0;
+    var successSend = Model?.Count(x => x.IsSuccess) ?? 0;
+    var failedSend = Model?.Count(x => !x.IsSuccess) ?? 0;
+    var monthSend = Model?.Count(x => x.SentAt.Month == DateTime.Now.Month && x.SentAt.Year == DateTime.Now.Year) ?? 0;
 }
 
 @section PageHeader {
     <div>
-        <div class="fr-topbar-title">Mail Merkezi</div>
+        <div class="fr-topbar-title">Mail Kampanyaları</div>
         <div class="fr-topbar-subtitle">
-            Firma seç, şablon uygula ve mail gönderim geçmişini takip et.
+            Kayıtlı firmalarınıza hazır şablonlarla mail gönderin ve gönderim geçmişini takip edin.
         </div>
     </div>
 }
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
+<partial name="_Mesaj" />
 
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
+<div class="mail-page">
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div class="text-muted">
-        @leads.Count e-posta adresli firma · @templates.Count aktif şablon
+    <div class="mail-hero">
+        <div>
+            <h1>Mail Kampanyaları</h1>
+            <p>Firma seç, şablon uygula ve profesyonel tanıtım mailini dakikalar içinde gönder.</p>
+        </div>
+
+        <div class="mail-hero-actions">
+            <a asp-controller="MailTemplates" asp-action="Create" class="btn btn-secondary">
+                <i class="ti ti-plus me-1"></i> Şablon Ekle
+            </a>
+
+            <a asp-controller="MailTemplates" asp-action="Index" class="btn btn-dark">
+                <i class="ti ti-template me-1"></i> Şablonları Yönet
+            </a>
+        </div>
     </div>
 
-    <div class="d-flex gap-2">
-        <a asp-controller="MailTemplates" asp-action="Create" class="btn btn-secondary">
-            + Şablon Ekle
-        </a>
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="leads-metric-card">
+                <div class="leads-metric-icon leads-metric-green">
+                    <i class="ti ti-mail"></i>
+                </div>
+                <div>
+                    <div class="leads-metric-label">Toplam Gönderim</div>
+                    <div class="leads-metric-value">@totalSend</div>
+                </div>
+            </div>
+        </div>
 
-        <a asp-controller="MailTemplates" asp-action="Index" class="btn btn-dark">
-            Şablonları Yönet
-        </a>
+        <div class="col-sm-6 col-xl-3">
+            <div class="leads-metric-card">
+                <div class="leads-metric-icon leads-metric-blue">
+                    <i class="ti ti-calendar-stats"></i>
+                </div>
+                <div>
+                    <div class="leads-metric-label">Bu Ay Gönderilen</div>
+                    <div class="leads-metric-value">@monthSend</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="leads-metric-card">
+                <div class="leads-metric-icon leads-metric-purple">
+                    <i class="ti ti-circle-check"></i>
+                </div>
+                <div>
+                    <div class="leads-metric-label">Başarılı Gönderim</div>
+                    <div class="leads-metric-value">@successSend</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="leads-metric-card">
+                <div class="leads-metric-icon leads-metric-amber">
+                    <i class="ti ti-alert-triangle"></i>
+                </div>
+                <div>
+                    <div class="leads-metric-label">Başarısız Gönderim</div>
+                    <div class="leads-metric-value">@failedSend</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Limits.IsLocked(Context.Session.GetInt32("TenantId"), FirmaRadar.Services.UsageKind.Mail))
+    {
+        <div class="card mail-empty-card mb-4">
+            <div class="card-body text-center py-5">
+                <div class="mail-empty-icon"><i class="ti ti-lock"></i></div>
+                <h3>Mail kampanyaları ücretli paketlerde</h3>
+                <p>Deneme hesabında firma arayabilir ve kaydedebilirsiniz. Gönderim için bir paket seçin; kayıtlı firmalarınız aynen kalır.</p>
+                <a href="/paketim" class="btn btn-primary">Paketleri gör</a>
+            </div>
+        </div>
+    }
+    else if (!leads.Any())
+    {
+        <div class="card mail-empty-card">
+            <div class="card-body text-center py-5">
+                <div class="mail-empty-icon">
+                    <i class="ti ti-mail-off"></i>
+                </div>
+                <h3>E-posta adresi kayıtlı firma bulunamadı.</h3>
+                <p>Mail gönderebilmek için firmalarınıza e-posta adresi ekleyin.</p>
+                <a asp-controller="Leads" asp-action="Index" class="btn btn-primary">
+                    Firmalara Git
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card mail-compose-card mb-4">
+            <div class="card-body">
+                <div class="mail-section-title">
+                    <div>
+                        <h2>Yeni Mail Gönder</h2>
+                        <p>@leads.Count e-posta adresli firma · @templates.Count aktif şablon</p>
+                    </div>
+                </div>
+
+                <form method="post" asp-controller="Mail" asp-action="Send" id="mailForm">
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden" name="templateId" id="templateIdInput" value="" />
+
+                    <div class="row g-3">
+                        <div class="col-lg-6">
+                            <label class="form-label">Firma Seç</label>
+                            <select name="leadId" id="leadSelect" class="form-select">
+                                @foreach (var item in leads)
+                                {
+                                    <option value="@item.Id"
+                                            selected="@(ViewBag.Firma == item.Id)"
+                                            data-company="@item.CompanyName"
+                                            data-phone="@item.Phone"
+                                            data-email="@item.Email"
+                                            data-address="@item.Address"
+                                            data-city="@item.City"
+                                            data-district="@item.District">
+                                        @item.CompanyName — @item.Email
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <label class="form-label">Şablon Seç</label>
+                            <select id="templateSelect" class="form-select">
+                                <option value="">Şablon seçmeden devam et</option>
+
+                                @foreach (var template in templates)
+                                {
+                                    <option value="@template.Id"
+                                            data-subject="@template.Subject"
+                                            data-body="@template.Body">
+                                        @(template.IsSystemTemplate ? "Sistem" : "Özel") - @template.TemplateName
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Konu</label>
+                            <input name="subject"
+                                   id="subjectInput"
+                                   class="form-control"
+                                   placeholder="Mail konusu" />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Mesaj</label>
+                            <textarea name="body"
+                                      id="bodyInput"
+                                      class="form-control"
+                                      rows="9"
+                                      placeholder="Mail içeriği"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                            <button class="btn btn-primary" type="submit" id="mailBtn">
+                                <i class="ti ti-send me-1"></i> Mail Gönder
+                            </button>
+
+                            <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#saveTemplateModal">
+                                <i class="ti ti-device-floppy me-1"></i> Şablon Olarak Kaydet
+                            </button>
+
+                        <a asp-controller="Leads" asp-action="Index" class="btn btn-secondary">
+                            Firmalara Git
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <details class="card mb-4">
+            <summary class="card-body"><i class="ti ti-send me-1"></i> <strong>Toplu mail gönder</strong> <span class="text-muted">· seçtiğiniz gruptaki bütün firmalara</span></summary>
+            <div class="card-body pt-0">
+                <p class="text-muted">Arka planda, mail kutun engellenmesin diye aralıklarla gönderilir. Aynı maili almış firmaya tekrar gönderilmez. Gmail günde yaklaşık 500 mail gönderir.</p>
+
+                <form method="post" asp-controller="Bulk" asp-action="Create" id="bulkMailForm">
+                    <input type="hidden" name="type" value="Mail" />
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="bulkTarget">Hedef Grup</label>
+                            <select name="targetGroup" id="bulkTarget" class="form-select">
+                                <option value="new">Yeni firmalar</option>
+                                <option value="all">E-postası olan tüm firmalar</option>
+                                <option value="customers">Müşteri olanlar</option>
+                                <option value="status">Duruma göre seç</option>
+                            </select>
+                            <select name="targetStatus" id="bulkStatus" class="form-select mt-2" aria-label="Durum" hidden>
+                                @foreach (var status in statuses)
+                                {
+                                    <option value="@status">@status</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="bulkTemplate">Şablon Seç</label>
+                            <select name="templateId" id="bulkTemplate" class="form-select">
+                                <option value="">Şablon seçmeden devam et</option>
+                                @foreach (var template in templates)
+                                {
+                                    <option value="@template.Id" data-subject="@template.Subject" data-body="@template.Body">@template.TemplateName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label" for="bulkSubject">Konu</label>
+                            <input name="subject" id="bulkSubject" class="form-control" maxlength="300" required />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label" for="bulkBody">Mesaj</label>
+                            <textarea name="message" id="bulkBody" class="form-control" rows="8" required></textarea>
+                            <div class="form-text">{FirmaAdi}, {Il}, {Ilce} yerine her firmanın kendi bilgisi yazılır.</div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="d-flex gap-2 small mb-3">
+                                <input type="checkbox" name="consent" value="true" required />
+                                <span>Bu firmalara ticari ileti gönderme iznim var (İYS ve KVKK sorumluluğu bana aittir).</span>
+                            </label>
+
+                            <button class="btn btn-dark" type="submit">Toplu Mail Gönder</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </details>
+    }
+
+    <div class="card leads-table-card">
+        <div class="card-body p-0">
+            <div class="leads-table-head">
+                <div>
+                    <h2>Mail Geçmişi</h2>
+                    <p>@totalSend kayıt listeleniyor.</p>
+                </div>
+            </div>
+
+            @if (!Model.Any())
+            {
+                <div class="mail-history-empty">
+                    <i class="ti ti-inbox"></i>
+                    <h3>Henüz mail gönderilmedi.</h3>
+                    <p>İlk kampanyanızı oluşturduğunuzda gönderim geçmişi burada görünecek.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table leads-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>E-posta</th>
+                                <th>Konu</th>
+                                <th>Durum</th>
+                                <th>Tarih</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.Email</td>
+                                    <td class="text-muted small">@item.Subject</td>
+                                    <td>
+                                        @if (item.IsSuccess)
+                                        {
+                                            <span class="fr-status fr-status-customer">Başarılı</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="fr-status fr-status-lost">Başarısız</span>
+                                        }
+                                    </td>
+                                    <td class="small">@item.SentAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
     </div>
 </div>
 
-@if (!leads.Any())
-{
-    <div class="alert alert-info">
-        E-posta adresi kayıtlı firma bulunamadı.
-        <a asp-controller="Leads" asp-action="Index" class="alert-link">
-            Firmalar ekranına git
-        </a>
-        ve firmalara e-posta adresi ekle.
-    </div>
-}
-else
-{
-    <div class="card mb-4">
-        <div class="card-body">
-            <form method="post" asp-controller="Mail" asp-action="Send" id="mailForm">
+<div class="modal fade" id="saveTemplateModal" tabindex="-1" aria-labelledby="saveTemplateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content fr-modal">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="saveTemplateModalLabel">Şablon Olarak Kaydet</h5>
+                    <div class="text-muted small">Yazdığınız konu ve mesajı daha sonra tekrar kullanmak için kaydedin.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+
+            <form method="post" asp-controller="MailTemplates" asp-action="CreateFromMail">
                 @Html.AntiForgeryToken()
 
-                <input type="hidden" name="templateId" id="templateIdInput" value="" />
+                <div class="modal-body">
+                    <input type="hidden" name="subject" id="saveTemplateSubject" />
+                    <input type="hidden" name="body" id="saveTemplateBody" />
 
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">Firma Seç</label>
-                        <select name="leadId" id="leadSelect" class="form-select">
-                            @foreach (var item in leads)
-                            {
-                                <option value="@item.Id"
-                                        data-company="@item.CompanyName"
-                                        data-phone="@item.Phone"
-                                        data-email="@item.Email"
-                                        data-address="@item.Address"
-                                        data-city="@item.City"
-                                        data-district="@item.District">
-                                    @item.CompanyName — @item.Email
-                                </option>
-                            }
-                        </select>
-                    </div>
+                    <label class="form-label">Şablon Adı</label>
+                    <input name="templateName"
+                           class="form-control"
+                           placeholder="Örn: Restoran tanıtım maili"
+                           required />
 
-                    <div class="col-md-6">
-                        <label class="form-label">Şablon Seç</label>
-                        <select id="templateSelect" class="form-select">
-                            <option value="">Şablon seçmeden devam et</option>
+                    <div class="mt-3 p-3 rounded bg-light">
+                        <div class="small text-muted mb-1">Konu önizleme</div>
+                        <strong id="templateSubjectPreview">Henüz konu yazılmadı</strong>
 
-                            @foreach (var template in templates)
-                            {
-                                <option value="@template.Id"
-                                        data-subject="@template.Subject"
-                                        data-body="@template.Body">
-                                    @(template.IsSystemTemplate ? "🌍" : "🏢") @template.TemplateName
-                                </option>
-                            }
-                        </select>
-                    </div>
-
-                    <div class="col-12">
-                        <label class="form-label">Konu</label>
-                        <input name="subject"
-                               id="subjectInput"
-                               class="form-control"
-                               placeholder="Mail konusu" />
-                    </div>
-
-                    <div class="col-12">
-                        <label class="form-label">Mesaj</label>
-                        <textarea name="body"
-                                  id="bodyInput"
-                                  class="form-control"
-                                  rows="9"
-                                  placeholder="Mail içeriği"></textarea>
+                        <div class="small text-muted mt-3 mb-1">Mesaj önizleme</div>
+                        <div id="templateBodyPreview" class="small text-muted">
+                            Henüz mesaj yazılmadı
+                        </div>
                     </div>
                 </div>
-                <div class="d-flex gap-2 mt-4">
-                    <button class="btn btn-primary" type="submit" id="mailBtn">
-                        Mail Gönder
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="ti ti-device-floppy me-1"></i> Kaydet
                     </button>
-
-                    <a asp-controller="Leads" asp-action="Index" class="btn btn-secondary">
-                        Firmalara Git
-                    </a>
                 </div>
             </form>
         </div>
-    </div>
-
-    <details class="card mb-4">
-        <summary class="card-body"><strong>Toplu mail gönder</strong> <span class="text-muted">· seçtiğin gruptaki bütün firmalara</span></summary>
-        <div class="card-body pt-0">
-            <p class="text-muted">Arka planda, mail kutun engellenmesin diye aralıklarla gönderilir. Aynı maili almış firmaya tekrar gönderilmez. Gmail günde yaklaşık 500 mail gönderir.</p>
-
-            <form method="post" asp-controller="Bulk" asp-action="Create" id="bulkMailForm">
-                <input type="hidden" name="type" value="Mail" />
-
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label" for="bulkTarget">Hedef Grup</label>
-                        <select name="targetGroup" id="bulkTarget" class="form-select">
-                            <option value="new">Yeni firmalar</option>
-                            <option value="all">E-postası olan tüm firmalar</option>
-                            <option value="customers">Müşteri olanlar</option>
-                            <option value="status">Duruma göre seç</option>
-                        </select>
-                        <select name="targetStatus" id="bulkStatus" class="form-select mt-2" aria-label="Durum" hidden>
-                            @foreach (var status in statuses)
-                            {
-                                <option value="@status">@status</option>
-                            }
-                        </select>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label" for="bulkTemplate">Şablon Seç</label>
-                        <select name="templateId" id="bulkTemplate" class="form-select">
-                            <option value="">Şablon seçmeden devam et</option>
-                            @foreach (var template in templates)
-                            {
-                                <option value="@template.Id" data-subject="@template.Subject" data-body="@template.Body">@template.TemplateName</option>
-                            }
-                        </select>
-                    </div>
-
-                    <div class="col-12">
-                        <label class="form-label" for="bulkSubject">Konu</label>
-                        <input name="subject" id="bulkSubject" class="form-control" maxlength="300" required />
-                    </div>
-
-                    <div class="col-12">
-                        <label class="form-label" for="bulkBody">Mesaj</label>
-                        <textarea name="message" id="bulkBody" class="form-control" rows="8" required></textarea>
-                        <div class="form-text">{FirmaAdi}, {Il}, {Ilce} yerine her firmanın kendi bilgisi yazılır.</div>
-                    </div>
-
-                    <div class="col-12">
-                        <label class="d-flex gap-2 small mb-3">
-                            <input type="checkbox" name="consent" value="true" required />
-                            <span>Bu firmalara ticari ileti gönderme iznim var (İYS ve KVKK sorumluluğu bana aittir).</span>
-                        </label>
-
-                        <button class="btn btn-dark" type="submit">Toplu Mail Gönder</button>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </details>
-}
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h5 class="mb-1">Mail Geçmişi</h5>
-        <div class="text-muted">@Model.Count kayıt listeleniyor.</div>
     </div>
 </div>
-
-@if (!Model.Any())
-{
-    <div class="card">
-        <div class="card-body text-center text-muted py-5">
-            Henüz mail gönderilmedi.
-        </div>
-    </div>
-}
-else
-{
-    <div class="card">
-        <div class="card-body p-0">
-            <table class="table table-hover mb-0">
-                <thead>
-                    <tr>
-                        <th>E-posta</th>
-                        <th>Konu</th>
-                        <th>Durum</th>
-                        <th>Tarih</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var item in Model)
-                    {
-                        <tr>
-                            <td>@item.Email</td>
-                            <td class="text-muted small">@item.Subject</td>
-                            <td>
-                                @if (item.IsSuccess)
-                                {
-                                    <span class="fr-status fr-status-customer">Başarılı</span>
-                                }
-                                else
-                                {
-                                    <span class="fr-status fr-status-lost">Başarısız</span>
-                                }
-                            </td>
-                            <td class="small">@item.SentAt.ToString("dd.MM.yyyy HH:mm")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
-}
 
 @section Scripts {
     <script>
@@ -301,6 +433,28 @@ else
                 btn.disabled = true;
                 btn.textContent = "Gönderiliyor...";
             }
+        });
+
+        const saveTemplateModal = document.getElementById("saveTemplateModal");
+
+        saveTemplateModal?.addEventListener("show.bs.modal", function () {
+            // Şablon başka firmalara da gideceği için seçili firmanın adı değişkene çevrilir
+            const company = getLead()?.dataset.company;
+            const general = id => {
+                const text = document.getElementById(id)?.value || "";
+                return company ? text.replaceAll(company, "{FirmaAdi}") : text;
+            };
+            const subject = general("subjectInput");
+            const body = general("bodyInput");
+
+            document.getElementById("saveTemplateSubject").value = subject;
+            document.getElementById("saveTemplateBody").value = body;
+
+            document.getElementById("templateSubjectPreview").textContent =
+                subject || "Henüz konu yazılmadı";
+
+            document.getElementById("templateBodyPreview").textContent =
+                body || "Henüz mesaj yazılmadı";
         });
     </script>
 }

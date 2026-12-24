@@ -3,186 +3,210 @@
 
 @{
     ViewData["Title"] = "Firma Detayı";
+    DateTime? lastMailSentAt = ViewBag.LastMailSentAt as DateTime?;
+    DateTime? lastSmsSentAt = ViewBag.LastSmsSentAt as DateTime?;
+
+    string DisplayStatus(string? status)
+    {
+        return status switch
+        {
+            "Mail Atıldı" => "Mail Gönderildi",
+            _ => string.IsNullOrWhiteSpace(status) ? "Yeni" : status
+        };
+    }
 }
 
 @section PageHeader {
     <div>
         <div class="fr-topbar-title">Firma Detayı</div>
-        <div class="fr-topbar-subtitle">
-            @Model.CompanyName için iletişim, konum ve satış durumu bilgileri.
-        </div>
+        <div class="fr-topbar-subtitle">@Model.CompanyName için iletişim, takip ve konum bilgileri.</div>
     </div>
 }
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
+<div class="lead-detail-page">
+    <div class="lead-detail-hero">
+        <a asp-controller="Leads" asp-action="Index" class="btn btn-secondary">
+            <i class="ti ti-arrow-left me-1"></i> Firmalarım'a dön
+        </a>
 
-<div class="row g-4">
-
-    <div class="col-lg-8">
-
-        <div class="card mb-4">
-            <div class="card-body">
-
-                <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
-                    <div>
-                        <h3 class="mb-1">@Model.CompanyName</h3>
-
-                        @if (!string.IsNullOrWhiteSpace(Model.Sector))
-                        {
-                            <div class="text-muted">@Model.Sector</div>
-                        }
-                    </div>
-
-                    <span class="fr-status @LeadStatuses.BadgeClass(Model.Status)">
-                        @Model.Status
-                    </span>
-                </div>
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-                        <div class="fr-info-box">
-                            <div class="fr-info-label">Telefon</div>
-                            <div class="fr-info-value">
-                                @(string.IsNullOrWhiteSpace(Model.Phone) ? "-" : Model.Phone)
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="fr-info-box">
-                            <div class="fr-info-label">E-posta</div>
-                            <div class="fr-info-value">
-                                @(string.IsNullOrWhiteSpace(Model.Email) ? "-" : Model.Email)
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="fr-info-box">
-                            <div class="fr-info-label">Website</div>
-                            <div class="fr-info-value">
-                                @if (!string.IsNullOrWhiteSpace(Model.Website))
-                                {
-                                    <a href="@Text.SafeUrl(Model.Website)" target="_blank" rel="noopener noreferrer">@Model.Website</a>
-                                }
-                                else
-                                {
-                                    <span>-</span>
-                                }
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="fr-info-box">
-                            <div class="fr-info-label">Konum</div>
-                            <div class="fr-info-value">
-                                @($"{Model.City} / {Model.District}")
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-12">
-                        <div class="fr-info-box">
-                            <div class="fr-info-label">Adres</div>
-                            <div class="fr-info-value">
-                                @(string.IsNullOrWhiteSpace(Model.Address) ? "-" : Model.Address)
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-12">
-                        <div class="fr-info-box">
-                            <div class="fr-info-label">Notlar</div>
-                            <div class="fr-info-value">
-                                @(string.IsNullOrWhiteSpace(Model.Notes) ? "Henüz not eklenmemiş." : Model.Notes)
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
-                <div class="d-flex gap-2 mt-4">
-                    <a asp-controller="Leads"
-                           asp-action="Edit"
-                           asp-route-id="@Model.Id"
-                           class="btn btn-primary">
-                        Düzenle
-                    </a>
-
-                    <a asp-controller="Leads"
-                           asp-action="Index"
-                           class="btn btn-secondary">
-                        Geri Dön
-                    </a>
-
-                    @if (Model.UnsubscribedAt == null)
-                    {
-                        <form asp-controller="Leads" asp-action="Unsubscribe" asp-route-id="@Model.Id" method="post"
-                              onsubmit="return confirm('Bu firmaya bir daha mail ve SMS gönderilmeyecek. Onaylıyor musunuz?')">
-                            <button type="submit" class="btn btn-outline-danger">İleti İstemiyor</button>
-                        </form>
-                    }
-                    else
-                    {
-                        <span class="align-self-center text-muted">@Model.UnsubscribedAt.Value.ToString("dd.MM.yyyy") tarihinden beri ileti istemiyor</span>
-                    }
-                </div>
-
-            </div>
+        <div class="lead-detail-actions">
+            <a asp-controller="Leads" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                <i class="ti ti-edit me-1"></i> Düzenle
+            </a>
+            <form asp-controller="Leads"
+                  asp-action="Delete"
+                  asp-route-id="@Model.Id"
+                  method="post"
+                  class="d-inline"
+                  onsubmit="return confirm('Bu firma silinsin mi?')">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-danger">
+                    <i class="ti ti-trash me-1"></i> Sil
+                </button>
+            </form>
+            <a asp-controller="Mail" asp-action="Index" asp-route-firma="@Model.Id" class="btn btn-secondary">
+                <i class="ti ti-mail me-1"></i> Mail gönder
+            </a>
+            <a asp-controller="Sms" asp-action="Index" asp-route-firma="@Model.Id" class="btn btn-secondary">
+                <i class="ti ti-message me-1"></i> SMS gönder
+            </a>
         </div>
-
     </div>
 
-    <div class="col-lg-4">
+    <partial name="_Mesaj" />
 
-        <div class="card mb-4">
-            <div class="card-body">
-                <h5 class="mb-3">Radar Bilgisi</h5>
-
-                <div class="fr-mini-list">
-                    <div>
-                        <span>Oluşturulma</span>
-                        <strong>@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</strong>
-                    </div>
-
-                    <div>
-                        <span>Güncelleme</span>
-                        <strong>
-                            @(Model.UpdatedAt.HasValue ? Model.UpdatedAt.Value.ToString("dd.MM.yyyy HH:mm") : "-")
-                        </strong>
-                    </div>
-
-                    <div>
-                        <span>Google Puanı</span>
-                        <strong>
-                            @(Model.Rating.HasValue ? Model.Rating.Value.ToString("0.0") : "-")
-                        </strong>
-                    </div>
-
-                    <div>
-                        <span>Yorum Sayısı</span>
-                        <strong>
-                            @(Model.ReviewCount.HasValue ? Model.ReviewCount.Value.ToString() : "-")
-                        </strong>
-                    </div>
-                </div>
-
-                @if (!string.IsNullOrWhiteSpace(Model.GoogleMapsUrl))
+    <div class="lead-summary-card">
+        <div class="lead-summary-main">
+            <div class="lead-summary-icon"><i class="ti ti-building-store"></i></div>
+            <div>
+                <h1>@Model.CompanyName</h1>
+                @if (!string.IsNullOrWhiteSpace(Model.Sector))
                 {
-                    <a href="@Text.SafeUrl(Model.GoogleMapsUrl)" rel="noopener noreferrer"
-                           target="_blank"
-                           class="btn btn-secondary w-100 mt-3">
-                        Google Haritalar’da Aç
-                    </a>
+                    <p>@Model.Sector</p>
                 }
             </div>
         </div>
 
+        <div class="lead-summary-side">
+            <span class="fr-status @LeadStatuses.BadgeClass(Model.Status)">@DisplayStatus(Model.Status)</span>
+            @if (Model.Rating.HasValue || Model.ReviewCount.HasValue)
+            {
+                <div class="lead-rating-pill">
+                    <i class="ti ti-star-filled"></i>
+                    <span>@(Model.Rating.HasValue ? Model.Rating.Value.ToString("0.0") : "-")</span>
+                    <small>/ @(Model.ReviewCount.HasValue ? Model.ReviewCount.Value.ToString() : "0") yorum</small>
+                </div>
+            }
+            <div class="lead-date-pill">
+                <i class="ti ti-calendar-plus"></i>
+                <span>@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
+            </div>
+        </div>
     </div>
 
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card lead-detail-card h-100">
+                <div class="card-body">
+                    <div class="lead-card-head">
+                        <h2>İletişim bilgileri</h2>
+                        <p>Firma ile iletişime geçmek için temel bilgiler.</p>
+                    </div>
+
+                    <div class="lead-info-grid">
+                        <div class="lead-info-item">
+                            <div class="lead-info-icon"><i class="ti ti-phone"></i></div>
+                            <div>
+                                <span>Telefon</span>
+                                <strong>@(string.IsNullOrWhiteSpace(Model.Phone) ? "Telefon bilgisi yok" : Model.Phone)</strong>
+                            </div>
+                        </div>
+
+                        <div class="lead-info-item">
+                            <div class="lead-info-icon"><i class="ti ti-mail"></i></div>
+                            <div>
+                                <span>E-posta</span>
+                                <strong>@(string.IsNullOrWhiteSpace(Model.Email) ? "E-posta bilgisi yok" : Model.Email)</strong>
+                            </div>
+                        </div>
+
+                        <div class="lead-info-item lead-info-wide">
+                            <div class="lead-info-icon"><i class="ti ti-world"></i></div>
+                            <div>
+                                <span>Website</span>
+                                @if (!string.IsNullOrWhiteSpace(Model.Website))
+                                {
+                                    <strong><a href="@Text.SafeUrl(Model.Website)" target="_blank" rel="noopener noreferrer">@Model.Website</a></strong>
+                                }
+                                else
+                                {
+                                    <strong>Website bilgisi yok</strong>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="lead-info-item lead-info-wide">
+                            <div class="lead-info-icon"><i class="ti ti-map-pin"></i></div>
+                            <div>
+                                <span>Adres</span>
+                                <strong>@(string.IsNullOrWhiteSpace(Model.Address) ? "Adres bilgisi yok" : Model.Address)</strong>
+                                @if (!string.IsNullOrWhiteSpace(Model.City) || !string.IsNullOrWhiteSpace(Model.District))
+                                {
+                                    <small>@Model.City @(!string.IsNullOrWhiteSpace(Model.City) && !string.IsNullOrWhiteSpace(Model.District) ? "/" : "") @Model.District</small>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="lead-info-item lead-info-wide">
+                            <div class="lead-info-icon"><i class="ti ti-map-search"></i></div>
+                            <div>
+                                <span>Google Haritalar</span>
+                                @if (!string.IsNullOrWhiteSpace(Model.GoogleMapsUrl))
+                                {
+                                    <strong><a href="@Text.SafeUrl(Model.GoogleMapsUrl)" target="_blank" rel="noopener noreferrer">Google Haritalar'da aç</a></strong>
+                                }
+                                else
+                                {
+                                    <strong>Google Haritalar linki yok</strong>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card lead-detail-card h-100">
+                <div class="card-body">
+                    <div class="lead-card-head">
+                        <h2>Takip özeti</h2>
+                        <p>Firmanın son iletişim ve durum bilgileri.</p>
+                    </div>
+
+                    <div class="lead-track-list">
+                        <div>
+                            <span>Durum</span>
+                            <strong>@DisplayStatus(Model.Status)</strong>
+                        </div>
+                        <div>
+                            <span>Son mail tarihi</span>
+                            <strong>@(lastMailSentAt.HasValue ? lastMailSentAt.Value.ToString("dd.MM.yyyy HH:mm") : "Henüz mail gönderilmedi")</strong>
+                        </div>
+                        <div>
+                            <span>Son SMS tarihi</span>
+                            <strong>@(lastSmsSentAt.HasValue ? lastSmsSentAt.Value.ToString("dd.MM.yyyy HH:mm") : "Henüz SMS gönderilmedi")</strong>
+                        </div>
+                        <div>
+                            <span>Güncelleme</span>
+                            <strong>@(Model.UpdatedAt.HasValue ? Model.UpdatedAt.Value.ToString("dd.MM.yyyy HH:mm") : "Henüz güncellenmedi")</strong>
+                        </div>
+                        <div>
+                            <span>İleti izni</span>
+                            <strong>@(Model.UnsubscribedAt is { } u ? $"{u:dd.MM.yyyy} tarihinden beri ileti istemiyor" : "Gönderilebilir")</strong>
+                        </div>
+                    </div>
+                    @if (Model.UnsubscribedAt == null)
+                    {
+                        <form asp-controller="Leads" asp-action="Unsubscribe" asp-route-id="@Model.Id" method="post" class="mt-3"
+                              onsubmit="return confirm('Bu firmaya bir daha mail ve SMS gönderilmeyecek. Onaylıyor musunuz?')">
+                            <button type="submit" class="btn btn-secondary btn-sm">İleti İstemiyor</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Notes))
+    {
+        <div class="card lead-detail-card mt-4">
+            <div class="card-body">
+                <div class="lead-card-head">
+                    <h2>Notlar</h2>
+                </div>
+                <div class="lead-notes-box">@Model.Notes</div>
+            </div>
+        </div>
+    }
 </div>

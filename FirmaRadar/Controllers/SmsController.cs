@@ -34,7 +34,7 @@ namespace FirmaRadar.Controllers
             return leads;
         }
 
-        public IActionResult Index()
+        public IActionResult Index(int? firma = null)
         {
             // Sabit hatlar SMS alamaz; yalnızca cep numaraları listelenir
             var leads = GetAuthorizedLeads().AsNoTracking()
@@ -46,6 +46,7 @@ namespace FirmaRadar.Controllers
 
             ViewBag.Leads = mobile;
             ViewBag.LandlineCount = leads.Count - mobile.Count;
+            ViewBag.Firma = firma;
             ViewBag.Statuses = LeadStatuses.All;
             var tenantId = CurrentTenantId();
             ViewBag.Templates = _context.SmsTemplates.AsNoTracking().Where(x => x.TenantId == tenantId).OrderBy(x => x.TemplateName).ToList();

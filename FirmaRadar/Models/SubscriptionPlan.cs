@@ -5,6 +5,11 @@ namespace FirmaRadar.Models
 {
     public class SubscriptionPlan
     {
+        /// <summary>Yeni kayıtların paketi: satılmaz, mail ve SMS kapalıdır, aramalar kısa liste getirir.</summary>
+        public const string Trial = "Deneme";
+
+        public bool IsTrial => PlanName == Trial;
+
         public int Id { get; set; }
 
         [Required]

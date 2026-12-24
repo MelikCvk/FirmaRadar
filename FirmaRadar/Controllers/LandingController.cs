@@ -20,7 +20,7 @@ namespace FirmaRadar.Controllers
 
             ViewBag.RegistrationOpen = settings.RegistrationOpen;
             ViewBag.SupportEmail = settings.SupportEmail;
-            return View(await db.SubscriptionPlans.AsNoTracking().OrderBy(x => x.MonthlyPrice).ToListAsync());
+            return View(await db.SubscriptionPlans.AsNoTracking().Where(x => x.PlanName != FirmaRadar.Models.SubscriptionPlan.Trial).OrderBy(x => x.MonthlyPrice).ToListAsync());
         }
 
         [HttpPost]

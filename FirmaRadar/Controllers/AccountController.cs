@@ -142,7 +142,7 @@ namespace FirmaRadar.Controllers
             if (await _context.AppUsers.AnyAsync(x => x.Email == email))
                 return Fail("Bu e-posta zaten kayıtlı.");
 
-            var tenant = new Tenant { CompanyName = companyName.Trim(), PackageName = "Starter" };
+            var tenant = new Tenant { CompanyName = companyName.Trim(), PackageName = SubscriptionPlan.Trial };
             var planId = await _context.SubscriptionPlans.Where(x => x.PlanName == tenant.PackageName).Select(x => x.Id).FirstAsync();
 
             // Hepsi tek seferde kaydedilir; yarım hesap kalmaz

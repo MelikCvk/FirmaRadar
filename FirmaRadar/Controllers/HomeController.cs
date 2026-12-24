@@ -35,15 +35,20 @@ namespace FirmaRadar.Controllers
             ViewBag.MailSent = leads.Count(x => x.Status == "Mail Atıldı");
             ViewBag.SmsSent = leads.Count(x => x.Status == "SMS Gönderildi");
             ViewBag.Customers = leads.Count(x => x.Status == "Müşteri Oldu");
-            ViewBag.TodayLeads = leads.Count(x => x.CreatedAt >= today);
+            var month = new DateTime(today.Year, today.Month, 1);
+            ViewBag.ThisMonthLeads = leads.Count(x => x.CreatedAt >= month);
+            ViewBag.RecentLeads = leads.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(8).ToList();
+
+            // Durumu sonradan değişen firma da sayılsın diye oran gönderim kaydından hesaplanır
+            int total = ViewBag.TotalLeads;
+            var mailed = leads.Count(l => _context.EmailLogs.Any(e => e.LeadId == l.Id && e.IsSuccess));
+            ViewBag.MailSentRate = total == 0 ? 0 : (int)Math.Round(100.0 * mailed / total);
 
             if (!isSuperAdmin && tenantId.HasValue)
             {
                 ViewBag.Plan = _limits.GetPlan(tenantId);
                 ViewBag.Usage = _limits.GetUsage(tenantId.Value);
-                ViewBag.EndsAt = _context.TenantSubscriptions
-                    .Where(x => x.TenantId == tenantId && x.IsActive)
-                    .Max(x => x.EndsAt);
+                ViewBag.EndsAt = _limits.EndsAt(tenantId.Value);
             }
 
             return View();

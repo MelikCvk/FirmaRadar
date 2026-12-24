@@ -27,7 +27,7 @@ namespace FirmaRadar.Controllers
             ViewBag.Orders = await db.PaymentOrders.AsNoTracking().Where(x => x.TenantId == id && x.Status != PaymentOrder.Pending)
                 .OrderByDescending(x => x.Id).Take(20).ToListAsync();
 
-            return View(await db.SubscriptionPlans.AsNoTracking().OrderBy(x => x.MonthlyPrice).ToListAsync());
+            return View(await db.SubscriptionPlans.AsNoTracking().Where(x => x.PlanName != SubscriptionPlan.Trial).OrderBy(x => x.MonthlyPrice).ToListAsync());
         }
 
         [HttpPost]

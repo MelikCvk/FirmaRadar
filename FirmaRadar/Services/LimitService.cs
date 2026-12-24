@@ -63,6 +63,10 @@ namespace FirmaRadar.Services
             _ => plan.IsUnlimited ? int.MaxValue : plan.SmsLimit
         };
 
+        /// <summary>Paketinde mail veya SMS hiç yoksa ekran kilitli gösterilir.</summary>
+        public bool IsLocked(int? tenantId, UsageKind kind) =>
+            GetPlan(tenantId) is { IsUnlimited: false } plan && LimitOf(plan, kind) == 0;
+
         public TenantUsage GetUsage(int tenantId)
         {
             var period = Period;
@@ -113,6 +117,13 @@ namespace FirmaRadar.Services
         }
 
         /// <summary>Süresi biten müşteri sisteme girer ama yalnızca "süre doldu" sayfasını görür. Kaydı hiç olmayan süresizdir.</summary>
+        /// <summary>Açık aboneliğin bitişi; süresizse null.</summary>
+        public DateTime? EndsAt(int tenantId)
+        {
+            var ends = _context.TenantSubscriptions.Where(x => x.TenantId == tenantId && x.IsActive).Select(x => x.EndsAt).ToList();
+            return ends.Contains(null) ? null : ends.Max();
+        }
+
         public async Task<bool> IsExpiredAsync(int tenantId)
         {
             var ends = await _context.TenantSubscriptions.AsNoTracking()

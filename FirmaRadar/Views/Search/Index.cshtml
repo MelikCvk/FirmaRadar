@@ -1,118 +1,114 @@
 @model List<FirmaRadar.Models.PlaceResult>
 @using FirmaRadar.Helpers
+@using FirmaRadar.Controllers
 
 @section PageHeader {
     <div>
-        <div class="fr-topbar-title">Firma Tarama Merkezi</div>
+        <div class="fr-topbar-title">Firma Ara</div>
         <div class="fr-topbar-subtitle">
-            Ülke, şehir, çoklu ilçe ve sektörlere göre yeni firmalar keşfet.
+            Google Haritalar üzerinden sektör ve konuma göre potansiyel firmaları bulun.
         </div>
     </div>
 }
 
 @{
+    ViewData["Title"] = "Firma Ara";
     var sectors = (ViewBag.Sectors as List<IGrouping<string, FirmaRadar.Models.SectorOption>>) ?? [];
     var selectedSectors = ViewBag.SelectedSectors as List<string> ?? new List<string>();
     var selectedDistricts = ViewBag.SelectedDistricts as List<string> ?? new List<string>();
 }
 
-@if (ViewBag.ApiError != null)
-{
-    <div class="alert alert-danger">
-        <strong>Arama Hatası:</strong>
-        <div class="mt-2">@ViewBag.ApiError</div>
+<div class="search-page">
+    <div class="search-hero">
+        <div>
+            <h1>Firma Ara</h1>
+            <p>Google Haritalar üzerinden sektör ve konuma göre potansiyel firmaları bulun.</p>
+        </div>
+        <a asp-controller="Leads" asp-action="Index" class="btn btn-secondary">
+            <i class="ti ti-building-store me-1"></i> Firmalarım
+        </a>
     </div>
-}
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
+    @if (ViewBag.ApiError != null)
+    {
+        <div class="alert alert-danger">
+            <strong>Arama Hatası:</strong>
+            <div class="mt-2">@ViewBag.ApiError</div>
+        </div>
+    }
 
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
+    <partial name="_Mesaj" />
 
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="post" asp-controller="Search" asp-action="Index" id="searchForm">
-            @Html.AntiForgeryToken()
+    <div class="card search-form-card mb-4">
+        <div class="card-body">
+            <form method="post" asp-controller="Search" asp-action="Index" id="searchForm">
+                @Html.AntiForgeryToken()
 
-            <input type="hidden" name="countryPlaceId" id="countryPlaceId" value="@ViewBag.CountryPlaceId" />
+                <input type="hidden" name="countryPlaceId" id="countryPlaceId" value="@ViewBag.CountryPlaceId" />
 
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label">Ülke <span class="text-danger">*</span></label>
-                    <select name="country" id="countrySelect" class="form-select">
-                        <option value="Türkiye" data-code="TR" selected="@(ViewBag.Country == "Türkiye")">Türkiye</option>
-                        <option value="Amerika Birleşik Devletleri" data-code="US" selected="@(ViewBag.Country == "Amerika Birleşik Devletleri")">Amerika Birleşik Devletleri</option>
-                        <option value="Almanya" data-code="DE" selected="@(ViewBag.Country == "Almanya")">Almanya</option>
-                        <option value="Fransa" data-code="FR" selected="@(ViewBag.Country == "Fransa")">Fransa</option>
-                        <option value="İngiltere" data-code="GB" selected="@(ViewBag.Country == "İngiltere")">İngiltere</option>
-                        <option value="İtalya" data-code="IT" selected="@(ViewBag.Country == "İtalya")">İtalya</option>
-                        <option value="İspanya" data-code="ES" selected="@(ViewBag.Country == "İspanya")">İspanya</option>
-                        <option value="Hollanda" data-code="NL" selected="@(ViewBag.Country == "Hollanda")">Hollanda</option>
-                        <option value="Belçika" data-code="BE" selected="@(ViewBag.Country == "Belçika")">Belçika</option>
-                        <option value="İsviçre" data-code="CH" selected="@(ViewBag.Country == "İsviçre")">İsviçre</option>
-                        <option value="Azerbaycan" data-code="AZ" selected="@(ViewBag.Country == "Azerbaycan")">Azerbaycan</option>
-                        <option value="Birleşik Arap Emirlikleri" data-code="AE" selected="@(ViewBag.Country == "Birleşik Arap Emirlikleri")">Birleşik Arap Emirlikleri</option>
-                        <option value="Suudi Arabistan" data-code="SA" selected="@(ViewBag.Country == "Suudi Arabistan")">Suudi Arabistan</option>
-                    </select>
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Şehir</label>
-                    <input name="city"
-                           id="cityInput"
-                           class="form-control"
-                           value="@ViewBag.City"
-                           placeholder="İstanbul, Ankara, New York..." />
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">İlçe / Bölge Çoklu Seçim</label>
-
-                    <div class="fr-tag-input">
-                        <input id="districtInput"
-                               type="text"
-                               class="form-control"
-                               placeholder="Kadıköy yaz, Enter'a bas" />
-
-                        <button type="button" class="btn btn-secondary" id="addDistrictBtn">
-                            Ekle
-                        </button>
+                <div class="search-form-grid">
+                    <div class="search-field">
+                        <label class="form-label">Ülke <span class="text-danger">*</span></label>
+                        <select name="country" id="countrySelect" class="form-select">
+                            <option value="Türkiye" data-code="TR" selected="@(ViewBag.Country == "Türkiye")">Türkiye</option>
+                            <option value="Amerika Birleşik Devletleri" data-code="US" selected="@(ViewBag.Country == "Amerika Birleşik Devletleri")">Amerika Birleşik Devletleri</option>
+                            <option value="Almanya" data-code="DE" selected="@(ViewBag.Country == "Almanya")">Almanya</option>
+                            <option value="Fransa" data-code="FR" selected="@(ViewBag.Country == "Fransa")">Fransa</option>
+                            <option value="İngiltere" data-code="GB" selected="@(ViewBag.Country == "İngiltere")">İngiltere</option>
+                            <option value="İtalya" data-code="IT" selected="@(ViewBag.Country == "İtalya")">İtalya</option>
+                            <option value="İspanya" data-code="ES" selected="@(ViewBag.Country == "İspanya")">İspanya</option>
+                            <option value="Hollanda" data-code="NL" selected="@(ViewBag.Country == "Hollanda")">Hollanda</option>
+                            <option value="Belçika" data-code="BE" selected="@(ViewBag.Country == "Belçika")">Belçika</option>
+                            <option value="İsviçre" data-code="CH" selected="@(ViewBag.Country == "İsviçre")">İsviçre</option>
+                            <option value="Azerbaycan" data-code="AZ" selected="@(ViewBag.Country == "Azerbaycan")">Azerbaycan</option>
+                            <option value="Birleşik Arap Emirlikleri" data-code="AE" selected="@(ViewBag.Country == "Birleşik Arap Emirlikleri")">Birleşik Arap Emirlikleri</option>
+                            <option value="Suudi Arabistan" data-code="SA" selected="@(ViewBag.Country == "Suudi Arabistan")">Suudi Arabistan</option>
+                        </select>
                     </div>
 
-                    <div id="districtTags" class="fr-tag-list mt-2">
-                        @foreach (var district in selectedDistricts)
-                        {
-                            <span class="fr-tag" data-value="@district">
-                                @district
-                                <button type="button" class="fr-tag-remove">×</button>
-                                <input type="hidden" name="selectedDistricts" value="@district" />
-                            </span>
-                        }
+                    <div class="search-field">
+                        <label class="form-label">Şehir</label>
+                        <input name="city" id="cityInput" class="form-control" value="@ViewBag.City" placeholder="İstanbul, Ankara, New York..." />
                     </div>
-                </div>
 
-                <div class="col-md-6">
-                    <label class="form-label">Mahalle</label>
-                    <input name="neighborhood"
-                           class="form-control"
-                           value="@ViewBag.Neighborhood"
-                           placeholder="Fenerbahçe, Atatürk, Mevlana..." />
-                </div>
+                    <div class="search-field search-field-wide">
+                        <label class="form-label">İlçe / Bölge</label>
+                        <div class="fr-tag-input">
+                            <input id="districtInput" type="text" class="form-control" placeholder="Kadıköy yaz, Enter'a bas" />
+                            <button type="button" class="btn btn-secondary" id="addDistrictBtn">Ekle</button>
+                        </div>
 
-                <div class="col-12">
-                    <label class="form-label">Sektörler <span class="text-danger">*</span></label>
+                        <div id="districtTags" class="fr-tag-list mt-2">
+                            @foreach (var district in selectedDistricts)
+                            {
+                                <span class="fr-tag" data-value="@district">
+                                    @district
+                                    <button type="button" class="fr-tag-remove">×</button>
+                                    <input type="hidden" name="selectedDistricts" value="@district" />
+                                </span>
+                            }
+                        </div>
+                    </div>
 
-                    <div class="fr-sector-collapse">
-                        <button type="button" class="fr-sector-toggle" id="sectorToggle">
-                            <span>›</span>
-                            <strong>Sektör Seç</strong>
-                            <small id="selectedSectorCount">(0)</small>
-                        </button>
+                    <div class="search-field">
+                        <label class="form-label">Mahalle</label>
+                        <input name="neighborhood" class="form-control" value="@ViewBag.Neighborhood" placeholder="Fenerbahçe, Atatürk, Mevlana..." />
+                    </div>
+
+                    <div class="search-field">
+                        <label class="form-label">Özel Sektör</label>
+                        <input name="customSector" class="form-control" value="@ViewBag.CustomSector" placeholder="CNC atölyesi, halı yıkama..." />
+                    </div>
+
+                    <div class="search-field search-field-full">
+                        <label class="form-label">Sektörler <span class="text-danger">*</span></label>
+
+                        <div class="fr-sector-collapse search-sector-box">
+                            <button type="button" class="fr-sector-toggle" id="sectorToggle">
+                                <span>›</span>
+                                <strong>Sektör Seç</strong>
+                                <small id="selectedSectorCount">(0)</small>
+                            </button>
 
                         <div class="fr-sector-panel" id="sectorPanel">
                             <input type="search" id="sectorFilter" class="form-control mb-2" placeholder="Sektörlerde ara" aria-label="Sektörlerde ara" />
@@ -137,169 +133,169 @@
                                 </details>
                             }
                         </div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="col-12">
-                    <label class="form-label">Özel Sektör</label>
-                    <input name="customSector"
-                           class="form-control"
-                           value="@ViewBag.CustomSector"
-                           placeholder="Örn: CNC atölyesi, halı yıkama, medikal firma..." />
+                <div class="text-muted small mt-3">Seçtiğiniz her ilçe × sektör bir arama hakkı kullanır; tek seferde en fazla 30 arama yapılır, her arama en çok @(ViewBag.Trial == true ? SearchController.TrialResults : 20) firma getirir.</div>
+
+                <div class="search-actions">
+                    <button type="submit" class="btn btn-primary" id="searchBtn">
+                        <i class="ti ti-search me-1"></i> Firma ara
+                    </button>
+
+                    <a asp-controller="Search" asp-action="Index" class="btn btn-secondary">
+                        Temizle
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <form method="post" asp-controller="Search" asp-action="SaveSelected">
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" name="country" value="@ViewBag.Country" />
+            <input type="hidden" name="countryPlaceId" value="@ViewBag.CountryPlaceId" />
+            <input type="hidden" name="city" value="@ViewBag.City" />
+            <input type="hidden" name="neighborhood" value="@ViewBag.Neighborhood" />
+            <input type="hidden" name="customSector" value="@ViewBag.CustomSector" />
+
+            @foreach (var district in selectedDistricts)
+            {
+                <input type="hidden" name="selectedDistricts" value="@district" />
+            }
+
+            @foreach (var sector in selectedSectors)
+            {
+                <input type="hidden" name="selectedSectors" value="@sector" />
+            }
+
+            <div class="search-results-head">
+                <div>
+                    <h2>Bulunan Firmalar</h2>
+                    <p>@Model.Count firma listelendi.</p>
+                </div>
+
+                <div class="search-save-actions">
+                    <label class="search-select-all">
+                        <input type="checkbox" id="selectAllPlaces" />
+                        <span>Tümünü seç</span>
+                    </label>
+
+                    <button type="submit" name="saveMode" value="selected" class="btn btn-primary">
+                        Seçilenleri Kaydet
+                    </button>
+
+                    <button type="submit" name="saveMode" value="all" class="btn btn-dark" onclick="return confirm('Listelenen açık firmalar kaydedilsin mi?')">
+                        Tümünü Kaydet
+                    </button>
                 </div>
             </div>
 
-            <div class="text-muted small mt-3">Seçtiğin her ilçe × sektör bir arama hakkı kullanır; tek seferde en fazla 30 arama yapılır, her arama en çok 20 firma getirir.</div>
+            <div class="search-results-list">
+                @for (var i = 0; i < Model.Count; i++)
+                {
+                    var item = Model[i];
+                        <article class="search-result-card">
+                            <div class="search-result-check">
+                                <input type="checkbox" class="place-checkbox" name="selectedIndexes" value="@i" aria-label="Firmayı seç" />
+                            </div>
 
-            <div class="d-flex gap-2 mt-4">
-                <button type="submit" class="btn btn-primary" id="searchBtn">
-                    Firmaları Tara
-                </button>
+                            <div class="search-result-main">
+                                <div class="search-result-title-row">
+                                    <h3>@(string.IsNullOrWhiteSpace(item.CompanyName) ? "Firma adı bulunamadı" : item.CompanyName)</h3>
+                                    <span class="search-rating">
+                                        <i class="ti ti-star-filled"></i>
+                                        @(item.Rating.HasValue ? item.Rating.Value.ToString("0.0") : "-")
+                                        <small>/ @(item.ReviewCount.HasValue ? item.ReviewCount.Value.ToString() : "0") yorum</small>
+                                    </span>
+                                </div>
 
-                <a asp-controller="Search" asp-action="Index" class="btn btn-secondary">
-                    Temizle
-                </a>
-            </div>
-        </form>
-    </div>
-</div>
+                                <div class="search-result-meta">
+                                    <div>
+                                        <i class="ti ti-map-pin"></i>
+                                        <span>@(string.IsNullOrWhiteSpace(item.Address) ? "Adres bulunamadı" : item.Address)</span>
+                                    </div>
+                                    <div>
+                                        <i class="ti ti-phone"></i>
+                                        <span>@(string.IsNullOrWhiteSpace(item.Phone) ? "Telefon yok" : item.Phone)</span>
+                                    </div>
+                                    <div>
+                                        <i class="ti ti-category"></i>
+                                        <span>@(string.IsNullOrWhiteSpace(item.SearchSector) ? "Sektör belirtilmedi" : item.SearchSector)</span>
+                                    </div>
+                                    <div>
+                                        <i class="ti ti-map-2"></i>
+                                        <span>@(string.IsNullOrWhiteSpace(item.SearchDistrict) ? "İlçe belirtilmedi" : item.SearchDistrict)</span>
+                                    </div>
+                                </div>
 
-@if (Model != null && Model.Any())
-{
-    <form method="post" asp-controller="Search" asp-action="SaveSelected">
-        @Html.AntiForgeryToken()
-
-        <input type="hidden" name="country" value="@ViewBag.Country" />
-        <input type="hidden" name="countryPlaceId" value="@ViewBag.CountryPlaceId" />
-        <input type="hidden" name="city" value="@ViewBag.City" />
-        <input type="hidden" name="neighborhood" value="@ViewBag.Neighborhood" />
-        <input type="hidden" name="customSector" value="@ViewBag.CustomSector" />
-
-        @foreach (var district in selectedDistricts)
-        {
-            <input type="hidden" name="selectedDistricts" value="@district" />
-        }
-
-        @foreach (var sector in selectedSectors)
-        {
-            <input type="hidden" name="selectedSectors" value="@sector" />
-        }
-
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <div>
-                <h5 class="mb-1">Bulunan Firmalar</h5>
-                <div class="text-muted">@Model.Count firma listelendi.</div>
-            </div>
-
-            <div class="d-flex gap-2">
-                <button type="submit"
-                        name="saveMode"
-                        value="selected"
-                        class="btn btn-primary">
-                    Seçilenleri Kaydet
-                </button>
-
-                <button type="submit"
-                        name="saveMode"
-                        value="all"
-                        class="btn btn-dark"
-                        onclick="return confirm('Listelenen tüm firmalar kaydedilsin mi?')">
-                    Tümünü Kaydet
-                </button>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="card-body p-0">
-                <table class="table table-hover mb-0">
-                    <thead>
-                        <tr>
-                            <th width="45">
-                                <input type="checkbox" id="selectAllPlaces" />
-                            </th>
-                            <th>Firma</th>
-                            <th>Sektör</th>
-                            <th>İlçe</th>
-                            <th>Telefon</th>
-                            <th>Adres</th>
-                            <th>Puan</th>
-                            <th>Yorum</th>
-                            <th>Google</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @for (var i = 0; i < Model.Count; i++)
-                        {
-                            var item = Model[i];
-
-                            <tr>
-                                <td>
-                                    <input type="checkbox"
-                                           class="place-checkbox"
-                                           name="selectedIndexes"
-                                           value="@i" />
-                                </td>
-
-                                <td>
-                                    <strong>@item.CompanyName</strong>
-
+                                <div class="search-result-links">
                                     @if (!string.IsNullOrWhiteSpace(item.Website))
                                     {
-                                        <div>
-                                            <a href="@Text.SafeUrl(item.Website)" target="_blank" rel="noopener noreferrer" class="text-muted small">
-                                                @item.Website
-                                            </a>
-                                        </div>
-                                    }
-
-                                    <input type="hidden" name="places[@i].PlaceId" value="@item.PlaceId" />
-                                    <input type="hidden" name="places[@i].CompanyName" value="@item.CompanyName" />
-                                    <input type="hidden" name="places[@i].Phone" value="@item.Phone" />
-                                    <input type="hidden" name="places[@i].Website" value="@item.Website" />
-                                    <input type="hidden" name="places[@i].Address" value="@item.Address" />
-                                    <input type="hidden" name="places[@i].GoogleMapsUrl" value="@item.GoogleMapsUrl" />
-                                    <input type="hidden" name="places[@i].Rating" value="@item.Rating" />
-                                    <input type="hidden" name="places[@i].ReviewCount" value="@item.ReviewCount" />
-                                    <input type="hidden" name="places[@i].SearchSector" value="@item.SearchSector" />
-                                    <input type="hidden" name="places[@i].SearchDistrict" value="@item.SearchDistrict" />
-                                </td>
-
-                                <td>@(string.IsNullOrWhiteSpace(item.SearchSector) ? "-" : item.SearchSector)</td>
-                                <td>@(string.IsNullOrWhiteSpace(item.SearchDistrict) ? "-" : item.SearchDistrict)</td>
-                                <td>@(string.IsNullOrWhiteSpace(item.Phone) ? "-" : item.Phone)</td>
-                                <td>@(string.IsNullOrWhiteSpace(item.Address) ? "-" : item.Address)</td>
-                                <td>@(item.Rating.HasValue ? item.Rating.Value.ToString("0.0") : "-")</td>
-                                <td>@(item.ReviewCount.HasValue ? item.ReviewCount.Value.ToString() : "-")</td>
-
-                                <td>
-                                    @if (!string.IsNullOrWhiteSpace(item.GoogleMapsUrl))
-                                    {
-                                        <a href="@Text.SafeUrl(item.GoogleMapsUrl)" target="_blank" rel="noopener noreferrer" class="btn btn-dark btn-sm">
-                                            Aç
+                                        <a href="@Text.SafeUrl(item.Website)" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                                            <i class="ti ti-world me-1"></i> Website
                                         </a>
                                     }
                                     else
                                     {
-                                        <span class="text-muted">-</span>
+                                        <span class="search-muted-pill">Website yok</span>
                                     }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.GoogleMapsUrl))
+                                    {
+                                        <a href="@Text.SafeUrl(item.GoogleMapsUrl)" target="_blank" rel="noopener noreferrer" class="btn btn-dark btn-sm">
+                                            <i class="ti ti-map-search me-1"></i> Google Haritalar
+                                        </a>
+                                    }
+                                </div>
+
+                                <input type="hidden" name="places[@i].PlaceId" value="@item.PlaceId" />
+                                <input type="hidden" name="places[@i].CompanyName" value="@item.CompanyName" />
+                                <input type="hidden" name="places[@i].Phone" value="@item.Phone" />
+                                <input type="hidden" name="places[@i].Website" value="@item.Website" />
+                                <input type="hidden" name="places[@i].Address" value="@item.Address" />
+                                <input type="hidden" name="places[@i].GoogleMapsUrl" value="@item.GoogleMapsUrl" />
+                                <input type="hidden" name="places[@i].Rating" value="@item.Rating" />
+                                <input type="hidden" name="places[@i].ReviewCount" value="@item.ReviewCount" />
+                                <input type="hidden" name="places[@i].SearchSector" value="@item.SearchSector" />
+                                <input type="hidden" name="places[@i].SearchDistrict" value="@item.SearchDistrict" />
+                            </div>
+                        </article>
+                }
             </div>
+        </form>
+
+        @if (ViewBag.Trial == true && Model.Count >= SearchController.TrialResults)
+        {
+            <div class="search-kilit">
+                <div aria-hidden="true">
+                    @for (var i = 0; i < 5; i++)
+                    {
+                        <article class="search-result-card"><div class="search-lock-icon"><i class="ti ti-building-store"></i></div><div class="search-lock-body"><h3>Örnek Firma Adı</h3><p>0000 000 00 00 · Örnek Mahallesi, Örnek Sokak</p></div></article>
+                    }
+                </div>
+                <div class="search-kilit-kutu">
+                    <div class="search-lock-icon"><i class="ti ti-lock"></i></div>
+                    <h3>Daha fazla firma için üyelik alın</h3>
+                    <p>Deneme hesabında her aramada en çok 10 firma gelir. Ücretli paketlerde bu sayı 20'dir.</p>
+                    <a href="/paketim" class="btn btn-primary">Üyelik al</a>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="search-empty-card">
+            <div class="search-empty-icon"><i class="ti ti-map-search"></i></div>
+            <h2>@(!string.IsNullOrEmpty(ViewBag.City) || selectedSectors.Any() ? "Sonuç yok." : "Henüz arama yapılmadı.")</h2>
+            <p>Ülke, konum ve sektör seçerek potansiyel firmaları listeleyin.</p>
         </div>
-    </form>
-}
-else
-{
-    <div class="card">
-        <div class="card-body text-center text-muted py-5">
-            Henüz arama yapılmadı veya sonuç bulunamadı.
-        </div>
-    </div>
-}
+    }
+</div>
 
 @section Scripts {
     <script>

@@ -101,6 +101,9 @@ namespace FirmaRadar.Services
                     new SubscriptionPlan { PlanName = "Enterprise", SearchLimit = 2000, MonthlyPrice = 4999, IsUnlimited = true });
             }
 
+            if (!await db.SubscriptionPlans.AnyAsync(x => x.PlanName == SubscriptionPlan.Trial))
+                db.SubscriptionPlans.Add(new SubscriptionPlan { PlanName = SubscriptionPlan.Trial, LeadLimit = 20, SearchLimit = 10 });
+
             if (!await db.SectorOptions.AnyAsync())
                 db.SectorOptions.AddRange(SectorOptions.All
                     .SelectMany(c => c.Names.Select(name => (c.Category, name)))

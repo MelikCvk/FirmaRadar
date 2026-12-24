@@ -1,135 +1,156 @@
+@using FirmaRadar.Models
 @{
-    ViewData["Title"] = "Panel";
     var plan = ViewBag.Plan as SubscriptionPlan;
     var usage = ViewBag.Usage as TenantUsage;
+    ViewData["Title"] = "Dashboard";
+    var recentLeads = ViewBag.RecentLeads as List<Lead> ?? new List<Lead>();
 }
 
-<h2 class="page-title">Bugünün Radar Özeti</h2>
-<p class="page-subtitle">FirmaRadar genel görünüm ve satış takibi</p>
+<div class="dashboard-page">
+    <div class="dash-header">
+        <div>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle mb-0">Firma havuzunuzu, kampanya durumunu ve paket kullanımını tek ekrandan takip edin.</p>
+        </div>
+        <a asp-controller="Search" asp-action="Index" class="btn btn-primary">
+            <i class="ti ti-search me-1"></i> Yeni arama
+        </a>
+    </div>
 
-<div class="row mb-4">
-
-    <div class="col-md-3 mb-3">
-        <div class="stat-card">
-            <h6>Toplam Firma</h6>
-            <h2>@ViewBag.TotalLeads</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="dash-metric">
+                <div class="dash-metric-icon dash-metric-icon-green">
+                    <i class="ti ti-building-store"></i>
+                </div>
+                <div>
+                    <div class="dash-metric-label">Toplam Firma</div>
+                    <div class="dash-metric-value">@ViewBag.TotalLeads</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="dash-metric">
+                <div class="dash-metric-icon dash-metric-icon-blue">
+                    <i class="ti ti-calendar-plus"></i>
+                </div>
+                <div>
+                    <div class="dash-metric-label">Bu Ay Eklenen</div>
+                    <div class="dash-metric-value">@ViewBag.ThisMonthLeads</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="dash-metric">
+                <div class="dash-metric-icon dash-metric-icon-purple">
+                    <i class="ti ti-mail-check"></i>
+                </div>
+                <div>
+                    <div class="dash-metric-label">Mail Gönderim Oranı</div>
+                    <div class="dash-metric-value">@ViewBag.MailSentRate<span class="dash-metric-unit">%</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="dash-metric">
+                <div class="dash-metric-icon dash-metric-icon-amber">
+                    <i class="ti ti-@(plan == null || plan.IsUnlimited ? "circle-check" : "hourglass-high")"></i>
+                </div>
+                <div>
+                    @if (plan == null || plan.IsUnlimited)
+                    {
+                        <div class="dash-metric-label">Müşteri Olan</div>
+                        <div class="dash-metric-value">@ViewBag.Customers</div>
+                    }
+                    else
+                    {
+                        <div class="dash-metric-label">Firma Limiti</div>
+                        <div class="dash-metric-value">@ViewBag.TotalLeads<span class="dash-metric-unit">/@plan.LeadLimit.ToString("N0")</span></div>
+                    }
+                </div>
+            </div>
         </div>
     </div>
 
-    <div class="col-md-3 mb-3">
-        <div class="stat-card">
-            <h6>Bugün Eklenen</h6>
-            <h2>@ViewBag.TodayLeads</h2>
+    <div class="card dash-section-card">
+        <div class="card-body">
+            <div class="dash-section-head">
+                <div>
+                    <h2>Son eklenen firmalar</h2>
+                    <p>Firma havuzuna en son eklenen kayıtlar.</p>
+                </div>
+                <a asp-controller="Leads" asp-action="Index" class="btn btn-secondary btn-sm">Tümünü gör</a>
+            </div>
+
+            @if (!recentLeads.Any())
+            {
+                <div class="dash-empty">
+                    <div class="dash-empty-icon"><i class="ti ti-building-plus"></i></div>
+                    <h3>Henüz firma eklenmedi.</h3>
+                    <p>Haritadan işletmeleri bulup ilk firma havuzunu oluşturalım.</p>
+                    <a asp-controller="Search" asp-action="Index" class="btn btn-primary">Firma aramaya başla</a>
+                </div>
+            }
+            else
+            {
+                <div class="fr-lead-list">
+                    @foreach (var lead in recentLeads)
+                    {
+                        var companyName = string.IsNullOrWhiteSpace(lead.CompanyName) ? "Firma" : lead.CompanyName;
+                        var initials = companyName.Substring(0, Math.Min(2, companyName.Length)).ToUpper(new System.Globalization.CultureInfo("tr-TR"));
+                        var statusCss = FirmaRadar.Helpers.LeadStatuses.BadgeClass(lead.Status);
+
+                        <div class="fr-lead-row">
+                            <div class="fr-avatar">@initials</div>
+                            <div class="fr-lead-info">
+                                <div class="fr-lead-name">@companyName</div>
+                                @if (!string.IsNullOrEmpty(lead.City))
+                                {
+                                    <div class="fr-lead-sub">@lead.City</div>
+                                }
+                            </div>
+                            <span class="fr-status @statusCss">@lead.Status</span>
+                            <div class="fr-lead-date">@lead.CreatedAt.ToString("d MMM", new System.Globalization.CultureInfo("tr-TR"))</div>
+                            <a asp-controller="Leads" asp-action="Details" asp-route-id="@lead.Id" class="fr-lead-link" aria-label="Firma detayına git">
+                                <i class="ti ti-chevron-right"></i>
+                            </a>
+                        </div>
+                    }
+                </div>
+            }
         </div>
     </div>
 
-    <div class="col-md-3 mb-3">
-        <div class="stat-card">
-            <h6>Yeni Firmalar</h6>
-            <h2>@ViewBag.NewLeads</h2>
+    <div class="row g-3 mt-1">
+        <div class="col-lg-6">
+            <div class="card dash-section-card h-100"><div class="card-body">
+                <div class="dash-section-head"><div><h2>Satış hunisi</h2><p>Firmaların şu anki durumu.</p></div></div>
+                <div class="fr-kullanim">
+                    @foreach (var (ad, sayi) in new (string, int)[] { ("Yeni firma", (int)ViewBag.NewLeads), ("Mail gönderildi", (int)ViewBag.MailSent), ("SMS gönderildi", (int)ViewBag.SmsSent), ("Müşteri oldu", (int)ViewBag.Customers) })
+                    {
+                        var oran = (int)ViewBag.TotalLeads == 0 ? 0 : sayi * 100 / (int)ViewBag.TotalLeads;
+                        <div><div class="fr-kullanim-ust"><span>@ad</span><strong>@sayi</strong></div><div class="progress"><div class="progress-bar" style="width:@oran%"></div></div></div>
+                    }
+                </div>
+            </div></div>
         </div>
-    </div>
-
-    <div class="col-md-3 mb-3">
-        <div class="stat-card">
-            <h6>Müşteri Olanlar</h6>
-            <h2 style="color:#21C285;">@ViewBag.Customers</h2>
-        </div>
-    </div>
-
-</div>
-
-<div class="row">
-
-    <div class="col-lg-8 mb-4">
-        <div class="card">
-            <div class="card-body">
-
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <div>
-                        <h5 class="mb-1">Hızlı İşlemler</h5>
-                        <p class="text-muted mb-0">En sık kullanılan işlemler</p>
+        @if (plan != null && usage != null)
+        {
+            <div class="col-lg-6">
+                <div class="card dash-section-card h-100"><div class="card-body">
+                    <div class="dash-section-head">
+                        <div><h2>Bu ayki kullanım</h2><p>@plan.PlanName paketi@(ViewBag.EndsAt is DateTime end ? $" · {end:dd.MM.yyyy} tarihine kadar" : "")</p></div>
+                        <a href="/paketim" class="btn btn-secondary btn-sm">Paketim</a>
                     </div>
-                </div>
-
-                <div class="d-flex flex-wrap gap-2">
-                    <a asp-controller="Leads" asp-action="Create" class="btn btn-primary">Firma Ekle</a>
-                    <a asp-controller="Leads" asp-action="Index" class="btn btn-dark">Firmalar</a>
-                    <a asp-controller="Search" asp-action="Index" class="btn btn-secondary">Firma Ara</a>
-                    <a asp-controller="Mail" asp-action="Index" class="btn btn-secondary">Mail Gönder</a>
-                    <a asp-controller="Sms" asp-action="Index" class="btn btn-secondary">SMS Gönder</a>
-                    <a asp-controller="MailTemplates" asp-action="Index" class="btn btn-secondary">Şablonlar</a>
-                </div>
-
-            </div>
-        </div>
-
-        <div class="card mt-4">
-            <div class="card-body">
-
-                <h5 class="mb-3">Satış Hunisi</h5>
-
-                <table class="table mb-0">
-                    <tbody>
-                        <tr>
-                            <td>Yeni Firma</td>
-                            <td class="text-end">@ViewBag.NewLeads</td>
-                        </tr>
-                        <tr>
-                            <td>Mail Gönderildi</td>
-                            <td class="text-end">@ViewBag.MailSent</td>
-                        </tr>
-                        <tr>
-                            <td>SMS Gönderildi</td>
-                            <td class="text-end">@ViewBag.SmsSent</td>
-                        </tr>
-                        <tr>
-                            <td>Müşteri Oldu</td>
-                            <td class="text-end">@ViewBag.Customers</td>
-                        </tr>
-                    </tbody>
-                </table>
-
-            </div>
-        </div>
-    </div>
-
-    <div class="col-lg-4 mb-4">
-
-        <div class="card">
-            <div class="card-body">
-                <h5 class="mb-3">Bu Ayki Kullanım</h5>
-
-                @if (plan != null && usage != null)
-                {
-                    <div class="d-flex flex-column gap-2">
-                        <div>Paket: <strong>@plan.PlanName</strong></div>
-                        <div>Arama: @usage.SearchCount / @plan.SearchLimit</div>
-                        <div>Mail: @usage.MailCount / @(plan.IsUnlimited ? "sınırsız" : plan.MailLimit)</div>
-                        <div>SMS: @usage.SmsCount / @(plan.IsUnlimited ? "sınırsız" : plan.SmsLimit)</div>
-                        <div>Firma: @ViewBag.TotalLeads / @(plan.IsUnlimited ? "sınırsız" : plan.LeadLimit)</div>
-                        @if (ViewBag.EndsAt is DateTime end)
+                    <div class="fr-kullanim">
+                        @foreach (var (ad, sayi, sinir) in new (string, int, int?)[] { ("Arama", usage.SearchCount, plan.SearchLimit), ("Mail", usage.MailCount, plan.IsUnlimited ? null : plan.MailLimit), ("SMS", usage.SmsCount, plan.IsUnlimited ? null : plan.SmsLimit) })
                         {
-                            <div>Bitiş: @end.ToString("dd.MM.yyyy")</div>
+                            var oran = sinir is > 0 ? Math.Min(100, sayi * 100 / sinir.Value) : 0;
+                            <div><div class="fr-kullanim-ust"><span>@ad</span><strong>@sayi.ToString("N0") / @(sinir?.ToString("N0") ?? "sınırsız")</strong></div><div class="progress"><div class="progress-bar" style="width:@oran%"></div></div></div>
                         }
                     </div>
-                }
-                else
-                {
-                    <div class="text-muted">Müşteri kullanımları Yönetim ekranında.</div>
-                }
+                </div></div>
             </div>
-        </div>
-
-        <div class="card mt-4">
-            <div class="card-body">
-                <h5 class="mb-3">Radar Notu</h5>
-                <p class="text-muted mb-0">
-                    Bugün eklenen firmaları düzenli takip et. Mail gönderilen firmalara 2-3 gün sonra tekrar dönüş yap.
-                </p>
-            </div>
-        </div>
-
+        }
     </div>
-
 </div>

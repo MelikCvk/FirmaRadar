@@ -1,0 +1,8 @@
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success fr-soft-alert" role="status"><i class="ti ti-circle-check"></i><span>@TempData["Success"]</span></div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger fr-soft-alert" role="alert"><i class="ti ti-alert-circle"></i><span>@TempData["Error"]</span></div>
+}

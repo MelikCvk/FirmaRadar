@@ -1,209 +1,251 @@
 @model List<FirmaRadar.Models.Lead>
 @using FirmaRadar.Helpers
+
 @section PageHeader {
     <div>
-        <div class="fr-topbar-title">Firma Havuzu</div>
-        <div class="fr-topbar-subtitle">
-            Kayıtlı firmaları filtrele, durumlarını takip et ve satış sürecini yönet.
-        </div>
+        <div class="fr-topbar-title">Firmalarım</div>
+        <div class="fr-topbar-subtitle">Kaydettiğiniz firmaları görüntüleyin, filtreleyin ve takip edin.</div>
     </div>
 }
+
 @{
+    ViewData["Title"] = "Firmalarım";
     var statuses = LeadStatuses.All;
     var selectedStatus = ViewBag.Status as string;
-}
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
+    string sort = ViewBag.Sort;
+    string Yon(string alan) => sort == alan ? alan + "-ters" : alan;
+    Microsoft.AspNetCore.Html.IHtmlContent Ok(string alan) => new Microsoft.AspNetCore.Html.HtmlString(sort == alan ? "<i class=\"ti ti-chevron-up\"></i>" : sort == alan + "-ters" ? "<i class=\"ti ti-chevron-down\"></i>" : "");
 
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
-
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="get" asp-controller="Leads" asp-action="Index" class="row g-3 align-items-end">
-
-            <div class="col-md-5">
-                <label class="form-label">Firma Ara</label>
-                <input name="search"
-                       value="@ViewBag.Search"
-                       class="form-control"
-                       placeholder="Firma adı, telefon, e-posta, şehir veya ilçe" />
-            </div>
-
-            <div class="col-md-4">
-                <label class="form-label">Durum</label>
-                <select name="status" class="form-select">
-                    <option value="">Tüm Durumlar</option>
-
-                    @foreach (var status in statuses)
-                    {
-                        <option value="@status" selected="@(selectedStatus == status)">
-                            @status
-                        </option>
-                    }
-                </select>
-            </div>
-
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100">
-                    Filtrele
-                </button>
-
-                <a asp-controller="Leads" asp-action="Index" class="btn btn-secondary w-100">
-                    Temizle
-                </a>
-            </div>
-
-        </form>
-    </div>
-</div>
-
-@if (ViewBag.QueuedEmails > 0)
-{
-    <div class="alert alert-info">@ViewBag.QueuedEmails firmanın sitesinde e-posta aranıyor. Sonuçlar için sayfayı yenileyin.</div>
-}
-
-<div class="d-flex justify-content-between align-items-center gap-3 mb-3">
-    <div class="text-muted">
-        Toplam @ViewBag.Total firma@(ViewBag.Pages > 1 ? $" · sayfa {ViewBag.Page}/{ViewBag.Pages}" : "")
-    </div>
-
-    <div class="d-flex flex-wrap gap-2 justify-content-end">
-        @if (ViewBag.EmailCandidates > 0)
+    string DisplayStatus(string? status)
+    {
+        return status switch
         {
-            <form asp-controller="Leads" asp-action="FindEmails" method="post">
-                <button type="submit" class="btn btn-dark">E-posta Bul (@ViewBag.EmailCandidates)</button>
-            </form>
-        }
-        @if (ViewBag.Total > 0)
-        {
-            <a asp-controller="Leads" asp-action="Export" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" class="btn btn-secondary">Excel'e Aktar</a>
-        }
-        <a asp-controller="Leads" asp-action="Create" class="btn btn-primary">+ Firma Ekle</a>
-    </div>
-</div>
+            "Mail Atıldı" => "Mail Gönderildi",
+            _ => string.IsNullOrWhiteSpace(status) ? "Yeni" : status
+        };
+    }
+}
 
-<div class="card">
-    <div class="card-body p-0">
-
-        <table class="table table-hover mb-0">
-            <thead>
-                <tr>
-                    <th>Firma</th>
-                    <th>Telefon</th>
-                    <th>E-posta</th>
-                    <th>Şehir / İlçe</th>
-                    <th>Durum</th>
-                    <th width="220">İşlem</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                @if (Model.Any())
-                {
-                    foreach (var item in Model)
-                    {
-                        <tr>
-                            <td>
-                                <strong>@item.CompanyName</strong>
-
-                                @if (!string.IsNullOrWhiteSpace(item.Website))
-                                {
-                                    <div>
-                                        <a href="@Text.SafeUrl(item.Website)" target="_blank" rel="noopener noreferrer" class="text-muted small">
-                                            @item.Website
-                                        </a>
-                                    </div>
-                                }
-                            </td>
-
-                            <td>@item.Phone</td>
-                            <td>
-                                @item.Email
-                                @if (string.IsNullOrEmpty(item.Email) && EmailStatuses.Label(item.EmailStatus) is { } emailNote)
-                                {
-                                    <span class="text-muted small">@emailNote</span>
-                                }
-                            </td>
-                            <td>@item.City / @item.District</td>
-
-                            <td>
-                                <span class="fr-status @LeadStatuses.BadgeClass(item.Status)">
-                                    @item.Status
-                                </span>
-                                @if (item.UnsubscribedAt != null)
-                                {
-                                    <div class="text-muted small">İleti istemiyor</div>
-                                }
-                            </td>
-
-                            <td>
-                                <div class="d-flex gap-1 flex-wrap">
-                                    <a asp-controller="Leads"
-                                           asp-action="Details"
-                                           asp-route-id="@item.Id"
-                                           class="btn btn-secondary btn-sm">
-                                        Detay
-                                    </a>
-
-                                    <a asp-controller="Leads"
-                                           asp-action="Edit"
-                                           asp-route-id="@item.Id"
-                                           class="btn btn-warning btn-sm">
-                                        Düzenle
-                                    </a>
-
-                                    <form asp-controller="Leads"
-                                          asp-action="Delete"
-                                          asp-route-id="@item.Id"
-                                          method="post"
-                                          class="d-inline"
-                                          onsubmit="return confirm('Bu firma silinsin mi?')">
-
-                                        @Html.AntiForgeryToken()
-
-                                        <button type="submit" class="btn btn-danger btn-sm">
-                                            Sil
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                }
-                else
-                {
-                    <tr>
-                        <td colspan="6" class="text-center text-muted py-4">
-                            Henüz firma bulunamadı.
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-
-    </div>
-</div>
-
-@if (ViewBag.Pages > 1)
-{
-    <div class="d-flex justify-content-between mt-3">
+<div class="leads-page">
+    <div class="leads-hero">
         <div>
+            <h1>Firmalarım</h1>
+            <p>Kaydettiğiniz firmaları görüntüleyin, filtreleyin ve takip edin.</p>
+        </div>
+        <div class="leads-hero-actions">
+        <a asp-controller="Search" asp-action="Index" class="btn btn-primary">
+            <i class="ti ti-search me-1"></i> Yeni firma ara
+        </a>
+        <a asp-controller="Leads" asp-action="Create" class="btn btn-secondary"><i class="ti ti-plus me-1"></i> Firma ekle</a>
+        </div>
+    </div>
+
+    <partial name="_Mesaj" />
+
+    @if (ViewBag.QueuedEmails > 0)
+    {
+        <div class="alert alert-info fr-soft-alert"><i class="ti ti-mail"></i><span>@ViewBag.QueuedEmails firmanın sitesinde e-posta aranıyor. Sonuçlar için sayfayı yenileyin.</span></div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="leads-metric-card">
+                <div class="leads-metric-icon leads-metric-green"><i class="ti ti-building-store"></i></div>
+                <div>
+                    <div class="leads-metric-label">Toplam Firma</div>
+                    <div class="leads-metric-value">@ViewBag.TotalLeads</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="leads-metric-card">
+                <div class="leads-metric-icon leads-metric-blue"><i class="ti ti-calendar-plus"></i></div>
+                <div>
+                    <div class="leads-metric-label">Bugün Eklenen</div>
+                    <div class="leads-metric-value">@ViewBag.TodayLeads</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="leads-metric-card">
+                <div class="leads-metric-icon leads-metric-purple"><i class="ti ti-calendar-stats"></i></div>
+                <div>
+                    <div class="leads-metric-label">Bu Ay Eklenen</div>
+                    <div class="leads-metric-value">@ViewBag.ThisMonthLeads</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="leads-metric-card">
+                <div class="leads-metric-icon leads-metric-amber"><i class="ti ti-mail-check"></i></div>
+                <div>
+                    <div class="leads-metric-label">Mail Gönderilen</div>
+                    <div class="leads-metric-value">@ViewBag.MailSentLeads</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card leads-filter-card mb-4">
+        <div class="card-body">
+            <form method="get" asp-controller="Leads" asp-action="Index" class="row g-3 align-items-end">
+                <div class="col-lg-6">
+                    <label class="form-label">Firma ara</label>
+                    <input name="search"
+                           value="@ViewBag.Search"
+                           class="form-control"
+                           placeholder="Firma adı, telefon, e-posta, şehir veya ilçe" />
+                </div>
+
+                <div class="col-lg-3">
+                    <label class="form-label">Durum</label>
+                    <select name="status" class="form-select">
+                        <option value="">Tüm Durumlar</option>
+                        @foreach (var status in statuses)
+                        {
+                            <option value="@status" selected="@(selectedStatus == status)">@DisplayStatus(status)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-lg-3">
+                    <div class="d-flex gap-2 leads-filter-actions">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="ti ti-filter me-1"></i> Filtrele
+                        </button>
+                        <a asp-controller="Leads" asp-action="Index" class="btn btn-secondary w-100">Temizle</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card leads-table-card">
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="leads-table-head">
+                    <div>
+                        <h2>Firma listesi</h2>
+                        <p>Toplam @ViewBag.Total firma@(ViewBag.Pages > 1 ? $" · sayfa {ViewBag.Page}/{ViewBag.Pages}" : "")</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @if (ViewBag.EmailCandidates > 0)
+                        {
+                            <form asp-controller="Leads" asp-action="FindEmails" method="post"><button type="submit" class="btn btn-dark btn-sm"><i class="ti ti-mail-check me-1"></i>E-posta Bul (@ViewBag.EmailCandidates)</button></form>
+                        }
+                        <a asp-controller="Leads" asp-action="Export" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" class="btn btn-secondary btn-sm"><i class="ti ti-download me-1"></i>Excel'e Aktar</a>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table leads-table mb-0">
+                        <thead>
+                            <tr>
+                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-sort="@Yon("ad")">Firma adı@(Ok("ad"))</a></th>
+                                <th>Telefon</th>
+                                <th>E-posta / Website</th>
+                                <th>Adres</th>
+                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-sort="@Yon("durum")">Durum@(Ok("durum"))</a></th>
+                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-sort="@Yon("tarih")">Eklenme tarihi@(Ok("tarih"))</a></th>
+                                <th>İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="leads-company-cell">
+                                            <strong>@item.CompanyName</strong>
+                                            @if (!string.IsNullOrWhiteSpace(item.Sector))
+                                            {
+                                                <span>@item.Sector</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>@(string.IsNullOrWhiteSpace(item.Phone) ? "-" : item.Phone)</td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(item.Email))
+                                        {
+                                            <div>@item.Email</div>
+                                        }
+                                        else if (EmailStatuses.Label(item.EmailStatus) is { } emailNote)
+                                        {
+                                            <div class="text-muted small">@emailNote</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.Website))
+                                        {
+                                            <a href="@Text.SafeUrl(item.Website)" target="_blank" rel="noopener noreferrer" class="leads-table-link">Website</a>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="leads-address-cell">
+                                            @(string.IsNullOrWhiteSpace(item.Address) ? "-" : item.Address)
+                                            @if (!string.IsNullOrWhiteSpace(item.City) || !string.IsNullOrWhiteSpace(item.District))
+                                            {
+                                                <span>@item.City @(!string.IsNullOrWhiteSpace(item.City) && !string.IsNullOrWhiteSpace(item.District) ? "/" : "") @item.District</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="fr-status @LeadStatuses.BadgeClass(item.Status)">@DisplayStatus(item.Status)</span>
+                                        @if (item.UnsubscribedAt != null)
+                                        {
+                                            <div class="text-muted small">İleti istemiyor</div>
+                                        }
+                                    </td>
+                                    <td>@item.CreatedAt.ToString("dd.MM.yyyy")</td>
+                                    <td>
+                                        <div class="leads-row-actions">
+                                            <a asp-controller="Leads" asp-action="Details" asp-route-id="@item.Id" class="btn btn-secondary btn-sm">Detay</a>
+                                            <a asp-controller="Leads" asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm">Düzenle</a>
+                                            <form asp-controller="Leads"
+                                                  asp-action="Delete"
+                                                  asp-route-id="@item.Id"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Bu firma silinsin mi?')">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-danger btn-sm">Sil</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                var filtreli = !string.IsNullOrEmpty(ViewBag.Search) || !string.IsNullOrEmpty(selectedStatus);
+                <div class="leads-empty-state">
+                    <div class="leads-empty-icon"><i class="ti ti-building-plus"></i></div>
+                    <h2>@(filtreli ? "Aramanıza uyan firma yok." : "Henüz kayıtlı firma yok.")</h2>
+                    <p>@(filtreli ? "Filtreyi temizleyip tekrar deneyin." : "Google Haritalar üzerinden firma arayarak ilk listenizi oluşturun.")</p>
+                    <a asp-controller="Search" asp-action="Index" class="btn btn-primary">Firma ara</a>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (ViewBag.Pages > 1)
+    {
+        <div class="d-flex justify-content-between mt-3">
+            <div>
             @if (ViewBag.Page > 1)
             {
-                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-page="@(ViewBag.Page - 1)" class="btn btn-secondary">← Önceki</a>
+                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-sort="@sort" asp-route-page="@(ViewBag.Page - 1)" class="btn btn-secondary"><i class="ti ti-chevron-left"></i> Önceki</a>
             }
-        </div>
-        <div>
+            </div>
+            <div>
             @if (ViewBag.Page < ViewBag.Pages)
             {
-                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-page="@(ViewBag.Page + 1)" class="btn btn-secondary">Sonraki →</a>
+                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-sort="@sort" asp-route-page="@(ViewBag.Page + 1)" class="btn btn-secondary">Sonraki <i class="ti ti-chevron-right"></i></a>
             }
+            </div>
         </div>
-    </div>
-}
+    }
+</div>

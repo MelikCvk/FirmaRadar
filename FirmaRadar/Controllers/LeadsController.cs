@@ -44,7 +44,7 @@ namespace FirmaRadar.Controllers
             return leads;
         }
 
-        public const int PageSize = 100;
+        public const int PageSize = 25;
 
         private IQueryable<Lead> Filter(string? search, string? status)
         {
@@ -69,7 +69,7 @@ namespace FirmaRadar.Controllers
             return leads;
         }
 
-        public IActionResult Index(string? search, string? status, int page = 1)
+        public IActionResult Index(string? search, string? status, string? sort, int page = 1)
         {
             ViewBag.Statuses = LeadStatuses.All;
 
@@ -77,6 +77,14 @@ namespace FirmaRadar.Controllers
 
             ViewBag.QueuedEmails = GetAuthorizedLeads().Count(x => x.EmailStatus == EmailStatuses.Queued);
             ViewBag.EmailCandidates = EmailCandidates(GetAuthorizedLeads()).Count();
+            var mine = GetAuthorizedLeads();
+            var today = DateTime.Today;
+            var month = new DateTime(today.Year, today.Month, 1);
+            ViewBag.TotalLeads = mine.Count();
+            ViewBag.TodayLeads = mine.Count(x => x.CreatedAt >= today);
+            ViewBag.ThisMonthLeads = mine.Count(x => x.CreatedAt >= month);
+            ViewBag.MailSentLeads = mine.Count(l => _context.EmailLogs.Any(e => e.LeadId == l.Id && e.IsSuccess));
+            ViewBag.Sort = sort ?? "";
             ViewBag.Search = search;
             ViewBag.Status = status;
 
@@ -88,7 +96,18 @@ namespace FirmaRadar.Controllers
             ViewBag.Page = page;
             ViewBag.Pages = pages;
 
-            return View(leads.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
+            // Text.Fold: Türkçe harfler doğru sıralansın diye ad küçük harfle karşılaştırılır
+            var sorted = sort switch
+            {
+                "ad" => leads.OrderBy(x => Text.Fold(x.CompanyName)),
+                "ad-ters" => leads.OrderByDescending(x => Text.Fold(x.CompanyName)),
+                "durum" => leads.OrderBy(x => x.Status),
+                "durum-ters" => leads.OrderByDescending(x => x.Status),
+                "tarih" => leads.OrderBy(x => x.CreatedAt),
+                _ => leads.OrderByDescending(x => x.CreatedAt)
+            };
+
+            return View(sorted.ThenByDescending(x => x.Id)
                 .Skip((page - 1) * PageSize).Take(PageSize).ToList());
         }
 
@@ -181,6 +200,8 @@ namespace FirmaRadar.Controllers
                 return RedirectToAction("Index");
             }
 
+            ViewBag.LastMailSentAt = _context.EmailLogs.Where(x => x.LeadId == id && x.IsSuccess).Max(x => (DateTime?)x.SentAt);
+            ViewBag.LastSmsSentAt = _context.SmsLogs.Where(x => x.LeadId == id && x.IsSuccess).Max(x => (DateTime?)x.SentAt);
             return View(lead);
         }
 

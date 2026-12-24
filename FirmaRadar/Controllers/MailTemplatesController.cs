@@ -84,6 +84,16 @@ namespace FirmaRadar.Controllers
             return RedirectToAction("Index");
         }
 
+        /// <summary>Mail ekranında yazılan metni şablon olarak saklar.</summary>
+        [HttpPost]
+        public IActionResult CreateFromMail(MailTemplate template)
+        {
+            template.IsSystemTemplate = IsSuperAdmin();
+            if (ModelState.IsValid) Create(template);
+            else TempData["Error"] = "Şablon adı, konu ve mesaj zorunludur.";
+            return RedirectToAction("Index", "Mail");
+        }
+
         [HttpGet]
         public IActionResult Edit(int id)
         {

@@ -22,7 +22,8 @@ namespace FirmaRadar.Services
             string? city,
             string? district,
             string? neighborhood,
-            string? sector)
+            string? sector,
+            int maxResults = 20)
         {
             var apiKey = _settings.GoogleKey;
 
@@ -51,7 +52,7 @@ namespace FirmaRadar.Services
             {
                 textQuery = query,
                 languageCode = "tr",
-                maxResultCount = 20
+                maxResultCount = maxResults
             };
 
             var request = new HttpRequestMessage(

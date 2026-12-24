@@ -68,15 +68,17 @@ public class Ortam : WebApplicationFactory<Program>
         return t;
     }
 
-    /// <summary>Kayıt formundan yeni müşteri açar ve giriş yapar.</summary>
-    public async Task<(Tarayici T, int Id, string Eposta)> MusteriAsync()
+    /// <summary>Kayıt formundan yeni müşteri açar, ücretli pakete alır ve giriş yapar.</summary>
+    public async Task<(Tarayici T, int Id, string Eposta)> MusteriAsync(string paket = "Starter")
     {
         await YoneticiAsync();
         Services.GetRequiredService<AttemptLimiter>().Reset("kayit:-");
         var eposta = $"{Guid.NewGuid():N}@test.co";
         var y = await Ac().Gonder("/kayit", ("companyName", "Müşteri & Ortakları"), ("fullName", "Ayşe Işık"), ("email", eposta), ("password", Sifre), ("terms", "true"));
         Assert.Equal("/giris", y.Headers.Location?.OriginalString);
-        return (await GirisAsync(eposta), Db(d => d.AppUsers.Single(x => x.Email == eposta).TenantId!.Value), eposta);
+        var id = Db(d => d.AppUsers.Single(x => x.Email == eposta).TenantId!.Value);
+        Sql($"UPDATE Tenants SET PackageName = {paket} WHERE Id = {id}");
+        return (await GirisAsync(eposta), id, eposta);
     }
 
     public int Firma(int musteri, string ad = "Deneme Ltd", string? telefon = "0532 111 22 33", string? eposta = "firma@ornek.com") => Db(d =>
