@@ -113,12 +113,23 @@ jobs:
           printf 'cls -1 / > kok.txt && echo tamam > giris.txt\nget /%s/yayin-ozet.txt -o ozet1.txt\nget /%s/App_Data/bakim.htm -o bakim1.htm\nget /yayin-ozet.txt -o ozet2.txt\nget /App_Data/bakim.htm -o bakim2.htm\necho bitti\n' "$FTP_KLASORU" "$FTP_KLASORU" > bilgi.lftp
           bilgi_al() { rm -f kok.txt giris.txt; oturum no bilgi.lftp && [ -s giris.txt ]; }
           tekrar bilgi_al || { echo "::error::FTP'ye bağlanılamadı (sunucu cevap vermiyor ya da kullanıcı adı / şifre yanlış)."; exit 1; }
-          echo "FTP kökü:"; tr -d '\r' < kok.txt | sed 's|^/||; s|/$||; s/^/  /'
+          KOK=$(tr -d '\r' < kok.txt | sed 's|^/||; s|/$||')
           # Plesk klasörü büyük harfle açmış olabilir; sunucudaki yazımı kullan
-          GERCEK=$(tr -d '\r' < kok.txt | sed 's|^/||; s|/$||' | grep -ixF -m1 "$FTP_KLASORU" || true)
-          if [ -n "$GERCEK" ]; then SITE_DIR="/$GERCEK/"; NO=1
-          # Hesap doğrudan site klasörüne açılıyorsa kök, sitenin kendisidir. Aboneliğin kökü ise asla oraya yükleme.
-          elif ! tr -d '\r' < kok.txt | sed 's|^/||; s|/$||' | grep -qiE '^(httpdocs|error_docs|logs|.*\.cevikpos\.com)$'; then SITE_DIR="/"; NO=2; else
+          GERCEK=$(grep -ixF -m1 "$FTP_KLASORU" <<< "$KOK" || true)
+          # Aboneliğin kökü mü (bütün siteler görünür), yoksa hesap doğrudan site klasörüne mi açılıyor?
+          if grep -qixE 'httpdocs|error_docs' <<< "$KOK" || grep -ivxF "$FTP_KLASORU" <<< "$KOK" | grep -qiE '\.cevikpos\.com$'; then ABONELIK=1; else ABONELIK=0; fi
+          if [ "$ABONELIK" = 0 ] && { [ -z "$GERCEK" ] || grep -qixE 'wwwroot|web\.config|index\.html' <<< "$KOK"; }; then SITE_DIR="/"; NO=2
+            # Hesabın ana dizini yayın sırasında değişirse site, kendi klasörünün içine ikinci kez yüklenir. Yalnızca bizim kopyamızsa kaldır.
+            if [ -n "$GERCEK" ]; then
+              printf 'cls -1 "/%s/" > ic.txt\necho bitti\n' "$GERCEK" > ic.lftp; rm -f ic.txt
+              tekrar oturum no ic.lftp || exit 1
+              if tr -d '\r' < ic.txt | grep -qE '(^|/)FirmaRadar\.dll$'; then
+                printf 'rm -r -f "/%s"\necho bitti\n' "$GERCEK" > sil.lftp
+                oturum no sil.lftp && echo "Yanlış yere yüklenmiş iç kopya kaldırıldı: /$GERCEK" || echo "::warning::İç kopya kaldırılamadı: /$GERCEK"
+              fi
+            fi
+          elif [ -n "$GERCEK" ]; then SITE_DIR="/$GERCEK/"; NO=1
+          else
             echo "::error::FTP kökünde '$FTP_KLASORU' klasörü yok. Plesk'te $SITE_HOST alan adını açın ya da FTP_KLASORU değişkenini doğru klasör adıyla tanımlayın. Sunucuya dokunulmadı."
             exit 1
           fi
