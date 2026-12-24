@@ -30,10 +30,12 @@ namespace FirmaRadar.Services
                 "{FirmaAdi} için iade takibi", "Tedarikçide unutulan alacak kalmasın",
                 "Tedarikçiye dönecek ürünleri saniyeler içinde kaydedin, firma firma takip edin, teslim tutanağıyla kapatın.",
                 ["10 saniyede iade kaydı", "Firma firma alacak takibi", "Teslim tutanağı ve Excel rapor"], "/mail/iadego-ekran.jpg"),
-            Product("ÇevikPOS", "cevikpos", "#3730A3", "https://cevikpos.com", "ÇevikPOS'u incele",
-                "{FirmaAdi} için hızlı kasa yazılımı", "İnternet kesilse de satış sürer",
-                "Kasada hızlı satış, stok ve şube yönetimi tek yazılımda. Bağlantı gelince veriler buluta aktarılır.",
-                ["Hızlı satış ekranı", "İnternetsiz çalışma, bulut eşitleme", "Çok şube, tek merkezden yönetim"]),
+            // Henüz satışta değil: satış değil, haber verme maili. Çıkınca metni panelden değiştirin.
+            Product("ÇevikPOS", "cevikpos", "#3730A3", "https://cevikpos.com", "cevikpos.com'a git",
+                "Yakında: {FirmaAdi} için hızlı kasa yazılımı", "Yakında: internet kesilse de süren satış",
+                "ÇevikPOS'u hazırlıyoruz. Kasada hızlı satış, stok ve şube yönetimi tek yazılımda olacak. Bağlantı gelince veriler buluta aktarılacak.",
+                ["Hızlı satış ekranı", "İnternetsiz çalışma, bulut eşitleme", "Çok şube, tek merkezden yönetim"],
+                closing: "Çıktığında size haber vermemizi isterseniz bu maile yanıt verin."),
             Product("Rendy", "rendy", "#0F766E", "https://rendy.com.tr", "Rendy'yi incele",
                 "{FirmaAdi} randevuları kendi kendine dolsun", "Telefona yetişemediğiniz randevu kaçmasın",
                 "Müşteriniz boş saatleri görür, uygulama indirmeden randevusunu kendisi alır. Takvim, kasa ve personel tek panelde.",
@@ -44,11 +46,12 @@ namespace FirmaRadar.Services
                 ["Hazır sektörlerle firma arama", "Tek panelden mail ve SMS", "Satış takibi ve Excel'e aktarma"], "/mail/firmaradar-ekran.jpg")
         ];
 
-        private static MailTemplate Product(string name, string code, string color, string url, string button, string subject, string heading, string text, string[] features, string? image = null) => new()
+        private static MailTemplate Product(string name, string code, string color, string url, string button, string subject, string heading, string text, string[] features, string? image = null,
+            string closing = "Sorunuz olursa bu maile yanıt verin, size kısaca gösterelim.") => new()
         {
             TemplateName = name + " Tanıtımı", BrandName = name, IsDesigned = true, Color = color, LogoUrl = $"/mail/{code}.png", ImageUrl = image,
             ButtonText = button, ButtonUrl = url, Subject = subject, Heading = heading,
-            Body = $"Merhaba {{FirmaAdi}},\n\n{text}\n\n- {string.Join("\n- ", features)}\n\nSorunuz olursa bu maile yanıt verin, size kısaca gösterelim.\n\nİyi çalışmalar,\nÇevikPOS"
+            Body = $"Merhaba {{FirmaAdi}},\n\n{text}\n\n- {string.Join("\n- ", features)}\n\n{closing}\n\nİyi çalışmalar,\nÇevikPOS"
         };
     }
 }
