@@ -49,51 +49,91 @@ namespace FirmaRadar.Services
             return no.Length < 10 ? no : no[^10..];
         }
 
+        /// <summary>Kaç sektör seçilirse seçilsin veri bir kez taranır. Firma önce kategorisine, tutmazsa adındaki kelimeye göre bir sektöre girer.</summary>
+        /// <param name="kalanlar">Hiçbir sektöre uymayan firmalar da "Diğer" olarak gelsin mi (bütün sektörler seçilince).</param>
         /// <param name="kayitli">Listede olan firmanın gizlenmesi için: kimlik ve telefona bakar.</param>
-        public Sonuc Ara(Dosya dosya, List<string> ilceler, List<string> mahalleler, List<string> sektorler, string? iletisim, string? site, int enCok, Func<string, string?, bool> kayitli)
+        public Sonuc Ara(Dosya dosya, List<string> ilceler, List<string> mahalleler, List<string> sektorler, bool kalanlar, string? iletisim, string? site, int enCok, Func<string, string?, bool> kayitli)
         {
+            var kategoriSektor = new Dictionary<string, int>();
+            var kelimeSektor = new Dictionary<string, List<(string Kelime, int Sektor)>>(); // ilk iki harfe göre
+            for (var i = 0; i < sektorler.Count; i++)
+            {
+                var (kategoriler, kelimeler) = AcikVeriSektor.Bul(sektorler[i]);
+                foreach (var (ad, _) in dosya.Kategoriler.Where(x => kategoriler.Any(y => x.Yol.Contains("," + y + ",")))) kategoriSektor.TryAdd(ad, i);
+                foreach (var x in kelimeler)
+                {
+                    if (!kelimeSektor.TryGetValue(x[..3], out var l)) kelimeSektor[x[..3]] = l = [];
+                    l.Add((x, i));
+                }
+            }
+            var kelimeAra = kelimeSektor.GetAlternateLookup<ReadOnlySpan<char>>();
+
+            int KelimeSektoru(string ad)
+            {
+                var en = int.MaxValue;
+                for (var i = ad.IndexOf(' '); i >= 0 && i + 3 <= ad.Length; i = ad.IndexOf(' ', i + 1))
+                    if (kelimeAra.TryGetValue(ad.AsSpan(i, 3), out var l))
+                        foreach (var (kelime, sektor) in l)
+                            if (sektor < en && ad.AsSpan(i).StartsWith(kelime, StringComparison.Ordinal)) en = sektor;
+                return en == int.MaxValue ? -1 : en;
+            }
+
             using var c = Ac(dosya.Yol);
-            var gorulen = new HashSet<string>();
+            using var k = c.CreateCommand();
+            string Liste(IEnumerable<string> x) => string.Join(",", x.Select(d => { var ad = "$p" + k.Parameters.Count; k.Parameters.AddWithValue(ad, d); return ad; }));
+            var sart = "1=1";
+            if (ilceler.Count > 0) sart += $" AND IlceSade IN ({Liste(ilceler.Select(AcikVeriSektor.Sade))})";
+            if (mahalleler.Count > 0) sart += $" AND MahalleSade IN ({Liste(mahalleler.Select(MahalleSade))})";
+            k.CommandText = $"SELECT Id, Kategori, AdSade, Guven, Ad, Telefon, Site, Adres, Ilce, Mahalle, Eposta FROM Firma WHERE {sart}{IletisimFiltre.Sql(iletisim, site)}";
+
             var mahalleSay = new Dictionary<string, int>();
-            var gruplar = new List<List<PlaceResult>>();
+            // Her sektörün en iyileri tutulur; en kötüsü başta durur ve yer dolunca o çıkar
+            var enIyiler = new PriorityQueue<string?[], (bool Kategori, double Guven, string Id)>[sektorler.Count + 1];
+            for (var i = 0; i < enIyiler.Length; i++) enIyiler[i] = new(Sira);
+            var pay1 = Math.Min(enCok, Math.Max(20, 5 * enCok / Math.Max(1, sektorler.Count)));
             int toplam = 0, gizli = 0;
 
-            foreach (var sektor in sektorler)
+            using (var r = k.ExecuteReader())
             {
-                var (kategoriler, kaliplar) = AcikVeriSektor.Bul(sektor);
-                using var k = c.CreateCommand();
-                string P(object deger) { var ad = "$p" + k.Parameters.Count; k.Parameters.AddWithValue(ad, deger); return ad; }
-                string Liste(IEnumerable<string> x) => string.Join(",", x.Select(P));
-
-                var uyan = dosya.Kategoriler.Where(x => kategoriler.Any(y => x.Yol.Contains("," + y + ","))).Select(x => x.Ad).ToList();
-                var kategori = uyan.Count > 0 ? $"Kategori IN ({Liste(uyan)})" : "1=0";
-                var sart = string.Join(" OR ", kaliplar.Select(x => "AdSade LIKE " + P(x)).Prepend(kategori));
-                if (ilceler.Count > 0) sart = $"({sart}) AND IlceSade IN ({Liste(ilceler.Select(AcikVeriSektor.Sade))})";
-                else sart = $"({sart})";
-                if (mahalleler.Count > 0) sart += $" AND MahalleSade IN ({Liste(mahalleler.Select(MahalleSade))})";
-                sart += IletisimFiltre.Sql(iletisim, site);
-                k.CommandText = $"SELECT Id, Ad, Telefon, Site, Adres, Ilce, Mahalle, Eposta FROM Firma WHERE {sart} ORDER BY {kategori} DESC, Guven DESC, Id";
-
-                var grup = new List<PlaceResult>();
-                using var r = k.ExecuteReader();
                 string? S(int i) => r.IsDBNull(i) ? null : r.GetString(i);
                 while (r.Read())
                 {
-                    var id = IdOnEki + r.GetString(0);
-                    if (!gorulen.Add(id)) continue;
-                    if (S(6) is { } m) mahalleSay[m] = mahalleSay.GetValueOrDefault(m) + 1;
-                    if (kayitli(id, S(2))) { gizli++; continue; }
-                    toplam++;
-                    if (grup.Count >= enCok) continue;
-                    var yer = string.Join(", ", new[] { S(4), S(6) is { } mh && !AcikVeriSektor.Sade(S(4)).Contains(AcikVeriSektor.Sade(mh)) ? mh + " Mah." : null, S(5) + "/" + dosya.Il }.Where(x => x != null));
-                    grup.Add(new PlaceResult
+                    var kategoriden = kategoriSektor.TryGetValue(r.GetString(1), out var sektor);
+                    if (!kategoriden && (sektor = KelimeSektoru(r.GetString(2))) < 0)
                     {
-                        PlaceId = id, CompanyName = S(1), Phone = S(2), Website = S(3), Address = yer, Email = S(7), SearchSector = sektor, SearchDistrict = S(5),
-                        GoogleMapsUrl = Text.Cut("https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(Text.Cut(S(1), 60) + " " + S(5) + " " + dosya.Il), 500)
+                        if (!kalanlar) continue;
+                        sektor = sektorler.Count;
+                    }
+                    var (id, tel, mahalle) = (IdOnEki + r.GetString(0), S(5), S(9));
+                    if (mahalle != null) mahalleSay[mahalle] = mahalleSay.GetValueOrDefault(mahalle) + 1;
+                    if (kayitli(id, tel)) { gizli++; continue; }
+                    toplam++;
+                    var (q, sira) = (enIyiler[sektor], (kategoriden, r.GetDouble(3), id));
+                    if (q.Count >= pay1)
+                    {
+                        q.TryPeek(out _, out var enKotu);
+                        if (Sira.Compare(sira, enKotu) <= 0) continue;
+                        q.Dequeue();
+                    }
+                    q.Enqueue([id, S(4), tel, S(6), S(7), S(8), mahalle, S(10)], sira);
+                }
+            }
+
+            var gruplar = enIyiler.Select((q, i) =>
+            {
+                var l = new List<PlaceResult>();
+                while (q.TryDequeue(out var x, out _))
+                {
+                    var yer = string.Join(", ", new[] { x[4], x[6] is { } m && !AcikVeriSektor.Sade(x[4]).Contains(AcikVeriSektor.Sade(m)) ? m + " Mah." : null, x[5] + "/" + dosya.Il }.Where(y => y != null));
+                    l.Add(new PlaceResult
+                    {
+                        PlaceId = x[0], CompanyName = x[1], Phone = x[2], Website = x[3], Address = yer, Email = x[7], SearchSector = i < sektorler.Count ? sektorler[i] : "Diğer", SearchDistrict = x[5],
+                        GoogleMapsUrl = Text.Cut("https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(Text.Cut(x[1], 60) + " " + x[5] + " " + dosya.Il), 500)
                     });
                 }
-                gruplar.Add(grup);
-            }
+                l.Reverse();
+                return l;
+            }).ToList();
 
             // Çok sektör seçilince ilki bütün yeri kaplamasın: her sektörden sırayla alınır, ekranda sektör sırası korunur
             var pay = new int[gruplar.Count];
@@ -104,6 +144,9 @@ namespace FirmaRadar.Services
             return new Sonuc(gruplar.SelectMany((g, i) => g.Take(pay[i])).ToList(), toplam, gizli,
                 mahalleSay.OrderByDescending(x => x.Value).Take(30).Select(x => x.Key).ToList());
         }
+
+        private static readonly Comparer<(bool Kategori, double Guven, string Id)> Sira = Comparer<(bool Kategori, double Guven, string Id)>.Create((a, b) =>
+            a.Kategori != b.Kategori ? a.Kategori.CompareTo(b.Kategori) : a.Guven != b.Guven ? a.Guven.CompareTo(b.Guven) : string.CompareOrdinal(b.Id, a.Id));
 
         private static string MahalleSade(string s) => System.Text.RegularExpressions.Regex.Replace(AcikVeriSektor.Sade(s), " (mah|mh|mahallesi|mahalle)$", "");
 

@@ -287,21 +287,21 @@ namespace FirmaRadar.Helpers
             Otopark|parking|otopark
             """;
 
-        /// <summary>Kelimeler, başında ve sonunda boşluk olan sade firma adına göre LIKE kalıplarıdır.</summary>
-        public static readonly IReadOnlyDictionary<string, (string[] Kategoriler, string[] Kaliplar)> Hepsi = Tablo
+        /// <summary>Kelimeler, başında ve sonunda boşluk olan sade firma adında aranır: hepsi boşlukla (kelime başı) başlar, tam kelimeler boşlukla biter.</summary>
+        public static readonly IReadOnlyDictionary<string, (string[] Kategoriler, string[] Kelimeler)> Hepsi = Tablo
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(x => x.Split('|'))
-            .ToDictionary(x => x[0], x => (x[1].Split(' ', StringSplitOptions.RemoveEmptyEntries), x[2].Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Kalip).ToArray()));
+            .ToDictionary(x => x[0], x => (x[1].Split(' ', StringSplitOptions.RemoveEmptyEntries), x[2].Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Kelime).ToArray()));
 
-        private static string Kalip(string kelime) => "% " + Sade(kelime.Replace('.', ' ')) + (kelime.EndsWith('.') ? " %" : "%");
+        private static string Kelime(string kelime) => " " + Sade(kelime.Replace('.', ' ')) + (kelime.EndsWith('.') ? " " : "");
 
         /// <summary>Listede olmayan (elle yazılan) sektör, hazır bir sektörle aynı adı taşımıyorsa firma adında aranır.</summary>
-        public static (string[] Kategoriler, string[] Kaliplar) Bul(string sektor)
+        public static (string[] Kategoriler, string[] Kelimeler) Bul(string sektor)
         {
             var sade = Sade(sektor);
             foreach (var (ad, eslesme) in Hepsi)
                 if (Sade(ad) == sade || ad.Split('/').Any(x => Sade(x) == sade))
                     return eslesme;
-            return ([], sade.Length < 2 ? [] : ["% " + sade + "%"]);
+            return ([], sade.Length < 2 ? [] : [" " + sade]);
         }
 
         /// <summary>Küçük, işaretsiz harfler; noktalama yerine tek boşluk ("Kâğıthane" = "kagithane"). firma-verisi.py'deki sade() ile aynıdır.</summary>

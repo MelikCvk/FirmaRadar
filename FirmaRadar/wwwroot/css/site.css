@@ -2996,3 +2996,6 @@ img.fr-brand-icon, img.auth-brand-icon { background: none; box-shadow: none; obj
 .search-kaynak small { display: block; color: var(--fr-muted); }
 .search-filtre { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 720px) { .search-kaynak, .search-filtre { grid-template-columns: 1fr; } }
+
+.fr-alan-hepsi { float: right; display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px; font-size: 13px; font-weight: 600; color: var(--fr-muted); cursor: pointer; }
+.fr-alan-hepsi input, .fr-sector-all input { accent-color: var(--fr-green); }

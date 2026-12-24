@@ -135,11 +135,18 @@
 
                         <div class="fr-sector-panel" id="sectorPanel">
                             <input type="search" id="sectorFilter" class="form-control mb-2" placeholder="Sektörlerde ara" aria-label="Sektörlerde ara" />
+                            <label class="fr-sector-item fr-sector-all mb-2">
+                                <input type="checkbox" id="tumSektorler" />
+                                <span>Tüm sektörleri seç</span>
+                            </label>
 
                             @foreach (var group in sectors)
                             {
                                 <details class="fr-sector-group" open="@group.Any(x => selectedSectors.Contains(x.Name))">
-                                    <summary>@group.Key</summary>
+                                    <summary>
+                                        <span>@group.Key</span>
+                                        <label class="fr-alan-hepsi"><input type="checkbox" data-alan-hepsi aria-label="@group.Key: hepsini seç" /> Hepsini seç</label>
+                                    </summary>
                                     <div class="fr-sector-grid">
                                         @foreach (var sector in group)
                                         {
@@ -179,7 +186,7 @@
                                 }
                             </select></div>
                         </div>
-                        <div class="text-muted small mt-2">Bir aramada en çok @(ViewBag.Trial == true ? SearchController.TrialResults : FirmaRadar.Services.AcikVeri.EnCok) firma gelir. Kaydettikten sonra aynı aramayı yapınca sıradakiler gelir. Kaynak: <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener noreferrer">Overture Maps Foundation</a>.</div>
+                        <div class="text-muted small mt-2">İlçe eklemezseniz tüm @acik.Il taranır. Bir aramada en çok @(ViewBag.Trial == true ? SearchController.TrialResults : FirmaRadar.Services.AcikVeri.EnCok) firma gelir. Kaydettikten sonra aynı aramayı yapınca sıradakiler gelir. Kaynak: <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener noreferrer">Overture Maps Foundation</a>.</div>
                     </div>
                 }
 
@@ -388,7 +395,7 @@
     {
         <div class="search-empty-card">
             <div class="search-empty-icon"><i class="ti ti-map-search"></i></div>
-            <h2>@(!string.IsNullOrEmpty(ViewBag.City) || selectedSectors.Any() ? "Sonuç yok." : "Henüz arama yapılmadı.")</h2>
+            <h2>@(Context.Request.Method == "POST" ? "Sonuç yok." : "Henüz arama yapılmadı.")</h2>
             <p>Ülke, konum ve sektör seçerek potansiyel firmaları listeleyin.</p>
         </div>
     }
@@ -479,8 +486,26 @@
             sectorToggle.classList.toggle("active");
         });
 
-        document.querySelectorAll(".sector-checkbox").forEach(function (checkbox) {
-            checkbox.addEventListener("change", updateSectorCount);
+        // Hepsini seç: tek alan ya da bütün sektörler. "Sektörlerde ara" doluysa yalnızca görünenler seçilir
+        const tumSektorler = document.getElementById("tumSektorler");
+        const gorunen = kok => [...kok.querySelectorAll(".fr-sector-item:not([hidden]) .sector-checkbox")];
+
+        function hepsiniEsitle() {
+            const yaz = (kutu, liste) => {
+                const n = liste.filter(x => x.checked).length;
+                kutu.checked = n > 0 && n === liste.length;
+                kutu.indeterminate = n > 0 && n < liste.length;
+            };
+            document.querySelectorAll(".fr-sector-group").forEach(g => yaz(g.querySelector("[data-alan-hepsi]"), gorunen(g)));
+            yaz(tumSektorler, gorunen(sectorPanel));
+            updateSectorCount();
+        }
+
+        sectorPanel?.addEventListener("change", function (e) {
+            const alan = e.target.closest("[data-alan-hepsi]");
+            if (alan) gorunen(alan.closest(".fr-sector-group")).forEach(x => x.checked = alan.checked);
+            else if (e.target === tumSektorler) gorunen(sectorPanel).forEach(x => x.checked = tumSektorler.checked);
+            hepsiniEsitle();
         });
 
         document.getElementById("sectorFilter")?.addEventListener("input", function (e) {
@@ -495,9 +520,10 @@
                 group.hidden = !any;
                 if (text) group.open = any;
             });
+            hepsiniEsitle();
         });
 
-        updateSectorCount();
+        hepsiniEsitle();
 
         // Önerilen mahalleler: seçilenler mahalle kutusunun yerine geçer
         const mahalleler = document.getElementById("mahalleler");

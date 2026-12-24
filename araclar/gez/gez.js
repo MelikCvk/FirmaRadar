@@ -99,6 +99,12 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
 
     // Ücretsiz arama: Google'a gitmeden, e-postası hazır firmalar
     await m.goto(B + "/firma-ara"); await m.fill("#districtInput", "Kağıthane"); await m.press("#districtInput", "Enter"); await m.fill("[name=customSector]", "Diş kliniği");
+    // Sektörlerde "hepsini seç": alan, bütün sektörler, süzülmüş liste
+    const secili = () => m.locator(".sector-checkbox:checked").count(), tum = await m.locator(".sector-checkbox").count(), alan = m.locator(".fr-sector-group").first();
+    await m.click("#sectorToggle"); await alan.locator("[data-alan-hepsi]").check(); bekle("alanın hepsi seçilir", await secili() === await alan.locator(".sector-checkbox").count() && !await alan.evaluate(x => x.open));
+    await m.screenshot({ path: shot + "/hepsini-sec.png", fullPage: true });
+    await m.check("#tumSektorler"); bekle("tüm sektörler seçilir", await secili() === tum && tum > 200); await m.uncheck("#tumSektorler"); bekle("tüm sektörler kalkar", await secili() === 0);
+    await m.fill("#sectorFilter", "sigorta"); await m.check("#tumSektorler"); bekle("arama doluyken yalnızca görünenler seçilir", await secili() > 0 && await secili() < 5); await m.uncheck("#tumSektorler"); await m.fill("#sectorFilter", "");
     await m.selectOption("#iletisimFiltre", "eposta-ve-telefon"); await m.click("#searchForm [type=submit]"); await m.waitForSelector(".place-checkbox");
     bekle("ücretsiz arama 15 firma", await m.locator(".place-checkbox").count() === 15 && (await yazi(m)).includes("15 tanesinin e-postası var")); await m.screenshot({ path: shot + "/ucretsiz-ara.png", fullPage: true });
     const cepAra = await ac("cep", await m.context().storageState()); await cepAra.goto(B + "/firma-ara"); await cepAra.screenshot({ path: shot + "/ucretsiz-ara-cep.png" });

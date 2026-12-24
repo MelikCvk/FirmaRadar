@@ -155,7 +155,7 @@ namespace FirmaRadar.Controllers
 
             if (searches.Count > MaxCallsPerSearch)
             {
-                ViewBag.ApiError = $"Bu seçim {searches.Count} ayrı arama gerektiriyor; tek seferde en fazla {MaxCallsPerSearch} yapılabilir. İlçe, mahalle veya sektör sayısını azaltın.";
+                ViewBag.ApiError = $"Bu seçim {searches.Count} ayrı arama gerektiriyor; tek seferde en fazla {MaxCallsPerSearch} yapılabilir. İlçe, mahalle veya sektör sayısını azaltın{(ViewBag.AcikVeri != null ? "; İstanbul için Ücretsiz aramada bu sınır yok" : "")}.";
                 return View(new List<PlaceResult>());
             }
 
@@ -281,7 +281,8 @@ namespace FirmaRadar.Controllers
 
             var mahalleler = (neighborhood ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
             var kayitli = Saved();
-            var sonuc = _acikVeri.Ara(veri, ilceler, mahalleler, sektorler, iletisim, site, ViewBag.Trial ? TrialResults : AcikVeri.EnCok, kayitli.Var);
+            var hepsi = !_context.SectorOptions.Where(x => x.IsActive).Select(x => x.Name).AsEnumerable().Except(sektorler).Any();
+            var sonuc = _acikVeri.Ara(veri, ilceler, mahalleler, sektorler, hepsi, iletisim, site, ViewBag.Trial ? TrialResults : AcikVeri.EnCok, kayitli.Var);
 
             ViewBag.Hidden = sonuc.Gizli;
             ViewBag.Total = sonuc.Toplam;

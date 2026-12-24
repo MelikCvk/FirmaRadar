@@ -338,13 +338,15 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
             ("2", "ŞİRİN DİŞ-HEKİMİ", "gym", "Kâğıthane", "Merkez", "0212 000 00 02", null),
             ("3", "Dişli Makine", "gym", "Kâğıthane", "Merkez", "0212 000 00 03", null),
             ("4", "Kadıköy Diş", "orthodontics", "Kadıköy", "Moda", "0216 000 00 04", "dort@ornek.com"),
-            ("5", "Köşe Kahve", "cafe", "Kâğıthane", "Merkez", "0212 000 00 05", "bes@ornek.com"));
+            ("5", "Köşe Kahve", "cafe", "Kâğıthane", "Merkez", "0212 000 00 05", "bes@ornek.com"),
+            ("6", "Zzz", "", "Şile", "Merkez", "0216 000 00 06", null));
         var (t, id, _) = await o.MusteriAsync();
         var hak = o.Db(d => d.TenantUsages.Where(x => x.TenantId == id).Sum(x => x.SearchCount));
         async Task<string> Ham(params (string, string)[] a) => await (await t.Gonder("/firma-ara", [("country", "Türkiye"), ("countryPlaceId", "TR"), .. a])).Content.ReadAsStringAsync();
         async Task<string[]> Ara(params (string, string)[] a) => Regex.Matches(await Ham(a), "\\.PlaceId\" value=\"([^\"]+)").Select(x => x.Groups[1].Value).ToArray();
         (string, string) dis = ("selectedSectors", "Diş Kliniği"), kagithane = ("selectedDistricts", "kağıthane");
 
+        Assert.Contains("Henüz arama yapılmadı", await t.Oku("/firma-ara"));
         // En yeni dosya okunur; kategori alt dalı ve addaki tam kelime tutar, "Dişli" tutmaz
         Assert.Equal(["ov:1", "ov:2"], await Ara(dis, kagithane, ("city", "istanbul")));
         Assert.Equal(["ov:1", "ov:2", "ov:4"], (await Ara(dis)).Order());
@@ -354,6 +356,10 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         Assert.Contains("filtrelere uyan firma bulunamadı", WebUtility.HtmlDecode(await Ham(dis, kagithane, ("iletisim", "cep"))));
         Assert.Contains("filtrelere uyan firma bulunamadı", WebUtility.HtmlDecode(await Ham(dis, kagithane, ("site", "yok"))));
         Assert.Equal(["ov:5"], await Ara(("customSector", "köşe")));
+        // Bütün sektörler seçilince hiçbir sektöre uymayan firma da gelir; seçilmeyince gelmez
+        (string, string)[] hepsi = [.. SectorOptions.All.SelectMany(x => x.Names).Select(x => ("selectedSectors", x))];
+        Assert.Equal(["ov:1", "ov:2", "ov:3", "ov:4", "ov:5", "ov:6"], (await Ara(hepsi)).Order());
+        Assert.DoesNotContain("ov:6", await Ara(hepsi[1..]));
         Assert.Contains("bu ilçe bulunamadı: Çankaya", WebUtility.HtmlDecode(await Ham(dis, ("selectedDistricts", "Çankaya"))));
         Assert.Contains("yalnızca İstanbul için", WebUtility.HtmlDecode(await Ham(dis, ("city", "Bursa"))));
 
