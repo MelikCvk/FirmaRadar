@@ -47,7 +47,7 @@ namespace FirmaRadar.Services
             catch (Exception ex)
             {
                 _logger.LogCritical(ex, "Veritabanı hazırlanamadı");
-                Problem = "Veritabanına bağlanılamadı ya da tablolar kurulamadı.";
+                Problem = "Veritabanı açılamadı ya da tablolar kurulamadı.";
             }
             finally
             {
@@ -62,27 +62,29 @@ namespace FirmaRadar.Services
         {
             using var scope = _services.CreateScope();
 
-            if (string.IsNullOrWhiteSpace(scope.ServiceProvider.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")))
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode = WAL");
+
+            // Bu koddan daha yeni bir sürümün veritabanına dokunma: tablolar uyuşmaz
+            var applied = (await db.Database.GetAppliedMigrationsAsync()).ToList();
+            var known = db.Database.GetMigrations().ToList();
+            if (applied.Except(known).Any())
             {
-                Problem = "Veritabanı bağlantısı tanımlı değil (App_Data/ayarlar.json).";
+                _logger.LogCritical("Veritabanı daha yeni bir sürüme ait, dokunulmadı: {Unknown}", string.Join(", ", applied.Except(known)));
+                Problem = "Veritabanı uygulamanın daha yeni bir sürümüne ait.";
                 return;
             }
 
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-            // Bu koddan daha yeni bir sürümün veritabanına dokunma: tablolar uyuşmaz
-            if (await db.Database.CanConnectAsync())
+            if (known.Except(applied).Any())
             {
-                var unknown = (await db.Database.GetAppliedMigrationsAsync()).Except(db.Database.GetMigrations()).ToList();
-                if (unknown.Count > 0)
-                {
-                    _logger.LogCritical("Veritabanı başka bir sürüme ait, dokunulmadı. Tanınmayan adımlar: {Unknown}", string.Join(", ", unknown));
-                    Problem = "Veritabanı uygulamanın başka bir sürümüne ait; boş bir veritabanı kullanın.";
-                    return;
-                }
+                if (applied.Count > 0)
+                    BackupService.Copy(db, Path.Combine(_paths.BackupDirectory, $"guncelleme-oncesi-{DateTime.Now:yyyyMMdd-HHmmss}.db"));
+
+                // Önceki güncelleme yarıda kesildiyse kilit satırı kalır ve yeni güncelleme sonsuza dek bekler
+                await db.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS __EFMigrationsLock");
+                await db.Database.MigrateAsync();
             }
 
-            await db.Database.MigrateAsync();
             await SeedAsync(db);
 
             Problem = "";
@@ -100,7 +102,9 @@ namespace FirmaRadar.Services
             }
 
             if (!await db.SectorOptions.AnyAsync())
-                db.SectorOptions.AddRange(SectorOptions.All.Select((name, i) => new SectorOption { Name = name, SortOrder = i + 1 }));
+                db.SectorOptions.AddRange(SectorOptions.All
+                    .SelectMany(c => c.Names.Select(name => (c.Category, name)))
+                    .Select((x, i) => new SectorOption { Category = x.Category, Name = x.name, SortOrder = i + 1 }));
 
             if (!await db.MailTemplates.AnyAsync(x => x.IsSystemTemplate))
                 db.MailTemplates.AddRange(DefaultMailTemplates.All());

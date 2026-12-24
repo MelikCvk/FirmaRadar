@@ -1,13 +1,12 @@
 # Her push'ta testler çalışır. Ana dala (master) gelen push ayrıca siteyi Plesk'e (FTPS) yükler.
 # Secret'lar (GitHub → Settings → Secrets and variables → Actions):
 #   FTP_USERNAME, FTP_PASSWORD  yükleme için zorunlu; yoksa yalnızca test + derleme yapılır, sunucuya dokunulmaz
-#   DB_BAGLANTI                 SQL Server bağlantısı; sunucudaki App_Data/ayarlar.json dosyasına yazılır
-#   GOOGLE_API_KEY              Google Places anahtarı; aynı dosyaya yazılır
+#   GOOGLE_API_KEY              Google Places anahtarı; sunucudaki App_Data/ayarlar.json dosyasına yazılır
 # Değişkenler (aynı sayfada Variables sekmesi):
 #   SITE_HOST      alan adı (https:// olmadan); yoksa firmaradar.cevikpos.com
 #   FTP_KLASORU    sitenin FTP'deki klasörü (yoksa SITE_HOST ile aynı)
 #   DESTEK_EPOSTA  giriş ve gizlilik sayfalarında görünen iletişim adresi (isteğe bağlı)
-# App_Data'daki şifreleme anahtarlarına hiçbir zaman dokunulmaz.
+# App_Data'daki veritabanına, yedeklere ve şifreleme anahtarlarına hiçbir zaman dokunulmaz.
 name: FirmaRadar yayını
 
 on:
@@ -30,16 +29,6 @@ jobs:
   yayin:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    services:
-      sql:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env:
-          ACCEPT_EULA: 'Y'
-          MSSQL_SA_PASSWORD: Gecici-Test-1
-        ports: ['1433:1433']
-        options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Gecici-Test-1 -Q 'SELECT 1'"
-          --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       FTP_SERVER: 104.247.162.18
       FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -54,9 +43,6 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Testler
-        env:
-          # Yalnızca bu çalışma sırasında yaşayan boş test sunucusu
-          TEST_SQL: Server=127.0.0.1,1433;User Id=sa;Password=Gecici-Test-1;TrustServerCertificate=True
         run: dotnet test tests/FirmaRadar.Testler/FirmaRadar.Testler.csproj
 
       - name: Yayın paketini oluştur
@@ -65,9 +51,9 @@ jobs:
           dotnet publish FirmaRadar/FirmaRadar.csproj -c Release -o yayin -p:UseAppHost=false
           # App_Data pakete girerse sunucudaki ayarlar ezilir; asla izin verme
           if [ -e yayin/App_Data ]; then echo "::error::App_Data yayın paketine girmiş, yükleme durduruldu."; exit 1; fi
-          # Sunucu Windows: diğer işletim sistemlerinin dosyaları gereksiz ("win" klasörü SQL Server sürücüsü için şart)
-          find yayin/runtimes -mindepth 1 -maxdepth 1 ! -name 'win' ! -name 'win-x64' ! -name 'win-x86' -exec rm -rf {} +
-          test -n "$(find yayin/runtimes/win -name 'Microsoft.Data.SqlClient.dll')"
+          # Sunucu Windows: diğer işletim sistemlerinin dosyaları gereksiz
+          find yayin/runtimes -mindepth 1 -maxdepth 1 ! -name 'win-x64' ! -name 'win-x86' -exec rm -rf {} +
+          test -s yayin/runtimes/win-x64/native/e_sqlite3.dll
           du -sh yayin
           find yayin -type f | sort
 
@@ -109,7 +95,6 @@ jobs:
         if: steps.hazir.outputs.evet == 'true'
         env:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          DB_BAGLANTI: ${{ secrets.DB_BAGLANTI }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           DESTEK_EPOSTA: ${{ vars.DESTEK_EPOSTA }}
         run: |
@@ -153,12 +138,9 @@ jobs:
           # Elle kaydedilen dosyanın başında görünmez BOM olabilir
           sed -i '1s/^\xEF\xBB\xBF//' mevcut.json
           jq -e 'type == "object"' mevcut.json > /dev/null 2>&1 || { echo "::error::Sunucudaki App_Data/ayarlar.json geçerli JSON değil. Düzeltin; sunucuya dokunulmadı."; exit 1; }
-          jq '(if env.DB_BAGLANTI != "" then .ConnectionStrings.DefaultConnection = env.DB_BAGLANTI else . end)
-            | (if env.GOOGLE_API_KEY != "" then .GoogleApi.ApiKey = env.GOOGLE_API_KEY else . end)
+          jq '(if env.GOOGLE_API_KEY != "" then .GoogleApi.ApiKey = env.GOOGLE_API_KEY else . end)
             | (if env.DESTEK_EPOSTA != "" then .Site.DestekEposta = env.DESTEK_EPOSTA else . end)' mevcut.json > ayarlar.json
-          jq -e '(.ConnectionStrings.DefaultConnection // "") != ""' ayarlar.json > /dev/null || {
-            echo "::error::Veritabanı bağlantısı yok. DB_BAGLANTI secret'ını tanımlayın. Sunucuya dokunulmadı."; exit 1; }
-          jq -r '"Veritabanı bağlantısı: girildi, Google anahtarı: " + (if (.GoogleApi.ApiKey // "") != "" then "girildi" else "BOŞ (firma arama çalışmaz)" end)' ayarlar.json
+          jq -r '"Google anahtarı: " + (if (.GoogleApi.ApiKey // "") != "" then "girildi" else "BOŞ (firma arama çalışmaz)" end)' ayarlar.json
           AYAR_DEGISTI=0; [ "$(jq -S . mevcut.json)" = "$(jq -S . ayarlar.json)" ] || AYAR_DEGISTI=1
 
           # Değişen dosyalar: sunucudaki yayin-ozet.txt'de son yayının dosya özetleri durur, aynı olanlar yeniden yüklenmez

@@ -17,7 +17,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         await o.YoneticiAsync();
         Assert.Equal("tamam", await o.Ac().Oku("/saglik"));
         Assert.Equal(3, o.Db(d => d.SubscriptionPlans.Count(x => x.SearchLimit > 0)));
-        Assert.Equal(SectorOptions.All.Count, o.Db(d => d.SectorOptions.Count()));
+        Assert.Equal(SectorOptions.All.Sum(x => x.Names.Length), o.Db(d => d.SectorOptions.Count()));
         Assert.Equal(5, o.Db(d => d.MailTemplates.Count(x => x.IsSystemTemplate)));
         Assert.False(File.Exists(Path.Combine(o.Klasor, "kurulum-kodu.txt")));
         // Kurulum ikinci kez yapılamaz
@@ -257,7 +257,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         await t.Gonder("/MailSettings", [.. Smtp, ("MailPassword", "cok-gizli")]);
         await t.Gonder("/MailSettings", [.. Smtp, ("MailPassword", "")]); // boş bırakmak silmez
         Assert.Equal("cok-gizli", o.Db(d => d.TenantMailSettings.Single(x => x.TenantId == id).MailPassword));
-        Assert.StartsWith("enc:", o.Db(d => d.Database.SqlQuery<string>($"SELECT MailPassword AS Value FROM TenantMailSettings WHERE TenantId = {id}").Single()));
+        Assert.StartsWith("enc:", o.Db(d => d.Database.SqlQuery<string>($"SELECT MailPassword AS Value FROM TenantMailSettings WHERE TenantId = {id}").AsEnumerable().Single()));
         Assert.DoesNotContain("cok-gizli", await t.Oku("/MailSettings"));
 
         await t.GonderSayfadan("/Mail", "/Mail/Send", ("leadId", $"{firma}"), ("subject", "{FirmaAdi} için"), ("body", "Merhaba {FirmaAdi},\r\nikinci satır"));
@@ -326,7 +326,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         o.Firma(id, "Cep 2", "+90 541 111 22 33");
         o.Firma(id, "Sabit hat", "0212 111 22 33");
         var cikan = o.Firma(id, "Çıkan", "0555 111 22 33");
-        o.Sql($"UPDATE Leads SET UnsubscribedAt = GETDATE() WHERE Id = {cikan}");
+        o.Sql($"UPDATE Leads SET UnsubscribedAt = CURRENT_TIMESTAMP WHERE Id = {cikan}");
         o.Ag.Istekler.Clear();
 
         await t.GonderSayfadan("/Sms", "/Sms/SendBulk", ("targetGroup", "all"), ("message", "Kampanya"));
@@ -398,6 +398,100 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
     [InlineData("javascript:alert(1)", "#")]
     [InlineData("data:text/html,x", "#")]
     public void Guvenli_adres(string girdi, string beklenen) => Assert.Equal(beklenen, Text.SafeUrl(girdi));
+
+    [Fact]
+    public async Task Turkce_harfli_arama_ve_excel_aktarimi()
+    {
+        var (t, id, _) = await o.MusteriAsync();
+        o.Db(d =>
+        {
+            d.Leads.Add(new Lead { TenantId = id, CompanyName = "IŞIK İnşaat; Şti", City = "İstanbul", Notes = "=1+1", Rating = 4.5m });
+            d.Leads.Add(new Lead { TenantId = id, CompanyName = "Başka Firma" });
+            return d.SaveChanges();
+        });
+        foreach (var arama in new[] { "ışık", "isik", "İNŞAAT", "istanbul", "ISTANBUL" })
+        {
+            var html = await t.Oku("/Leads?search=" + Uri.EscapeDataString(arama));
+            Assert.Contains("IŞIK İnşaat", html);
+            Assert.DoesNotContain("Başka Firma", html);
+        }
+        var y = await t.Al("/Leads/Export?search=istanbul");
+        var bayt = await y.Content.ReadAsByteArrayAsync();
+        Assert.Equal([0xEF, 0xBB, 0xBF], bayt[..3]);
+        var satirlar = System.Text.Encoding.UTF8.GetString(bayt[3..]).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(2, satirlar.Length);
+        Assert.StartsWith("\"IŞIK İnşaat; Şti\";", satirlar[1]);
+        Assert.Contains(";4,5;", satirlar[1]);
+        Assert.Contains(";'=1+1;", satirlar[1]);
+    }
+
+    [Fact]
+    public async Task Eposta_firma_sitesinde_bulunur()
+    {
+        o.Siteler.Yanit = (adres, _) => new Uri(adres) switch
+        {
+            { Host: "ana.com.tr", AbsolutePath: "/" } => (HttpStatusCode.OK, "<img src='logo@2x.png'><a href='mailto:ajans@gmail.com'>a</a> INFO@ana.com.tr"),
+            { Host: "iletisimli.com", AbsolutePath: "/" } => (HttpStatusCode.OK, "<a href='/bize-ulasin/iletisim.html'>İletişim</a>"),
+            { Host: "iletisimli.com", AbsolutePath: "/bize-ulasin/iletisim.html" } => (HttpStatusCode.OK, "satis(at)iletisimli.com"),
+            { Host: "yok.com" } => (HttpStatusCode.OK, "merhaba"),
+            _ => (HttpStatusCode.InternalServerError, "")
+        };
+        var (t, id, _) = await o.MusteriAsync();
+        string[] siteler = ["ana.com.tr", "https://iletisimli.com/", "yok.com", "bozuk.com", ""];
+        o.Db(d => { d.Leads.AddRange(siteler.Select(x => new Lead { TenantId = id, CompanyName = x + "!", Website = x })); return d.SaveChanges(); });
+        Assert.Contains("E-posta Bul (4)", await t.Oku("/Leads"));
+        await t.GonderSayfadan("/Leads", "/Leads/FindEmails");
+        for (var i = 0; i < 100 && o.Db(d => d.Leads.Any(x => x.TenantId == id && x.EmailStatus == "Queued")); i++) await Task.Delay(100);
+        var l = o.Db(d => d.Leads.Where(x => x.TenantId == id).OrderBy(x => x.Id).ToList());
+        Assert.Equal(["info@ana.com.tr", "satis@iletisimli.com", null, null, null], l.Select(x => x.Email));
+        Assert.Equal(["Found", "Found", "NotFound", "Error", null], l.Select(x => x.EmailStatus));
+        o.Siteler.Yanit = (_, _) => (HttpStatusCode.OK, "");
+    }
+
+    [Theory]
+    [InlineData("127.0.0.1", false)]
+    [InlineData("10.1.2.3", false)]
+    [InlineData("172.20.0.1", false)]
+    [InlineData("192.168.1.1", false)]
+    [InlineData("169.254.169.254", false)]
+    [InlineData("100.64.0.1", false)]
+    [InlineData("::1", false)]
+    [InlineData("fd00::1", false)]
+    [InlineData("::ffff:127.0.0.1", false)]
+    [InlineData("104.247.162.18", true)]
+    [InlineData("192.0.78.1", true)]
+    [InlineData("8.8.8.8", true)]
+    [InlineData("2606:4700::1", true)]
+    public void Ic_aga_baglanilmaz(string ip, bool beklenen) => Assert.Equal(beklenen, PublicOnlyHandler.IsPublic(IPAddress.Parse(ip)));
+
+    [Fact]
+    public async Task Ic_adrese_istek_reddedilir()
+    {
+        using var c = new HttpClient(PublicOnlyHandler.Create());
+        await Assert.ThrowsAsync<HttpRequestException>(() => c.GetAsync("http://127.0.0.1/"));
+        await Assert.ThrowsAsync<HttpRequestException>(() => c.GetAsync("http://localhost/"));
+    }
+
+    [Fact]
+    public async Task Cloudflare_ile_gizlenmis_adres_okunur()
+    {
+        await Task.CompletedTask;
+        var gizli = "2a" + Convert.ToHexString("info@firma.com"u8.ToArray().Select(b => (byte)(b ^ 0x2a)).ToArray());
+        Assert.Equal("info@firma.com", EmailFinder.Pick($"<span data-cfemail=\"{gizli}\">", "firma.com"));
+    }
+
+    [Fact]
+    public async Task Gunluk_yedek_acilabilir()
+    {
+        var (_, id, _) = await o.MusteriAsync();
+        o.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<BackupService>().Single().Run();
+        var yedek = Directory.GetFiles(Path.Combine(o.Klasor, "yedekler"), "gunluk-*.db").Single();
+        using var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={yedek};Mode=ReadOnly");
+        c.Open();
+        using var k = c.CreateCommand();
+        k.CommandText = $"SELECT COUNT(*) FROM Tenants WHERE Id = {id}";
+        Assert.Equal(1L, k.ExecuteScalar());
+    }
 }
 
 public class AcilisTestleri
@@ -405,10 +499,11 @@ public class AcilisTestleri
     [Fact]
     public async Task Veritabani_yoksa_503_doner_ve_neden_yazar()
     {
-        using var o = new Ortam { Baglanti = "" };
+        using var o = new Ortam();
+        Directory.CreateDirectory(o.Veritabani); // dosya açılamaz
         var y = await o.Ac().Al("/saglik");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, y.StatusCode);
-        Assert.Contains("ayarlar.json", await y.Content.ReadAsStringAsync());
+        Assert.Contains("açılamadı", await y.Content.ReadAsStringAsync());
         Assert.Contains("FirmaRadar hazırlanıyor", await (await o.Ac().Al("/")).Content.ReadAsStringAsync());
     }
 
@@ -417,11 +512,11 @@ public class AcilisTestleri
     {
         var ilk = new Ortam();
         await ilk.YoneticiAsync();
-        ilk.Sql($"INSERT INTO __EFMigrationsHistory VALUES ('20260628161712_AddSaveJobs', '8.0.26')");
-        using var ikinci = new Ortam { Baglanti = ilk.Baglanti };
+        ilk.Sql($"INSERT INTO __EFMigrationsHistory VALUES ('29990101000000_Gelecek', '10.0.16')");
+        using var ikinci = new Ortam { Klasor = ilk.Klasor };
         var y = await ikinci.Ac().Al("/saglik");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, y.StatusCode);
-        Assert.Contains("başka bir sürümüne ait", await y.Content.ReadAsStringAsync());
+        Assert.Contains("daha yeni bir sürümüne ait", await y.Content.ReadAsStringAsync());
         ilk.Dispose();
     }
 
@@ -431,7 +526,7 @@ public class AcilisTestleri
         var ilk = new Ortam();
         await ilk.YoneticiAsync();
         ilk.Sql($"UPDATE AppUsers SET PasswordHash = {PasswordHelper.Hash("Admin123!")}");
-        using var ikinci = new Ortam { Baglanti = ilk.Baglanti };
+        using var ikinci = new Ortam { Klasor = ilk.Klasor };
         Assert.Equal("/Account/Setup", (await ikinci.Ac().Al("/Account/Login")).Headers.Location?.OriginalString);
         Assert.Contains("kodu hatalı", WebUtility.HtmlDecode(await (await ikinci.Ac().Gonder("/Account/Setup", ("code", "YANLIS"), ("fullName", "a"), ("email", "a@b.co"), ("password", Ortam.Sifre))).Content.ReadAsStringAsync()));
         await (await ikinci.YoneticiAsync()).Oku("/SuperAdmin"); // aynı e-postayla yeniden açılır

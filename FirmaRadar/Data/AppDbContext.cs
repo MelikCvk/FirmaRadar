@@ -1,5 +1,6 @@
 using FirmaRadar.Models;
 using FirmaRadar.Services;
+using FirmaRadar.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace FirmaRadar.Data
@@ -32,9 +33,17 @@ namespace FirmaRadar.Data
         public DbSet<SectorOption> SectorOptions { get; set; }
         public DbSet<TenantUsage> TenantUsages { get; set; }
 
+        // SQLite ondalık sayıyı metin saklar ve sıralayamaz; sayı olarak yazılır
+        protected override void ConfigureConventions(ModelConfigurationBuilder builder) =>
+            builder.Properties<decimal>().HaveConversion<double>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.HasDbFunction(typeof(Text).GetMethod(nameof(Text.Fold))!).HasName("katla");
+
+            modelBuilder.Entity<Lead>().HasIndex(l => l.EmailStatus);
 
             // AppUser.Email → unique index (login hızlanır + race condition önlenir)
             modelBuilder.Entity<AppUser>()

@@ -11,10 +11,9 @@
 }
 
 @{
-    var sectors = ViewBag.Sectors as List<string> ?? new List<string>();
+    var sectors = (ViewBag.Sectors as List<IGrouping<string, FirmaRadar.Models.SectorOption>>) ?? [];
     var selectedSectors = ViewBag.SelectedSectors as List<string> ?? new List<string>();
     var selectedDistricts = ViewBag.SelectedDistricts as List<string> ?? new List<string>();
-    var selectAllSectors = ViewBag.SelectAllSectors == true;
 }
 
 @if (ViewBag.ApiError != null)
@@ -116,30 +115,27 @@
                         </button>
 
                         <div class="fr-sector-panel" id="sectorPanel">
-                            <div class="fr-sector-top">
-                                <label class="fr-sector-item fr-sector-all">
-                                    <input type="checkbox"
-                                           name="selectAllSectors"
-                                           value="true"
-                                           id="selectAllSectors"
-                                    @(selectAllSectors ? "checked" : "") />
-                                    <span>Tümü</span>
-                                </label>
-                            </div>
+                            <input type="search" id="sectorFilter" class="form-control mb-2" placeholder="Sektörlerde ara" aria-label="Sektörlerde ara" />
 
-                            <div class="fr-sector-grid">
-                                @foreach (var sector in sectors)
-                                {
-                                    <label class="fr-sector-item">
-                                        <input type="checkbox"
-                                               name="selectedSectors"
-                                               value="@sector"
-                                               class="sector-checkbox"
-                                        @(selectedSectors.Contains(sector) ? "checked" : "") />
-                                        <span>@sector</span>
-                                    </label>
-                                }
-                            </div>
+                            @foreach (var group in sectors)
+                            {
+                                <details class="fr-sector-group" open="@group.Any(x => selectedSectors.Contains(x.Name))">
+                                    <summary>@group.Key</summary>
+                                    <div class="fr-sector-grid">
+                                        @foreach (var sector in group)
+                                        {
+                                            <label class="fr-sector-item">
+                                                <input type="checkbox"
+                                                       name="selectedSectors"
+                                                       value="@sector.Name"
+                                                       class="sector-checkbox"
+                                                @(selectedSectors.Contains(sector.Name) ? "checked" : "") />
+                                                <span>@sector.Name</span>
+                                            </label>
+                                        }
+                                    </div>
+                                </details>
+                            }
                         </div>
                     </div>
                 </div>
@@ -177,7 +173,6 @@
         <input type="hidden" name="countryPlaceId" value="@ViewBag.CountryPlaceId" />
         <input type="hidden" name="city" value="@ViewBag.City" />
         <input type="hidden" name="neighborhood" value="@ViewBag.Neighborhood" />
-        <input type="hidden" name="selectAllSectors" value="@selectAllSectors" />
         <input type="hidden" name="customSector" value="@ViewBag.CustomSector" />
 
         @foreach (var district in selectedDistricts)
@@ -374,7 +369,6 @@ else
 
         const sectorToggle = document.getElementById("sectorToggle");
         const sectorPanel = document.getElementById("sectorPanel");
-        const selectAllSectors = document.getElementById("selectAllSectors");
         const selectedSectorCount = document.getElementById("selectedSectorCount");
 
         function updateSectorCount() {
@@ -387,30 +381,23 @@ else
             sectorToggle.classList.toggle("active");
         });
 
-        selectAllSectors?.addEventListener("change", function () {
-            document.querySelectorAll(".sector-checkbox").forEach(function (checkbox) {
-                if (selectAllSectors.checked) {
-                    checkbox.checked = true;
-                    checkbox.disabled = true;
-                } else {
-                    checkbox.checked = false;
-                    checkbox.disabled = false;
-                }
-            });
-
-            updateSectorCount();
-        });
-
         document.querySelectorAll(".sector-checkbox").forEach(function (checkbox) {
             checkbox.addEventListener("change", updateSectorCount);
         });
 
-        if (selectAllSectors && selectAllSectors.checked) {
-            document.querySelectorAll(".sector-checkbox").forEach(function (checkbox) {
-                checkbox.checked = true;
-                checkbox.disabled = true;
+        document.getElementById("sectorFilter")?.addEventListener("input", function (e) {
+            const text = e.target.value.trim().toLocaleLowerCase("tr");
+            document.querySelectorAll(".fr-sector-group").forEach(function (group) {
+                let any = false;
+                group.querySelectorAll(".fr-sector-item").forEach(function (item) {
+                    const match = item.textContent.toLocaleLowerCase("tr").includes(text);
+                    item.hidden = !match;
+                    any = any || match;
+                });
+                group.hidden = !any;
+                if (text) group.open = any;
             });
-        }
+        });
 
         updateSectorCount();
 

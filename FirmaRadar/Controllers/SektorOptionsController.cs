@@ -1,4 +1,4 @@
-﻿using FirmaRadar.Data;
+using FirmaRadar.Data;
 using FirmaRadar.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -95,6 +95,7 @@ namespace FirmaRadar.Controllers
             }
 
             existing.Name = sector.Name;
+            existing.Category = sector.Category?.Trim();
             existing.IsActive = sector.IsActive;
             existing.SortOrder = sector.SortOrder;
 

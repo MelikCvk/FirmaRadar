@@ -46,27 +46,37 @@ namespace FirmaRadar.Controllers
 
         public const int PageSize = 100;
 
-        public IActionResult Index(string? search, string? status, int page = 1)
+        private IQueryable<Lead> Filter(string? search, string? status)
         {
-            ViewBag.Statuses = LeadStatuses.All;
-
             var leads = GetAuthorizedLeads();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                search = search.Trim();
+                var text = Text.Fold(search.Trim())!;
 
                 leads = leads.Where(x =>
-                    x.CompanyName.Contains(search) ||
-                    (x.Phone != null && x.Phone.Contains(search)) ||
-                    (x.Email != null && x.Email.Contains(search)) ||
-                    (x.City != null && x.City.Contains(search)) ||
-                    (x.District != null && x.District.Contains(search)));
+                    Text.Fold(x.CompanyName)!.Contains(text) ||
+                    (x.Phone != null && x.Phone.Contains(text)) ||
+                    (x.Email != null && Text.Fold(x.Email)!.Contains(text)) ||
+                    (x.City != null && Text.Fold(x.City)!.Contains(text)) ||
+                    (x.District != null && Text.Fold(x.District)!.Contains(text)) ||
+                    (x.Sector != null && Text.Fold(x.Sector)!.Contains(text)));
             }
 
             if (!string.IsNullOrWhiteSpace(status))
                 leads = leads.Where(x => x.Status == status);
 
+            return leads;
+        }
+
+        public IActionResult Index(string? search, string? status, int page = 1)
+        {
+            ViewBag.Statuses = LeadStatuses.All;
+
+            var leads = Filter(search, status);
+
+            ViewBag.QueuedEmails = GetAuthorizedLeads().Count(x => x.EmailStatus == EmailStatuses.Queued);
+            ViewBag.EmailCandidates = EmailCandidates(GetAuthorizedLeads()).Count();
             ViewBag.Search = search;
             ViewBag.Status = status;
 
@@ -80,6 +90,41 @@ namespace FirmaRadar.Controllers
 
             return View(leads.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
                 .Skip((page - 1) * PageSize).Take(PageSize).ToList());
+        }
+
+        private static IQueryable<Lead> EmailCandidates(IQueryable<Lead> leads) =>
+            leads.Where(x => x.EmailStatus == null && x.Website != null && x.Website != "" && (x.Email == null || x.Email == ""));
+
+        /// <summary>Sitesi olup e-postası olmayan firmaları arka plandaki e-posta aramasına alır.</summary>
+        [HttpPost]
+        public IActionResult FindEmails([FromServices] EmailDiscoveryWorker worker)
+        {
+            var count = EmailCandidates(GetAuthorizedLeads(asNoTracking: false))
+                .ExecuteUpdate(s => s.SetProperty(x => x.EmailStatus, EmailStatuses.Queued));
+
+            worker.Wake();
+
+            if (count > 0) TempData["Success"] = $"{count} firmanın sitesinde e-posta aranıyor. Sayfadan ayrılabilirsiniz.";
+            else TempData["Error"] = "Sitesi olup e-postası aranmamış firma yok.";
+
+            return RedirectToAction("Index");
+        }
+
+        /// <summary>Filtredeki firmaları Excel'in açtığı CSV dosyası olarak indirir.</summary>
+        public IActionResult Export(string? search, string? status)
+        {
+            var csv = new System.Text.StringBuilder("Firma;Telefon;E-posta;Web sitesi;İl;İlçe;Sektör;Adres;Puan;Yorum;Durum;Not;Kayıt tarihi\r\n");
+
+            foreach (var x in Filter(search, status).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id))
+                csv.AppendJoin(';', new[]
+                {
+                    x.CompanyName, x.Phone, x.Email, x.Website, x.City, x.District, x.Sector, x.Address,
+                    x.Rating?.ToString("0.0"), x.ReviewCount?.ToString(), x.Status, x.Notes, x.CreatedAt.ToString("dd.MM.yyyy")
+                }.Select(Text.Csv)).Append("\r\n");
+
+            // BOM olmadan Excel Türkçe harfleri bozuk gösterir
+            var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
+            return File(bytes, "text/csv; charset=utf-8", $"firmalar-{DateTime.Now:yyyy-MM-dd}.csv");
         }
 
         [HttpGet]
@@ -111,6 +156,8 @@ namespace FirmaRadar.Controllers
             lead.Id = 0;
             lead.Tenant = null;
             lead.CreatedAt = DateTime.Now;
+            lead.EmailStatus = null;
+            lead.EmailCheckedAt = null;
             lead.UpdatedAt = null;
             lead.Status = string.IsNullOrWhiteSpace(lead.Status) ? "Yeni" : lead.Status;
 
@@ -174,6 +221,11 @@ namespace FirmaRadar.Controllers
             existingLead.CompanyName = lead.CompanyName;
             existingLead.Phone = lead.Phone;
             existingLead.Email = lead.Email;
+
+            // Site değiştiyse e-posta yeniden aranabilir
+            if (existingLead.Website != lead.Website && existingLead.EmailStatus != EmailStatuses.Queued)
+                existingLead.EmailStatus = null;
+
             existingLead.Website = lead.Website;
             existingLead.Address = lead.Address;
             existingLead.City = lead.City;

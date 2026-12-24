@@ -6,22 +6,19 @@ using FirmaRadar.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MimeKit;
 
 namespace FirmaRadar.Testler;
 
-/// <summary>Uygulamayı gerçek SQL Server'da, boş veritabanıyla ayağa kaldırır. Google, SMS ve SMTP sahtedir.</summary>
+/// <summary>Uygulamayı boş bir klasörde, kendi veritabanıyla ayağa kaldırır. Google, SMS ve SMTP sahtedir.</summary>
 public class Ortam : WebApplicationFactory<Program>
 {
-    // Örn. "Server=127.0.0.1,1433;User Id=sa;Password=...;TrustServerCertificate=True"
-    public static string Sunucu => Environment.GetEnvironmentVariable("TEST_SQL")
-        ?? throw new InvalidOperationException("Testler için TEST_SQL ortam değişkenine SQL Server bağlantısını yazın.");
-
-    public string Klasor { get; } = Directory.CreateTempSubdirectory("firmaradar-test").FullName;
-    public string Baglanti { get; set; } = $"{Sunucu};Database=FrTest_{Guid.NewGuid():N}";
+    public string Klasor { get; init; } = Directory.CreateTempSubdirectory("firmaradar-test").FullName;
+    public string Veritabani => Path.Combine(Klasor, "firmaradar.db");
+    public SahteAg Siteler { get; } = new() { Yanit = (_, _) => (HttpStatusCode.OK, "<html></html>") };
     public SahteAg Ag { get; } = new();
     public List<MimeMessage> Mailler { get; } = [];
     public string? MailHatasi { get; set; }
@@ -32,11 +29,11 @@ public class Ortam : WebApplicationFactory<Program>
     {
         b.UseEnvironment("Production");
         b.UseSetting("VeriKlasoru", Klasor);
-        b.UseSetting("ConnectionStrings:DefaultConnection", Baglanti);
         b.UseSetting("GoogleApi:ApiKey", "test-anahtari");
         b.ConfigureTestServices(s =>
         {
             s.ConfigureHttpClientDefaults(h => h.ConfigurePrimaryHttpMessageHandler(() => Ag));
+            s.AddHttpClient(EmailFinder.ClientName).ConfigurePrimaryHttpMessageHandler(() => Siteler);
             s.AddSingleton(this);
             s.AddScoped<EmailService, SahtePosta>();
         });
@@ -93,15 +90,7 @@ public class Ortam : WebApplicationFactory<Program>
     {
         base.Dispose(disposing);
         if (!disposing) return;
-        try
-        {
-            SqlConnection.ClearAllPools();
-            using var c = new SqlConnection(Sunucu);
-            c.Open();
-            var ad = new SqlConnectionStringBuilder(Baglanti).InitialCatalog;
-            new SqlCommand($"IF DB_ID('{ad}') IS NOT NULL BEGIN ALTER DATABASE [{ad}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{ad}] END", c).ExecuteNonQuery();
-        }
-        catch (SqlException) { }
+        SqliteConnection.ClearAllPools();
         if (Directory.Exists(Klasor)) Directory.Delete(Klasor, true);
     }
 }

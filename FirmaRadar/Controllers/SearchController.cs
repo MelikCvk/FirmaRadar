@@ -33,7 +33,8 @@ namespace FirmaRadar.Controllers
                 .Where(x => x.IsActive)
                 .OrderBy(x => x.SortOrder)
                 .ThenBy(x => x.Name)
-                .Select(x => x.Name)
+                .AsEnumerable()
+                .GroupBy(x => string.IsNullOrWhiteSpace(x.Category) ? "Diğer" : x.Category)
                 .ToList();
         }
 
@@ -49,7 +50,6 @@ namespace FirmaRadar.Controllers
             ViewBag.Neighborhood = "";
             ViewBag.SelectedSectors = new List<string>();
             ViewBag.CustomSector = "";
-            ViewBag.SelectAllSectors = false;
 
             return View(new List<PlaceResult>());
         }
@@ -63,11 +63,10 @@ namespace FirmaRadar.Controllers
             List<string>? selectedDistricts,
             string? neighborhood,
             List<string>? selectedSectors,
-            string? customSector,
-            bool selectAllSectors = false)
+            string? customSector)
         {
             LoadSectorViewBag();
-            SetSearchViewBags(country, countryPlaceId, city, selectedDistricts, neighborhood, selectedSectors, customSector, selectAllSectors);
+            SetSearchViewBags(country, countryPlaceId, city, selectedDistricts, neighborhood, selectedSectors, customSector);
 
             if (string.IsNullOrWhiteSpace(country) || string.IsNullOrWhiteSpace(countryPlaceId))
             {
@@ -75,7 +74,7 @@ namespace FirmaRadar.Controllers
                 return View(new List<PlaceResult>());
             }
 
-            var sectorsToSearch = BuildSectorList(selectedSectors, customSector, selectAllSectors);
+            var sectorsToSearch = BuildSectorList(selectedSectors, customSector);
 
             if (!sectorsToSearch.Any())
             {
@@ -168,6 +167,7 @@ namespace FirmaRadar.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult SaveSelected(
+            [FromServices] EmailDiscoveryWorker worker,
             List<PlaceResult> places,
             List<int>? selectedIndexes,
             string country,
@@ -177,11 +177,10 @@ namespace FirmaRadar.Controllers
             string? neighborhood,
             List<string>? selectedSectors,
             string? customSector,
-            bool selectAllSectors,
             string saveMode)
         {
             LoadSectorViewBag();
-            SetSearchViewBags(country, countryPlaceId, city, selectedDistricts, neighborhood, selectedSectors, customSector, selectAllSectors);
+            SetSearchViewBags(country, countryPlaceId, city, selectedDistricts, neighborhood, selectedSectors, customSector);
 
             if (places == null || !places.Any())
             {
@@ -253,6 +252,7 @@ namespace FirmaRadar.Controllers
                     District = Text.Cut(BuildDistrictText(place.SearchDistrict, neighborhood), 100),
                     Sector = Text.Cut(place.SearchSector ?? customSector, 100),
                     Status = "Yeni",
+                    EmailStatus = string.IsNullOrWhiteSpace(place.Website) ? null : EmailStatuses.Queued,
                     CreatedAt = DateTime.Now
                 };
 
@@ -263,8 +263,9 @@ namespace FirmaRadar.Controllers
             }
 
             _context.SaveChanges();
+            worker.Wake();
 
-            TempData["Success"] = $"{savedCount} firma kaydedildi. {skippedCount} firma atlandı.";
+            TempData["Success"] = $"{savedCount} firma kaydedildi. {skippedCount} firma atlandı. Sitesi olanlarda e-posta aranıyor.";
 
             if (limitBlockedCount > 0)
                 TempData["Error"] = $"{limitBlockedCount} firma paket limiti nedeniyle kaydedilemedi.";
@@ -285,20 +286,11 @@ namespace FirmaRadar.Controllers
                 .ToList();
         }
 
-        private List<string> BuildSectorList(List<string>? selectedSectors, string? customSector, bool selectAllSectors)
+        private List<string> BuildSectorList(List<string>? selectedSectors, string? customSector)
         {
             var sectors = new List<string>();
 
-            if (selectAllSectors)
-            {
-                sectors.AddRange(_context.SectorOptions
-                    .Where(x => x.IsActive)
-                    .OrderBy(x => x.SortOrder)
-                    .ThenBy(x => x.Name)
-                    .Select(x => x.Name)
-                    .ToList());
-            }
-            else if (selectedSectors != null)
+            if (selectedSectors != null)
             {
                 sectors.AddRange(selectedSectors);
             }
@@ -319,8 +311,7 @@ namespace FirmaRadar.Controllers
             List<string>? selectedDistricts,
             string? neighborhood,
             List<string>? selectedSectors,
-            string? customSector,
-            bool selectAllSectors)
+            string? customSector)
         {
             ViewBag.Country = country;
             ViewBag.CountryPlaceId = countryPlaceId;
@@ -329,7 +320,6 @@ namespace FirmaRadar.Controllers
             ViewBag.Neighborhood = neighborhood;
             ViewBag.SelectedSectors = selectedSectors ?? new List<string>();
             ViewBag.CustomSector = customSector;
-            ViewBag.SelectAllSectors = selectAllSectors;
         }
 
         private string? BuildDistrictText(string? district, string? neighborhood)

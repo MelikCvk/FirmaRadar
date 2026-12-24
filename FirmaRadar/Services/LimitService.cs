@@ -85,15 +85,8 @@ namespace FirmaRadar.Services
             var limit = LimitOf(plan, kind) - amount;
             var period = Period;
 
-            try
-            {
-                await _context.Database.ExecuteSqlInterpolatedAsync($@"INSERT INTO TenantUsages (TenantId, Period, SearchCount, MailCount, SmsCount)
-                    SELECT {tenantId}, {period}, 0, 0, 0 WHERE NOT EXISTS (SELECT 1 FROM TenantUsages WHERE TenantId = {tenantId} AND Period = {period})");
-            }
-            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 2601 or 2627)
-            {
-                // Aynı anda gelen başka bir istek satırı açtı
-            }
+            await _context.Database.ExecuteSqlInterpolatedAsync($@"INSERT OR IGNORE INTO TenantUsages (TenantId, Period, SearchCount, MailCount, SmsCount)
+                VALUES ({tenantId}, {period}, 0, 0, 0)");
 
             var row = _context.TenantUsages.Where(x => x.TenantId == tenantId && x.Period == period);
 

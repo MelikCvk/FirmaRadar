@@ -1,4 +1,4 @@
-﻿@model FirmaRadar.Models.SectorOption
+@model FirmaRadar.Models.SectorOption
 
 @{
     ViewData["Title"] = "Sektör Düzenle";
@@ -29,6 +29,17 @@
                 <label class="form-label">Sektör Adı</label>
                 <input asp-for="Name" class="form-control" />
                 <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Kategori</label>
+                <input asp-for="Category" class="form-control" list="kategoriler" placeholder="Örn: Sağlık" />
+                <datalist id="kategoriler">
+                    @foreach (var c in FirmaRadar.Helpers.SectorOptions.All)
+                    {
+                        <option value="@c.Category"></option>
+                    }
+                </datalist>
             </div>
 
             <div class="mb-3">

@@ -48,6 +48,12 @@ namespace FirmaRadar.Models
         [StringLength(50)]
         public string Status { get; set; } = "Yeni";
 
+        /// <summary>E-posta araması: null (aranmadı), Queued, Found, NotFound, Error.</summary>
+        [StringLength(20)]
+        public string? EmailStatus { get; set; }
+
+        public DateTime? EmailCheckedAt { get; set; }
+
         public string? Notes { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.Now;

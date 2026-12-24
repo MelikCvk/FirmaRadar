@@ -5,6 +5,39 @@ namespace FirmaRadar.Helpers
 {
     public static class Text
     {
+        /// <summary>Arama için: büyük/küçük harf ve Türkçe harf farkını yok sayar ("İSTANBUL" = "istanbul"). SQL içinde de kullanılır.</summary>
+        public static string? Fold(string? value)
+        {
+            if (value == null)
+                return null;
+
+            var s = new System.Text.StringBuilder(value.Length);
+            foreach (var c in value)
+                s.Append(c switch
+                {
+                    'I' or 'İ' or 'ı' => 'i',
+                    'ş' or 'Ş' => 's',
+                    'ğ' or 'Ğ' => 'g',
+                    'ç' or 'Ç' => 'c',
+                    'ö' or 'Ö' => 'o',
+                    'ü' or 'Ü' => 'u',
+                    _ => char.ToLowerInvariant(c)
+                });
+            return s.ToString();
+        }
+
+        /// <summary>Bir CSV hücresi. "=", "+", "-", "@" ile başlayan metin Excel'de formül olarak çalışmasın diye tırnaklanır.</summary>
+        public static string Csv(string? value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return "";
+
+            if (value[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
+                value = "'" + value;
+
+            return value.IndexOfAny([';', '"', '\n', '\r']) < 0 ? value : "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+
         public static string? Cut(string? value, int max) =>
             value == null || value.Length <= max ? value : value[..max];
 

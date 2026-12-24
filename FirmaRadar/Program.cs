@@ -31,7 +31,7 @@ catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
     return;
 }
 
-// Sunucudaki gizli ayarlar (veritabanı bağlantısı, Google anahtarı)
+// Sunucudaki gizli ayarlar (Google anahtarı)
 builder.Configuration.AddJsonFile(paths.SettingsFile, optional: true, reloadOnChange: false);
 
 builder.Services.AddSingleton(paths);
@@ -73,8 +73,15 @@ builder.Services.AddSession(options =>
     options.Cookie.IsEssential = true;
 });
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"), s => s.EnableRetryOnFailure(3)));
+builder.Services.AddDbContext<AppDbContext>(options => options
+    .UseSqlite(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = paths.DatabaseFile, ForeignKeys = true }.ToString())
+    .AddInterceptors(SqliteFunctions.Instance));
+
+builder.Services.AddSingleton<EmailFinder>();
+builder.Services.AddHttpClient(EmailFinder.ClientName).ConfigurePrimaryHttpMessageHandler(PublicOnlyHandler.Create);
+builder.Services.AddSingleton<EmailDiscoveryWorker>();
+builder.Services.AddHostedService(s => s.GetRequiredService<EmailDiscoveryWorker>());
+builder.Services.AddHostedService<BackupService>();
 
 var app = builder.Build();
 
