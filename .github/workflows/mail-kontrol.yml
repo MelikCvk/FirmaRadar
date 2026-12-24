@@ -1,0 +1,21 @@
+name: Mail kontrol (geçici)
+on: { push: { branches: [claude/mail-kontrol] } }
+permissions: { contents: read }
+jobs:
+  k:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          set +e
+          D=cevikpos.com
+          echo "A $D: $(dig +short A $D | xargs)"; echo "A mail: $(dig +short A mail.$D | xargs)"
+          echo "MX: $(dig +short MX $D | xargs)"; echo "TXT: $(dig +short TXT $D | xargs)"
+          echo "DKIM: $(dig +short TXT default._domainkey.$D | cut -c1-60)"; echo "DMARC: $(dig +short TXT _dmarc.$D | xargs)"
+          echo "PTR: $(dig +short -x 104.247.162.18)"; echo "NS: $(dig +short NS $D | xargs)"
+          for h in mail.$D $D; do
+            echo "== $h"
+            for p in 465 587; do timeout 8 bash -c "</dev/tcp/$h/$p" 2>/dev/null && echo "$p açık" || echo "$p KAPALI"; done
+            timeout 12 openssl s_client -connect $h:465 -servername $h -verify_hostname $h </dev/null 2>/dev/null | grep -E "^subject|^issuer|Verif"
+            timeout 12 openssl s_client -starttls smtp -connect $h:587 -servername $h -verify_hostname $h </dev/null 2>/dev/null | grep -E "^subject|Verif"
+          done; true
