@@ -90,7 +90,7 @@
     <div class="card leads-filter-card mb-4">
         <div class="card-body">
             <form method="get" asp-controller="Leads" asp-action="Index" class="row g-3 align-items-end">
-                <div class="col-lg-6">
+                <div class="col-lg-8">
                     <label class="form-label">Firma ara</label>
                     <input name="search"
                            value="@ViewBag.Search"
@@ -98,7 +98,7 @@
                            placeholder="Firma adı, telefon, e-posta, şehir veya ilçe" />
                 </div>
 
-                <div class="col-lg-3">
+                <div class="col-lg-4">
                     <label class="form-label">Durum</label>
                     <select name="status" class="form-select">
                         <option value="">Tüm Durumlar</option>
@@ -109,7 +109,22 @@
                     </select>
                 </div>
 
-                <div class="col-lg-3">
+                <div class="col-sm-6 col-lg-4"><label class="form-label" for="iletisimFiltre">İletişim bilgisi</label>
+                            <select name="iletisim" id="iletisimFiltre" class="form-select">
+                                @foreach (var (deger, metin) in IletisimFiltre.Iletisim)
+                                {
+                                    <option value="@deger" selected="@(deger == (string)(ViewBag.Iletisim ?? ""))">@metin</option>
+                                }
+                            </select></div>
+                <div class="col-sm-6 col-lg-4"><label class="form-label" for="siteFiltre">İnternet sitesi</label>
+                            <select name="site" id="siteFiltre" class="form-select">
+                                @foreach (var (deger, metin) in IletisimFiltre.Site)
+                                {
+                                    <option value="@deger" selected="@(deger == (string)(ViewBag.Site ?? ""))">@metin</option>
+                                }
+                            </select></div>
+
+                <div class="col-lg-4">
                     <div class="d-flex gap-2 leads-filter-actions">
                         <button type="submit" class="btn btn-primary w-100">
                             <i class="ti ti-filter me-1"></i> Filtrele
@@ -135,7 +150,7 @@
                         {
                             <form asp-controller="Leads" asp-action="FindEmails" method="post"><button type="submit" class="btn btn-dark btn-sm"><i class="ti ti-mail-check me-1"></i>E-posta Bul (@ViewBag.EmailCandidates)</button></form>
                         }
-                        <a asp-controller="Leads" asp-action="Export" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" class="btn btn-secondary btn-sm"><i class="ti ti-download me-1"></i>Excel'e Aktar</a>
+                        <a asp-controller="Leads" asp-action="Export" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" class="btn btn-secondary btn-sm"><i class="ti ti-download me-1"></i>Excel'e Aktar</a>
                         @if (ViewBag.TrashCount > 0)
                         {
                             <a href="/firmalar/cop-kutusu" class="btn btn-secondary btn-sm"><i class="ti ti-trash me-1"></i>Çöp Kutusu (@ViewBag.TrashCount)</a>
@@ -147,12 +162,12 @@
                     <table class="table leads-table mb-0">
                         <thead>
                             <tr>
-                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-sort="@Yon("ad")">Firma adı@(Ok("ad"))</a></th>
+                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-sort="@Yon("ad")">Firma adı@(Ok("ad"))</a></th>
                                 <th>Telefon</th>
                                 <th>E-posta / Website</th>
                                 <th>Adres</th>
-                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-sort="@Yon("durum")">Durum@(Ok("durum"))</a></th>
-                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-sort="@Yon("tarih")">Eklenme tarihi@(Ok("tarih"))</a></th>
+                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-sort="@Yon("durum")">Durum@(Ok("durum"))</a></th>
+                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-sort="@Yon("tarih")">Eklenme tarihi@(Ok("tarih"))</a></th>
                                 <th>İşlemler</th>
                             </tr>
                         </thead>
@@ -224,7 +239,7 @@
             }
             else
             {
-                var filtreli = !string.IsNullOrEmpty(ViewBag.Search) || !string.IsNullOrEmpty(selectedStatus);
+                var filtreli = !string.IsNullOrEmpty(ViewBag.Search) || !string.IsNullOrEmpty(selectedStatus) || !string.IsNullOrEmpty(ViewBag.Iletisim) || !string.IsNullOrEmpty(ViewBag.Site);
                 <div class="leads-empty-state">
                     <div class="leads-empty-icon"><i class="ti ti-building-plus"></i></div>
                     <h2>@(filtreli ? "Aramanıza uyan firma yok." : "Henüz kayıtlı firma yok.")</h2>
@@ -241,13 +256,13 @@
             <div>
             @if (ViewBag.Page > 1)
             {
-                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-sort="@sort" asp-route-page="@(ViewBag.Page - 1)" class="btn btn-secondary"><i class="ti ti-chevron-left"></i> Önceki</a>
+                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-sort="@sort" asp-route-page="@(ViewBag.Page - 1)" class="btn btn-secondary"><i class="ti ti-chevron-left"></i> Önceki</a>
             }
             </div>
             <div>
             @if (ViewBag.Page < ViewBag.Pages)
             {
-                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-sort="@sort" asp-route-page="@(ViewBag.Page + 1)" class="btn btn-secondary">Sonraki <i class="ti ti-chevron-right"></i></a>
+                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-sort="@sort" asp-route-page="@(ViewBag.Page + 1)" class="btn btn-secondary">Sonraki <i class="ti ti-chevron-right"></i></a>
             }
             </div>
         </div>

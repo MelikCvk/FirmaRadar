@@ -50,7 +50,7 @@ namespace FirmaRadar.Services
         }
 
         /// <param name="kayitli">Listede olan firmanın gizlenmesi için: kimlik ve telefona bakar.</param>
-        public Sonuc Ara(Dosya dosya, List<string> ilceler, List<string> mahalleler, List<string> sektorler, bool yalnizEposta, int enCok, Func<string, string?, bool> kayitli)
+        public Sonuc Ara(Dosya dosya, List<string> ilceler, List<string> mahalleler, List<string> sektorler, string? iletisim, string? site, int enCok, Func<string, string?, bool> kayitli)
         {
             using var c = Ac(dosya.Yol);
             var gorulen = new HashSet<string>();
@@ -71,7 +71,7 @@ namespace FirmaRadar.Services
                 if (ilceler.Count > 0) sart = $"({sart}) AND IlceSade IN ({Liste(ilceler.Select(AcikVeriSektor.Sade))})";
                 else sart = $"({sart})";
                 if (mahalleler.Count > 0) sart += $" AND MahalleSade IN ({Liste(mahalleler.Select(MahalleSade))})";
-                if (yalnizEposta) sart += " AND Eposta IS NOT NULL";
+                sart += IletisimFiltre.Sql(iletisim, site);
                 k.CommandText = $"SELECT Id, Ad, Telefon, Site, Adres, Ilce, Mahalle, Eposta FROM Firma WHERE {sart} ORDER BY {kategori} DESC, Guven DESC, Id";
 
                 var grup = new List<PlaceResult>();

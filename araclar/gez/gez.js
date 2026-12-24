@@ -99,12 +99,12 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
 
     // Ücretsiz arama: Google'a gitmeden, e-postası hazır firmalar
     await m.goto(B + "/firma-ara"); await m.fill("#districtInput", "Kağıthane"); await m.press("#districtInput", "Enter"); await m.fill("[name=customSector]", "Diş kliniği");
-    await m.check("[name=onlyEmail]"); await m.click("#searchForm [type=submit]"); await m.waitForSelector(".place-checkbox");
+    await m.selectOption("#iletisimFiltre", "eposta-ve-telefon"); await m.click("#searchForm [type=submit]"); await m.waitForSelector(".place-checkbox");
     bekle("ücretsiz arama 15 firma", await m.locator(".place-checkbox").count() === 15 && (await yazi(m)).includes("15 tanesinin e-postası var")); await m.screenshot({ path: shot + "/ucretsiz-ara.png", fullPage: true });
     const cepAra = await ac("cep", await m.context().storageState()); await cepAra.goto(B + "/firma-ara"); await cepAra.screenshot({ path: shot + "/ucretsiz-ara-cep.png" });
     await m.locator(".place-checkbox").first().check(); await m.click("[name=saveMode][value=selected]"); bekle("ücretsiz firma e-postasıyla kaydedildi", (await yazi(m)).includes("1 tanesinin e-postası hazır") && await m.locator(".place-checkbox").count() === 14);
 
-    await m.goto(B + "/firma-ara"); await m.check("[name=source][value=google]"); bekle("kaynak değişince seçenekler değişir", await m.isVisible("#depthSelect") && !await m.isVisible("[name=onlyEmail]")); await m.fill("#cityInput", "İstanbul");
+    await m.goto(B + "/firma-ara"); await m.check("[name=source][value=google]"); bekle("kaynak değişince seçenekler değişir", await m.isVisible("#depthSelect") && !await m.isVisible("#iletisimFiltre")); await m.fill("#cityInput", "İstanbul");
     for (const d of ["Kadıköy", "Üsküdar"]) { await m.fill("#districtInput", d); await m.press("#districtInput", "Enter"); }
     await m.fill("[name=customSector]", "Diş kliniği"); await m.click("#searchForm [type=submit]"); await m.waitForSelector(".place-checkbox");
     bekle("arama sonucu 24", await m.locator(".place-checkbox").count() === 24);
@@ -147,7 +147,7 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     // Bütün ekranlar, bütün boyutlar
     const L = {
         z: ["", "iletisim", "konu/firma-bulma-programi", "gizlilik", "kullanim-sartlari", "satis-ve-iade", "giris", "kayit", "sifremi-unuttum", "sifre-yenile?t=x", "odeme/sonuc", "odeme/sonuc?hata=1", "yok"],
-        m: ["panel", "firmalar", "firmalar?search=yokboyle", "firmalar/ekle", "firmalar/detay/2", "firmalar/duzenle/2", "firmalar/cop-kutusu", "firma-ara", "mail", "sms", "gonderimler", "gonderimler/detay/1", "mail-sablonlari", "mail-sablonlari/ekle", "sms-sablonlari", "paketim", "ayarlar", "ayarlar/mail", "ayarlar/sms", "sifre-degistir"],
+        m: ["panel", "firmalar", "firmalar?search=yokboyle", "firmalar?iletisim=cep&site=yok", "firmalar/ekle", "firmalar/detay/2", "firmalar/duzenle/2", "firmalar/cop-kutusu", "firma-ara", "mail", "sms", "gonderimler", "gonderimler/detay/1", "mail-sablonlari", "mail-sablonlari/ekle", "sms-sablonlari", "paketim", "ayarlar", "ayarlar/mail", "ayarlar/sms", "sifre-degistir"],
         p: ["ayarlar", "ayarlar/mail", "mail", "mail-sablonlari", "yonetim", "yonetim/icerik", "yonetim/marka", "yonetim/ayarlar", "yonetim/talepler", "yonetim/kayitlar", "yonetim/sektorler", "yonetim/sektorler/ekle"]
     };
     const durum = { z: undefined, m: await m.context().storageState(), p: await y.context().storageState() };

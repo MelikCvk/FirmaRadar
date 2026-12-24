@@ -192,6 +192,21 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
     }
 
     [Fact]
+    public async Task Firmalar_iletisim_ve_siteye_gore_suzulur()
+    {
+        var (t, id, _) = await o.MusteriAsync();
+        o.Firma(id, "Fcepli", "+90 (532) 000 00 01", null);
+        o.Firma(id, "Fsabitli", "0216 505 00 02", "a@ornek.com");
+        o.Firma(id, "Fpostali", "", "b@ornek.com");
+        o.Firma(id, "Fbos", null, "");
+        o.Sql($"UPDATE Leads SET Website = 'https://ornek.com' WHERE TenantId = {id} AND CompanyName = 'Fbos'");
+        foreach (var (sorgu, beklenen) in new[] { ("iletisim=eposta", "Fpostali Fsabitli"), ("iletisim=telefon", "Fcepli Fsabitli"), ("iletisim=cep", "Fcepli"), ("iletisim=eposta-ve-telefon", "Fsabitli"),
+            ("iletisim=eposta-veya-telefon", "Fcepli Fpostali Fsabitli"), ("site=var", "Fbos"), ("site=yok&iletisim=eposta", "Fpostali Fsabitli"), ("iletisim=bilinmeyen", "Fbos Fcepli Fpostali Fsabitli") })
+            foreach (var yol in new[] { "/firmalar?", "/firmalar/excel?" })
+                Assert.Equal((yol + sorgu, beklenen), (yol + sorgu, string.Join(" ", Regex.Matches(await t.Oku(yol + sorgu), "F(cepli|sabitli|postali|bos)").Select(x => x.Value).Distinct().Order())));
+    }
+
+    [Fact]
     public async Task Deneme_hesabi_kisa_arama_yapar_mail_ve_sms_kilitlidir()
     {
         o.Ag.Yanit = Google;
@@ -334,7 +349,10 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         Assert.Equal(["ov:1", "ov:2"], await Ara(dis, kagithane, ("city", "istanbul")));
         Assert.Equal(["ov:1", "ov:2", "ov:4"], (await Ara(dis)).Order());
         Assert.Equal(["ov:1"], await Ara(dis, kagithane, ("neighborhood", "ÇAĞLAYAN Mah.")));
-        Assert.Equal(["ov:1"], await Ara(dis, kagithane, ("onlyEmail", "true")));
+        Assert.Equal(["ov:1"], await Ara(dis, kagithane, ("iletisim", "eposta")));
+        Assert.Equal(["ov:1", "ov:2"], await Ara(dis, kagithane, ("iletisim", "telefon"), ("site", "var")));
+        Assert.Contains("filtrelere uyan firma bulunamadı", WebUtility.HtmlDecode(await Ham(dis, kagithane, ("iletisim", "cep"))));
+        Assert.Contains("filtrelere uyan firma bulunamadı", WebUtility.HtmlDecode(await Ham(dis, kagithane, ("site", "yok"))));
         Assert.Equal(["ov:5"], await Ara(("customSector", "köşe")));
         Assert.Contains("bu ilçe bulunamadı: Çankaya", WebUtility.HtmlDecode(await Ham(dis, ("selectedDistricts", "Çankaya"))));
         Assert.Contains("yalnızca İstanbul için", WebUtility.HtmlDecode(await Ham(dis, ("city", "Bursa"))));

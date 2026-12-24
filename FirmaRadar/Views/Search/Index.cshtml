@@ -163,10 +163,22 @@
                 @if (acik != null)
                 {
                     <div class="mt-3" data-kaynak="acik" hidden="@(!acikMi)">
-                        <label class="form-check">
-                            <input type="checkbox" class="form-check-input" name="onlyEmail" value="true" checked="@(ViewBag.OnlyEmail == true)" />
-                            <span class="form-check-label">Yalnızca e-postası olan firmalar</span>
-                        </label>
+                        <div class="search-filtre">
+                            <div><label class="form-label" for="iletisimFiltre">İletişim bilgisi</label>
+                            <select name="iletisim" id="iletisimFiltre" class="form-select">
+                                @foreach (var (deger, metin) in IletisimFiltre.Iletisim)
+                                {
+                                    <option value="@deger" selected="@(deger == (string)(ViewBag.Iletisim ?? ""))">@metin</option>
+                                }
+                            </select></div>
+                            <div><label class="form-label" for="siteFiltre">İnternet sitesi</label>
+                            <select name="site" id="siteFiltre" class="form-select">
+                                @foreach (var (deger, metin) in IletisimFiltre.Site)
+                                {
+                                    <option value="@deger" selected="@(deger == (string)(ViewBag.Site ?? ""))">@metin</option>
+                                }
+                            </select></div>
+                        </div>
                         <div class="text-muted small mt-2">Bir aramada en çok @(ViewBag.Trial == true ? SearchController.TrialResults : FirmaRadar.Services.AcikVeri.EnCok) firma gelir. Kaydettikten sonra aynı aramayı yapınca sıradakiler gelir. Kaynak: <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener noreferrer">Overture Maps Foundation</a>.</div>
                     </div>
                 }
@@ -234,7 +246,8 @@
             <input type="hidden" name="neighborhood" value="@ViewBag.Neighborhood" />
             <input type="hidden" name="customSector" value="@ViewBag.CustomSector" />
             <input type="hidden" name="source" value="@ViewBag.Source" />
-            <input type="hidden" name="onlyEmail" value="@(ViewBag.OnlyEmail == true ? "true" : "false")" />
+            <input type="hidden" name="iletisim" value="@ViewBag.Iletisim" />
+            <input type="hidden" name="site" value="@ViewBag.Site" />
 
             @foreach (var district in selectedDistricts)
             {

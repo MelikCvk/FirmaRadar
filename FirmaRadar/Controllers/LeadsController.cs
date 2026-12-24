@@ -46,7 +46,7 @@ namespace FirmaRadar.Controllers
 
         public const int PageSize = 25;
 
-        private IQueryable<Lead> Filter(string? search, string? status)
+        private IQueryable<Lead> Filter(string? search, string? status, string? iletisim, string? site)
         {
             var leads = GetAuthorizedLeads();
 
@@ -66,14 +66,14 @@ namespace FirmaRadar.Controllers
             if (!string.IsNullOrWhiteSpace(status))
                 leads = leads.Where(x => x.Status == status);
 
-            return leads;
+            return IletisimFiltre.Uygula(leads, iletisim, site);
         }
 
-        public IActionResult Index(string? search, string? status, string? sort, int page = 1)
+        public IActionResult Index(string? search, string? status, string? sort, string? iletisim, string? site, int page = 1)
         {
             ViewBag.Statuses = LeadStatuses.All;
 
-            var leads = Filter(search, status);
+            var leads = Filter(search, status, iletisim, site);
 
             ViewBag.QueuedEmails = GetAuthorizedLeads().Count(x => x.EmailStatus == EmailStatuses.Queued);
             ViewBag.EmailCandidates = EmailCandidates(GetAuthorizedLeads()).Count();
@@ -88,6 +88,8 @@ namespace FirmaRadar.Controllers
             ViewBag.Sort = sort ?? "";
             ViewBag.Search = search;
             ViewBag.Status = status;
+            ViewBag.Iletisim = iletisim;
+            ViewBag.Site = site;
 
             var total = leads.Count();
             var pages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
@@ -131,11 +133,11 @@ namespace FirmaRadar.Controllers
         }
 
         /// <summary>Filtredeki firmaları Excel'in açtığı CSV dosyası olarak indirir.</summary>
-        public IActionResult Export(string? search, string? status)
+        public IActionResult Export(string? search, string? status, string? iletisim, string? site)
         {
             var csv = new System.Text.StringBuilder("Firma;Telefon;E-posta;Web sitesi;İl;İlçe;Sektör;Adres;Puan;Yorum;Durum;Not;Kayıt tarihi\r\n");
 
-            foreach (var x in Filter(search, status).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id))
+            foreach (var x in Filter(search, status, iletisim, site).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id))
                 csv.AppendJoin(';', new[]
                 {
                     x.CompanyName, x.Phone, x.Email, x.Website, x.City, x.District, x.Sector, x.Address,

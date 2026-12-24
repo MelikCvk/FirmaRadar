@@ -110,11 +110,13 @@ namespace FirmaRadar.Controllers
             string? customSector,
             int depth = 1,
             string? source = null,
-            bool onlyEmail = false)
+            string? iletisim = null,
+            string? site = null)
         {
             LoadSectorViewBag();
             ViewBag.Source = source is "acik" or "google" ? source : ViewBag.Source;
-            ViewBag.OnlyEmail = onlyEmail;
+            ViewBag.Iletisim = iletisim;
+            ViewBag.Site = site;
             var pages = ViewBag.Trial ? 1 : Math.Clamp(depth, 1, GooglePlacesService.MaxPages);
             ViewBag.Depth = pages;
             SetSearchViewBags(country, countryPlaceId, city, selectedDistricts, neighborhood, selectedSectors, customSector);
@@ -134,7 +136,7 @@ namespace FirmaRadar.Controllers
             }
 
             if (ViewBag.Source == "acik")
-                return View(AcikAra(countryPlaceId, city, selectedDistricts, neighborhood, sectorsToSearch, onlyEmail));
+                return View(AcikAra(countryPlaceId, city, selectedDistricts, neighborhood, sectorsToSearch, iletisim, site));
 
             var districtsToSearch = BuildDistrictList(selectedDistricts);
 
@@ -261,7 +263,7 @@ namespace FirmaRadar.Controllers
         }
 
         /// <summary>Kendi sunucumuzdaki açık veriden arar: Google isteği yapmaz, arama hakkı düşürmez.</summary>
-        private List<PlaceResult> AcikAra(string ulkeKodu, string? city, List<string>? districts, string? neighborhood, List<string> sektorler, bool yalnizEposta)
+        private List<PlaceResult> AcikAra(string ulkeKodu, string? city, List<string>? districts, string? neighborhood, List<string> sektorler, string? iletisim, string? site)
         {
             List<PlaceResult> Hata(string metin) { ViewBag.ApiError = metin; return []; }
 
@@ -279,13 +281,13 @@ namespace FirmaRadar.Controllers
 
             var mahalleler = (neighborhood ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
             var kayitli = Saved();
-            var sonuc = _acikVeri.Ara(veri, ilceler, mahalleler, sektorler, yalnizEposta, ViewBag.Trial ? TrialResults : AcikVeri.EnCok, kayitli.Var);
+            var sonuc = _acikVeri.Ara(veri, ilceler, mahalleler, sektorler, iletisim, site, ViewBag.Trial ? TrialResults : AcikVeri.EnCok, kayitli.Var);
 
             ViewBag.Hidden = sonuc.Gizli;
             ViewBag.Total = sonuc.Toplam;
             ViewBag.Neighborhoods = mahalleler.Count == 0 ? sonuc.Mahalleler : [];
             if (sonuc.Toplam == 0 && sonuc.Gizli == 0)
-                return Hata("Bu konum ve sektörler için sonuç bulunamadı.");
+                return Hata(IletisimFiltre.Sql(iletisim, site) == "" ? "Bu konum ve sektörler için sonuç bulunamadı." : "Bu filtrelere uyan firma bulunamadı. İletişim ya da internet sitesi filtresini Hepsi yapıp tekrar deneyin.");
             return sonuc.Firmalar;
         }
 
@@ -304,11 +306,13 @@ namespace FirmaRadar.Controllers
             string? customSector,
             string saveMode,
             string? source = null,
-            bool onlyEmail = false)
+            string? iletisim = null,
+            string? site = null)
         {
             LoadSectorViewBag();
             ViewBag.Source = source is "acik" or "google" ? source : ViewBag.Source;
-            ViewBag.OnlyEmail = onlyEmail;
+            ViewBag.Iletisim = iletisim;
+            ViewBag.Site = site;
             SetSearchViewBags(country, countryPlaceId, city, selectedDistricts, neighborhood, selectedSectors, customSector);
 
             if (places == null || !places.Any())
