@@ -16,7 +16,10 @@ namespace FirmaRadar.Testler;
 /// <summary>Uygulamayı boş bir klasörde, kendi veritabanıyla ayağa kaldırır. Google, SMS ve SMTP sahtedir.</summary>
 public class Ortam : WebApplicationFactory<Program>
 {
-    public string Klasor { get; init; } = Directory.CreateTempSubdirectory("firmaradar-test").FullName;
+    private readonly string? _ortak;
+    private readonly Lazy<string> _kendi = new(() => Directory.CreateTempSubdirectory("firmaradar-test").FullName);
+    /// <summary>Başka bir ortamın klasörü verilirse o klasörü burası silmez; sahibi en son kapanır.</summary>
+    public string Klasor { get => _ortak ?? _kendi.Value; init => _ortak = value; }
     public string Veritabani => Path.Combine(Klasor, "firmaradar.db");
     public SahteAg Siteler { get; } = new() { Yanit = (_, _) => (HttpStatusCode.OK, "<html></html>") };
     public SahteAg Ag { get; } = new();
@@ -94,7 +97,7 @@ public class Ortam : WebApplicationFactory<Program>
         base.Dispose(disposing);
         if (!disposing) return;
         SqliteConnection.ClearAllPools();
-        if (Directory.Exists(Klasor)) Directory.Delete(Klasor, true);
+        if (_ortak == null && Directory.Exists(Klasor)) Directory.Delete(Klasor, true);
     }
 }
 

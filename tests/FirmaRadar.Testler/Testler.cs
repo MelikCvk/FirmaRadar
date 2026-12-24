@@ -777,27 +777,25 @@ public class AcilisTestleri
     [Fact]
     public async Task Baska_surumun_veritabanina_dokunmaz()
     {
-        var ilk = new Ortam();
+        using var ilk = new Ortam();
         await ilk.YoneticiAsync();
         ilk.Sql($"INSERT INTO __EFMigrationsHistory VALUES ('29990101000000_Gelecek', '10.0.16')");
         using var ikinci = new Ortam { Klasor = ilk.Klasor };
         var y = await ikinci.Ac().Al("/saglik");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, y.StatusCode);
         Assert.Contains("daha yeni bir sürümüne ait", await y.Content.ReadAsStringAsync());
-        ilk.Dispose();
     }
 
     [Fact]
     public async Task Varsayilan_sifreli_yonetici_kapatilir_ve_kurulum_istenir()
     {
-        var ilk = new Ortam();
+        using var ilk = new Ortam();
         await ilk.YoneticiAsync();
         ilk.Sql($"UPDATE AppUsers SET PasswordHash = {PasswordHelper.Hash("Admin123!")}");
         using var ikinci = new Ortam { Klasor = ilk.Klasor };
         Assert.Equal("/kurulum", (await ikinci.Ac().Al("/giris")).Headers.Location?.OriginalString);
         Assert.Contains("kodu hatalı", WebUtility.HtmlDecode(await (await ikinci.Ac().Gonder("/kurulum", ("code", "YANLIS"), ("fullName", "a"), ("email", "a@b.co"), ("password", Ortam.Sifre))).Content.ReadAsStringAsync()));
         await (await ikinci.YoneticiAsync()).Oku("/yonetim"); // aynı e-postayla yeniden açılır
-        ilk.Dispose();
     }
 }
 
@@ -953,7 +951,7 @@ public class SiteAyariTestleri
     [Fact]
     public async Task Yarim_kalan_gonderim_yeniden_baslayinca_surer_ikinci_kez_gondermez()
     {
-        var ilk = new Ortam();
+        using var ilk = new Ortam();
         var (_, id, _) = await ilk.MusteriAsync();
         int a = ilk.Firma(id, "Yarım", eposta: "y@ornek.com"), b = ilk.Firma(id, "Bekleyen", eposta: "b@ornek.com");
         using var ikinci = new Ortam { Klasor = ilk.Klasor };
@@ -970,6 +968,5 @@ public class SiteAyariTestleri
         var m = Assert.Single(ikinci.Mailler);
         Assert.Equal("s Bekleyen", m.Subject);
         Assert.Contains("https://site/ileti-iptal", m.HtmlBody);
-        ilk.Dispose();
     }
 }
