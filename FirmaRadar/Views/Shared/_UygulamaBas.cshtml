@@ -1,0 +1,16 @@
+@* Ana ekrana eklenebilen uygulama: bildirim, simgeler, iPhone/iPad açılış görselleri, perde betiği *@
+<meta name="theme-color" content="#10151c" />
+<link rel="icon" href="~/favicon.ico" sizes="48x48" />
+<link rel="icon" href="~/uygulama/simge.svg" type="image/svg+xml" />
+<link rel="manifest" href="~/uygulama/firmaradar.webmanifest" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="FirmaRadar" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<link rel="apple-touch-icon" href="~/uygulama/firmaradar-apple.png" />
+@foreach (var (medya, adres) in FirmaRadar.Helpers.Uygulama.AcilisGorselleri)
+{
+    <link rel="apple-touch-startup-image" media="@medya" href="@adres" />
+}
+<link rel="stylesheet" href="~/uygulama/uygulama.css" asp-append-version="true" />
+<script src="~/uygulama/uygulama.js" asp-append-version="true" data-uygulama="firmaradar"></script>

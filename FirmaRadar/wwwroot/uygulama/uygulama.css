@@ -1,0 +1,45 @@
+/* Ana ekrana eklenen uygulama: açılış perdesi, yükleme tarifi, çevrimdışı sayfası */
+.acilis-perde { display: none; }
+html.acilis-perdesi .acilis-perde {
+    position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; text-align: center; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); transition: opacity .3s ease;
+}
+html.acilis-perdesi body { overflow: hidden; }
+html.acilis-bitiyor .acilis-perde { opacity: 0; pointer-events: none; }
+.acilis-perde img { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 10px 28px rgba(0, 0, 0, .35); margin-top: -8vh; }
+.acilis-perde strong { font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin-top: 26px; line-height: 1.15; }
+.acilis-perde .acilis-slogan { font-size: 15px; font-weight: 500; opacity: .85; margin-top: 10px; }
+.acilis-perde .acilis-imza { position: absolute; left: 0; right: 0; bottom: calc(max(56px, 6.5vh) + env(safe-area-inset-bottom)); font-size: 13px; opacity: .8; }
+.acilis-perde .acilis-imza b { opacity: 1; }
+.acilis-perde .acilis-cizgi { width: 120px; height: 3px; border-radius: 3px; margin-top: 28px; background: rgba(255, 255, 255, .25); overflow: hidden; position: relative; }
+.acilis-perde .acilis-cizgi::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: 3px; background: rgba(255, 255, 255, .85); animation: acilis-kay 1.1s ease-in-out infinite; }
+@keyframes acilis-kay { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@media (orientation: landscape) and (max-height: 500px) {
+    .acilis-perde img { width: 72px; height: 72px; border-radius: 17px; margin-top: 0; }
+    .acilis-perde strong { font-size: 26px; margin-top: 14px; }
+    .acilis-perde .acilis-imza { bottom: calc(16px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .acilis-perde .acilis-cizgi::after { animation: none; width: 100%; } }
+.acilis-perde { background: #10151c; }
+
+/* iPhone/iPad için "Ana ekrana ekle" tarifi */
+.uygulama-ipucu {
+    position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2147482000; max-width: 420px; margin: 0 auto;
+    background: #10151c; color: #fff; border-radius: 16px; padding: 16px 44px 16px 16px; box-shadow: 0 12px 32px rgba(0, 0, 0, .3);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+.uygulama-ipucu[hidden] { display: none; }
+.uygulama-ipucu strong { display: block; margin-bottom: 4px; }
+.uygulama-ipucu svg { width: 18px; height: 18px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.uygulama-ipucu button { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+[data-uygulama-yukle][hidden] { display: none !important; }
+
+/* Çevrimdışı sayfası */
+.cevrimdisi { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f1f3f6; color: #10151c; }
+.cevrimdisi main { max-width: 360px; }
+.cevrimdisi h1 { font-size: 22px; margin: 16px 0 8px; }
+.cevrimdisi p { color: #55606d; margin: 0 0 20px; line-height: 1.5; }
+.cevrimdisi button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 22px; background: #10151c; color: #fff; cursor: pointer; }
+.cevrimdisi svg { width: 48px; height: 48px; fill: none; stroke: #6b7480; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

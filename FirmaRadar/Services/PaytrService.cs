@@ -40,7 +40,7 @@ namespace FirmaRadar.Services
                 ["payment_amount"] = amount, ["user_basket"] = basket, ["debug_on"] = "0", ["no_installment"] = "1", ["max_installment"] = "0",
                 ["paytr_token"] = Sign(key, no + ip + order.OrderNo + user.Email + amount + basket + "1" + "0" + "TL" + test + salt),
                 ["user_name"] = user.FullName, ["user_address"] = tenant.CompanyName, ["user_phone"] = "05000000000",
-                ["merchant_ok_url"] = $"{siteUrl}/Billing/Result", ["merchant_fail_url"] = $"{siteUrl}/Billing/Result?hata=1",
+                ["merchant_ok_url"] = $"{siteUrl}/odeme/sonuc", ["merchant_fail_url"] = $"{siteUrl}/odeme/sonuc?hata=1",
                 ["timeout_limit"] = "30", ["currency"] = "TL", ["test_mode"] = test, ["lang"] = "tr"
             };
 

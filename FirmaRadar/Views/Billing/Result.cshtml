@@ -6,8 +6,9 @@
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>FirmaRadar — @(ViewBag.Failed ? "Ödeme tamamlanmadı" : "Ödemeniz alındı")</title>
+    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
 </head>
@@ -18,10 +19,11 @@
                 <div class="login-title">@(ViewBag.Failed ? "Ödeme tamamlanmadı" : "Ödemeniz alındı")</div>
                 <div class="login-subtitle">@(ViewBag.Failed ? "Kartınızdan çekim yapılmadı. Yeniden deneyebilirsiniz." : "Paketiniz birkaç saniye içinde açılır.")</div>
 
-                <a href="/Billing" target="_top" class="login-btn d-block text-center text-decoration-none">Paketime git</a>
+                <a href="/paketim" target="_top" class="login-btn d-block text-center text-decoration-none">Paketime git</a>
                 <script>
                     if (window.top !== window.self) window.top.location.href = window.location.href;
                 </script>
+                <div class="giris-imza"><partial name="_Imza" /></div>
             </div>
         </div>
     </div>

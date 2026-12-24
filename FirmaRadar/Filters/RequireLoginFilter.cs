@@ -61,7 +61,11 @@ namespace FirmaRadar.Filters
             if (user == null)
             {
                 _auth.SignOut(http);
-                context.Result = new RedirectToActionResult("Login", "Account", null);
+                // Girişten sonra istenen sayfa açılsın
+                var yol = http.Request.Path + http.Request.QueryString;
+                context.Result = HttpMethods.IsGet(http.Request.Method) && yol != "/panel" && http.Request.Path != "/cikis"
+                    ? new RedirectResult("/giris?donus=" + Uri.EscapeDataString(yol).Replace("%2F", "/"))
+                    : new RedirectToActionResult("Login", "Account", null);
                 return;
             }
 

@@ -9,21 +9,25 @@
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>FirmaRadar · Yeni müşterini haritada bul</title>
+    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
     <meta name="description" content="İl, ilçe ve sektör seç; firmaları telefon, site ve e-postasıyla listele, mail ve SMS ile ulaş, satışını tek panelden takip et. 14 gün ücretsiz." />
     <meta property="og:title" content="FirmaRadar · Yeni müşterini haritada bul" />
     <meta property="og:description" content="Firmaları bul, e-postalarını topla, mail ve SMS ile ulaş." />
-    <link rel="icon" href="~/favicon.ico" />
+    <link rel="icon" href="~/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="~/uygulama/simge.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="~/uygulama/firmaradar-apple.png" />
+    <meta name="theme-color" content="#f1f3f6" />
     <link rel="stylesheet" href="~/css/tanitim.css" asp-append-version="true" />
 </head>
 <body>
     <header class="ust">
-        <a href="/" class="marka">FirmaRadar</a>
+        <a href="/" class="marka"><img src="~/uygulama/simge.svg" alt="" width="32" height="32" />FirmaRadar</a>
         <nav>
             <a href="#nasil">Nasıl çalışır</a>
             <a href="#fiyat">Fiyatlar</a>
-            <a href="/Account/Login" class="dugme cizgi">Giriş</a>
+            <a href="/giris" class="dugme cizgi">Giriş</a>
         </nav>
     </header>
 
@@ -35,7 +39,7 @@
                 <div class="dugmeler">
                     @if (open)
                     {
-                        <a href="/Account/Register" class="dugme">14 gün ücretsiz dene</a>
+                        <a href="/kayit" class="dugme">14 gün ücretsiz dene</a>
                     }
                     <a href="#demo" class="dugme cizgi">Beni arayın</a>
                 </div>
@@ -119,7 +123,7 @@
                     <label>E-posta<input name="email" type="email" maxlength="150" autocomplete="email" required /></label>
                     <label class="genis">Not<textarea name="note" rows="3" maxlength="1000"></textarea></label>
                     <div class="gizli" aria-hidden="true"><label>Web sitesi<input name="website" tabindex="-1" autocomplete="off" /></label></div>
-                    <p class="kucuk genis">Bilgileriniz yalnızca sizi aramak için kullanılır. <a href="/Home/Privacy">KVKK metni</a></p>
+                    <p class="kucuk genis">Bilgileriniz yalnızca sizi aramak için kullanılır. <a href="/gizlilik">KVKK metni</a></p>
                     <button type="submit" class="dugme genis">Beni arayın</button>
                 </form>
             </div>
@@ -127,10 +131,10 @@
     </main>
 
     <footer>
-        <span>FirmaRadar</span>
-        <a href="/Home/Privacy">Gizlilik ve KVKK</a>
-        <a href="/Home/Terms">Kullanım şartları</a>
-        <a href="/Home/Sales">Satış ve iade</a>
+        <span>FirmaRadar · <partial name="_Imza" /></span>
+        <a href="/gizlilik">Gizlilik ve KVKK</a>
+        <a href="/kullanim-sartlari">Kullanım şartları</a>
+        <a href="/satis-ve-iade">Satış ve iade</a>
         @if (support != "")
         {
             <a href="mailto:@support">@support</a>

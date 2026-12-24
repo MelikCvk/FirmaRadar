@@ -4,7 +4,7 @@ html { scroll-behavior: smooth; }
 body { margin: 0; font: 17px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--koyu); background: #fff; }
 .ust, main > section, footer { padding-inline: max(20px, calc((100vw - 1080px) / 2)); }
 .ust { display: flex; justify-content: space-between; align-items: center; padding-block: 14px; }
-.marka { font-weight: 700; font-size: 20px; color: inherit; text-decoration: none; }
+.marka { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; color: inherit; text-decoration: none; }
 .ust nav { display: flex; align-items: center; gap: 22px; }
 .ust nav a:not(.dugme) { color: var(--soluk); text-decoration: none; }
 .dugme { display: inline-block; padding: 12px 20px; border: 1px solid var(--yesil); border-radius: 10px; background: var(--yesil); color: #fff; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
@@ -55,7 +55,7 @@ input, textarea { display: block; width: 100%; margin-top: 4px; padding: 11px 12
 .mesaj { padding: 12px 14px; border-radius: 8px; background: #14805e; margin-bottom: 14px; }
 .mesaj.hata { background: #a92b2b; }
 :focus-visible { outline: 3px solid #6fd3b0; outline-offset: 2px; }
-footer { display: flex; flex-wrap: wrap; gap: 10px 24px; padding-block: 28px; font-size: 14px; color: var(--soluk); }
+footer { display: flex; flex-wrap: wrap; gap: 10px 24px; padding-block: 28px calc(28px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--soluk); }
 footer a { color: inherit; }
 @media (max-width: 800px) {
     .giris, .adimlar, .ozellikler, .demo { grid-template-columns: 1fr; gap: 28px; }

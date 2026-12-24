@@ -1,0 +1,18 @@
+{
+  "id": "/panel",
+  "name": "FirmaRadar",
+  "short_name": "FirmaRadar",
+  "description": "Firma bul, ulaş, satışını takip et",
+  "lang": "tr",
+  "start_url": "/panel?kaynak=uygulama",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#10151c",
+  "theme_color": "#10151c",
+  "icons": [
+    { "src": "/uygulama/firmaradar-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/uygulama/firmaradar-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/uygulama/firmaradar-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

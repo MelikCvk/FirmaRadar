@@ -6,12 +6,15 @@
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>FirmaRadar — Şifremi unuttum</title>
+    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
+    <partial name="_UygulamaBas" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
 </head>
 <body>
+    <partial name="_UygulamaPerde" />
     <div class="login-wrap">
         <div class="login-left">
             <div class="login-form-box">
@@ -25,7 +28,8 @@
                     </div>
                     <button type="submit" class="login-btn">Bağlantı Gönder</button>
                 </form>
-                <div class="login-footer"><a href="/Account/Login">← Giriş</a></div>
+                <div class="login-footer"><a href="/giris">← Giriş</a></div>
+                <div class="giris-imza"><partial name="_Imza" /></div>
             </div>
         </div>
     </div>

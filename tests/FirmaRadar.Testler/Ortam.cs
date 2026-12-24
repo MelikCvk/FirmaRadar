@@ -56,14 +56,14 @@ public class Ortam : WebApplicationFactory<Program>
     {
         _ = Services;
         if (Db(d => !d.AppUsers.Any(x => x.Role == "SuperAdmin" && x.IsActive)))
-            await Ac().Gonder("/Account/Setup", ("code", KurulumKodu), ("fullName", "Yönetici"), ("email", YoneticiEposta), ("password", Sifre));
+            await Ac().Gonder("/kurulum", ("code", KurulumKodu), ("fullName", "Yönetici"), ("email", YoneticiEposta), ("password", Sifre));
         return await GirisAsync(YoneticiEposta);
     }
 
     public async Task<Tarayici> GirisAsync(string eposta, string sifre = Sifre)
     {
         var t = Ac();
-        var y = await t.Gonder("/Account/Login", ("email", eposta), ("password", sifre));
+        var y = await t.Gonder("/giris", ("email", eposta), ("password", sifre));
         Assert.Equal(HttpStatusCode.Redirect, y.StatusCode);
         return t;
     }
@@ -74,8 +74,8 @@ public class Ortam : WebApplicationFactory<Program>
         await YoneticiAsync();
         Services.GetRequiredService<AttemptLimiter>().Reset("kayit:-");
         var eposta = $"{Guid.NewGuid():N}@test.co";
-        var y = await Ac().Gonder("/Account/Register", ("companyName", "Müşteri & Ortakları"), ("fullName", "Ayşe Işık"), ("email", eposta), ("password", Sifre), ("terms", "true"));
-        Assert.Equal("/Account/Login", y.Headers.Location?.OriginalString);
+        var y = await Ac().Gonder("/kayit", ("companyName", "Müşteri & Ortakları"), ("fullName", "Ayşe Işık"), ("email", eposta), ("password", Sifre), ("terms", "true"));
+        Assert.Equal("/giris", y.Headers.Location?.OriginalString);
         return (await GirisAsync(eposta), Db(d => d.AppUsers.Single(x => x.Email == eposta).TenantId!.Value), eposta);
     }
 

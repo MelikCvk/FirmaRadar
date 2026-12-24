@@ -1,62 +1,94 @@
-@using Microsoft.AspNetCore.Http
+@{
+    var superAdmin = Context.Session.GetString("Role") == "SuperAdmin";
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var yer = $"{controller}/{action}";
+    var baslikVar = IsSectionDefined("PageHeader");
 
+    // (adres, ad, simge çizgisi, seçili mi)
+    var menu = new List<(string Adres, string Ad, string Simge, bool Secili)>
+    {
+        ("/panel", "Panel", "M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z", controller == "Home"),
+        ("/firmalar", "Firmalar", "M4 21V5l8-2v18M12 9l8 2v10M3 21h18M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2", controller == "Leads" && action != "Create"),
+        ("/firma-ara", "Firma Ara", "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", controller == "Search"),
+        ("/firmalar/ekle", "Firma Ekle", "M12 5v14M5 12h14", yer == "Leads/Create"),
+        ("/mail", "Mail Gönder", "M3 6h18v12H3zM3 7l9 6 9-6", controller == "Mail"),
+        ("/sms", "SMS Gönder", "M4 5h16v11H9l-5 4zM8 9h8M8 12h5", controller == "Sms"),
+        ("/gonderimler", "Gönderimler", "M21 3 3 10l7 3 3 7zM10 13l4-4", controller == "Bulk"),
+        ("/mail-sablonlari", "Mail Şablonları", "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7", controller == "MailTemplates"),
+        ("/sms-sablonlari", "SMS Şablonları", "M5 4h14v16H5zM9 9h6M9 13h6M9 17h3", controller == "SmsTemplates")
+    };
+
+    if (superAdmin)
+    {
+        menu.Insert(1, ("/yonetim", "Yönetim", "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4", controller is "SuperAdmin" or "SectorOptions"));
+    }
+    else
+    {
+        menu.Add(("/paketim", "Paketim", "M3 6h18v12H3zM3 10h18M7 15h4", controller == "Billing"));
+    }
+
+    menu.Add(("/ayarlar", "Ayarlar", "M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", controller is "Settings" or "MailSettings" or "SmsSettings" || yer == "Account/Password"));
+
+    var gonder = controller is "Mail" or "Sms" or "Bulk";
+    var alt = menu.Where(x => x.Adres is "/panel" or "/firmalar" or "/firma-ara").ToList();
+}
+@functions {
+    static Microsoft.AspNetCore.Html.IHtmlContent Simge(string cizgi) =>
+        new Microsoft.AspNetCore.Html.HtmlString($"<svg class=\"fr-simge\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"{cizgi}\"/></svg>");
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
     <title>@ViewData["Title"] - FirmaRadar</title>
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <partial name="_UygulamaBas" />
 </head>
 
 <body>
+    <partial name="_UygulamaPerde" />
+
+    <header class="fr-ust">
+        <a href="/panel"><img src="~/uygulama/simge.svg" alt="" width="30" height="30" />FirmaRadar</a>
+        <button type="button" data-uygulama-yukle hidden>Uygulamayı yükle</button>
+    </header>
+
     <div class="fr-app">
 
         <aside class="fr-sidebar">
             <div class="fr-brand">
-                <div class="fr-radar-logo">
-                    <div class="fr-radar-sweep"></div>
-                    <div class="fr-radar-dot"></div>
-                </div>
-
+                <img src="~/uygulama/simge.svg" alt="" width="34" height="34" />
                 <div>
                     <div class="fr-brand-title">FirmaRadar</div>
-                    <div class="fr-brand-subtitle">SaaS CRM</div>
+                    <div class="fr-brand-subtitle">Satış takibi</div>
                 </div>
             </div>
 
-            <nav class="fr-menu">
-                <a asp-controller="Home" asp-action="Index" class="fr-menu-item">📊 Panel</a>
-                @if (Context.Session.GetString("Role") == "SuperAdmin")
+            <nav class="fr-menu" aria-label="Menü">
+                @foreach (var x in menu)
                 {
-                    <a asp-controller="SuperAdmin" asp-action="Index" class="fr-menu-item">🛡️ Yönetim</a>
+                    <a href="@x.Adres" class="fr-menu-item @(x.Secili ? "secili" : "")" aria-current="@(x.Secili ? "page" : null)">@Simge(x.Simge)@x.Ad</a>
                 }
-                <a asp-controller="Leads" asp-action="Index" class="fr-menu-item">🏢 Firmalar</a>
-                <a asp-controller="Leads" asp-action="Create" class="fr-menu-item">➕ Firma Ekle</a>
-                <a asp-controller="Search" asp-action="Index" class="fr-menu-item">🔎 Firma Ara</a>
-                <a asp-controller="Mail" asp-action="Index" class="fr-menu-item">📧 Mail Gönder</a>
-                <a asp-controller="Sms" asp-action="Index" class="fr-menu-item">💬 SMS Gönder</a>
-                <a asp-controller="MailTemplates" asp-action="Index" class="fr-menu-item">📄 Mail Şablonları</a>
-                <a asp-controller="Bulk" asp-action="Index" class="fr-menu-item">📤 Gönderimler</a>
-                @if (Context.Session.GetString("Role") != "SuperAdmin")
-                {
-                    <a asp-controller="Billing" asp-action="Index" class="fr-menu-item">💳 Paketim</a>
-                }
-                <a asp-controller="Settings" asp-action="Index" class="fr-menu-item">⚙️ Ayarlar</a>
             </nav>
 
             <div class="fr-sidebar-footer">
-                <a asp-controller="Account" asp-action="Logout" class="fr-menu-item fr-logout">🚪 Çıkış</a>
+                <button type="button" class="fr-menu-item fr-menu-dugme" data-uygulama-yukle hidden>@Simge("M12 4v11M8 11l4 4 4-4M5 20h14")Uygulamayı yükle</button>
+                <a href="/cikis" class="fr-menu-item fr-logout">@Simge("M14 4h5v16h-5M4 12h11M8 8l-4 4 4 4")Çıkış</a>
+                <div class="fr-imza"><partial name="_Imza" /></div>
             </div>
         </aside>
 
         <main class="fr-main">
 
-            <header class="fr-topbar">
+            <header class="fr-topbar @(baslikVar ? "" : "fr-topbar-bos")">
                 <div class="fr-page-header">
-                    @if (IsSectionDefined("PageHeader"))
+                    @if (baslikVar)
                     {
                         @RenderSection("PageHeader", required: false)
                     }
@@ -64,18 +96,14 @@
                     {
                         <div>
                             <div class="fr-topbar-title">FirmaRadar</div>
-                            <div class="fr-topbar-subtitle">
-                                Satış takibi ve firma yönetim paneli
-                            </div>
+                            <div class="fr-topbar-subtitle">Satış takibi ve firma yönetim paneli</div>
                         </div>
                     }
                 </div>
 
                 <div class="fr-user-card">
-                    <div class="fr-user-title">Kullanıcı</div>
-                    <div class="fr-user-subtitle">
-                        @Context.Session.GetString("FullName") · @Context.Session.GetString("Role")
-                    </div>
+                    <div class="fr-user-title">@Context.Session.GetString("FullName")</div>
+                    <div class="fr-user-subtitle">@(superAdmin ? "Sistem yöneticisi" : "Firma yöneticisi")</div>
                 </div>
             </header>
 
@@ -87,8 +115,33 @@
 
     </div>
 
+    <nav class="fr-sekmeler" aria-label="Hızlı menü">
+        @foreach (var x in alt)
+        {
+            <a href="@x.Adres" class="@(x.Secili ? "secili" : "")" aria-current="@(x.Secili ? "page" : null)">@Simge(x.Simge)@(x.Adres == "/firma-ara" ? "Ara" : x.Ad)</a>
+        }
+        <a href="/mail" class="@(gonder ? "secili" : "")">@Simge("M21 3 3 10l7 3 3 7zM10 13l4-4")Gönder</a>
+        <button type="button" data-daha-ac class="@(!gonder && !alt.Any(x => x.Secili) ? "secili" : "")">@Simge("M4 7h16M4 12h16M4 17h16")Menü</button>
+    </nav>
+
+    <dialog id="daha" class="fr-daha" aria-label="Menü">
+        <div class="fr-daha-ust">
+            <div><strong>@Context.Session.GetString("FullName")</strong><div class="fr-user-subtitle">@(superAdmin ? "Sistem yöneticisi" : "Firma yöneticisi")</div></div>
+            <button type="button" aria-label="Kapat" data-daha-kapat>×</button>
+        </div>
+        <nav class="fr-menu" aria-label="Bütün sayfalar">
+            @foreach (var x in menu.Except(alt))
+            {
+                <a href="@x.Adres" class="fr-menu-item @(x.Secili ? "secili" : "")">@Simge(x.Simge)@x.Ad</a>
+            }
+            <a href="/cikis" class="fr-menu-item">@Simge("M14 4h5v16h-5M4 12h11M8 8l-4 4 4 4")Çıkış</a>
+        </nav>
+        <div class="fr-imza"><partial name="_Imza" /></div>
+    </dialog>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

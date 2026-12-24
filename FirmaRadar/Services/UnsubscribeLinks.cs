@@ -19,7 +19,7 @@ namespace FirmaRadar.Services
 
         public string Create(string siteUrl, int leadId)
         {
-            return $"{siteUrl}/Unsubscribe/Index?t={_protector.Protect(leadId.ToString())}";
+            return $"{siteUrl}/ileti-iptal?t={_protector.Protect(leadId.ToString())}";
         }
 
         public int? Read(string? token)

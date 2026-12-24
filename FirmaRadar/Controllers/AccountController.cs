@@ -60,7 +60,7 @@ namespace FirmaRadar.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Login(string email, string password)
+        public async Task<IActionResult> Login(string email, string password, [FromQuery] string? donus = null)
         {
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
                 return LoginView("E-posta ve şifre zorunludur.");
@@ -95,6 +95,9 @@ namespace FirmaRadar.Controllers
             }
 
             _auth.SignIn(HttpContext, user);
+
+            if (Url.IsLocalUrl(donus))
+                return LocalRedirect(donus!);
 
             return user.Role == "SuperAdmin"
                 ? RedirectToAction("Index", "SuperAdmin")
@@ -292,7 +295,7 @@ namespace FirmaRadar.Controllers
                     await _context.SaveChangesAsync();
 
                     _mailer.Queue(email, "FirmaRadar şifre sıfırlama",
-                        $"Merhaba {user.FullName},\n\nYeni şifre belirlemek için bağlantıyı açın (1 saat geçerlidir):\n{links.SiteUrl(Request)}/Account/Reset?t={token}\n\nBu isteği siz yapmadıysanız bu maili dikkate almayın.");
+                        $"Merhaba {user.FullName},\n\nYeni şifre belirlemek için bağlantıyı açın (1 saat geçerlidir):\n{links.SiteUrl(Request)}/sifre-yenile?t={token}\n\nBu isteği siz yapmadıysanız bu maili dikkate almayın.");
                 }
             }
 

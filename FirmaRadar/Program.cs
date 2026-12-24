@@ -1,6 +1,7 @@
 using System.Globalization;
 using FirmaRadar.Data;
 using FirmaRadar.Filters;
+using FirmaRadar.Helpers;
 using FirmaRadar.Services;
 using FirmaRadar.Services.Sms;
 using Microsoft.AspNetCore.DataProtection;
@@ -109,7 +110,7 @@ app.Use(async (c, next) =>
     var h = c.Response.Headers;
     h.XContentTypeOptions = "nosniff";
     // PayTR, ödeme sonucunu kendi çerçevesinin içinde açabilir; yalnızca kendi sayfamızın içinde izin verilir
-    h.XFrameOptions = c.Request.Path.StartsWithSegments("/Billing/Result") ? "SAMEORIGIN" : "DENY";
+    h.XFrameOptions = c.Request.Path.StartsWithSegments("/odeme/sonuc") ? "SAMEORIGIN" : "DENY";
     h["Referrer-Policy"] = "same-origin";
     await next();
 });
@@ -139,11 +140,22 @@ app.Use(async (c, next) =>
     await next();
 });
 
+// Eski adresler (/SuperAdmin, /Account/Login…) yenilerine gider
+app.Use(async (c, next) =>
+{
+    if (HttpMethods.IsGet(c.Request.Method) && Adresler.Yenisi(c.Request.Path) is { } yeni)
+    {
+        c.Response.Redirect(yeni + c.Request.QueryString);
+        return;
+    }
+
+    await next();
+});
+
 app.UseRouting();
 app.UseSession();
 
-app.MapControllerRoute("tanitim", "", new { controller = "Landing", action = "Index" });
-app.MapControllerRoute("default", "{controller}/{action=Index}/{id?}");
+app.MapAdresler();
 
 app.Run();
 

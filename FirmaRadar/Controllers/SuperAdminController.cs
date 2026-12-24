@@ -134,7 +134,7 @@ namespace FirmaRadar.Controllers
         [HttpGet]
         public IActionResult Settings([FromServices] SiteSettings settings)
         {
-            ViewBag.CallbackUrl = $"{Request.Scheme}://{Request.Host}/Billing/Callback";
+            ViewBag.CallbackUrl = $"{Request.Scheme}://{Request.Host}/odeme/bildirim";
             return View(settings);
         }
 

@@ -25,7 +25,7 @@ Ana dala (`master`) gelen her push'ta GitHub Actions testleri çalıştırır, g
 
 1. Destek e-postası, unvan, adres ve vergi bilgileri. Yasal sayfalar bunlarla tamamlanır; metinler taslaktır, satıştan önce bir hukukçuya okutun.
 2. Sistem maili (SMTP). Girilmezse "Şifremi unuttum" kapalı kalır, şifreyi yönetim ekranından siz sıfırlarsınız. Kaydettikten sonra deneme maili gönderin.
-3. PayTR mağaza bilgileri (onay gelince). PayTR panelinde Bildirim URL: `https://firmaradar.cevikpos.com/Billing/Callback`. Önce test modunda bir ödeme deneyin.
+3. PayTR mağaza bilgileri (onay gelince). PayTR panelinde Bildirim URL: `https://firmaradar.cevikpos.com/odeme/bildirim`. Önce test modunda bir ödeme deneyin.
 
 ## Bilinmesi gerekenler
 

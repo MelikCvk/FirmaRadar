@@ -7,12 +7,15 @@
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>FirmaRadar — Mesafeli satış ve iade</title>
+    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
+    <partial name="_UygulamaBas" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
 </head>
 <body>
+    <partial name="_UygulamaPerde" />
     <div class="login-wrap">
         <div class="login-left">
             <div class="login-form-box" style="max-width:46rem">
@@ -52,7 +55,8 @@
                 <p>Ödeme alındığı halde paket açılmadıysa ya da çift çekim olduysa bize yazın; tutar aynı karta iade edilir.</p>
                 <h2 class="h6 mt-4">Uyuşmazlık</h2>
                 <p>Tüketici Hakem Heyetleri ve Tüketici Mahkemeleri yetkilidir.</p>
-                <div class="login-footer"><a href="/">Ana sayfa</a> · <a href="/Home/Privacy">Gizlilik ve KVKK</a> · <a href="/Home/Terms">Kullanım şartları</a> · <a href="/Home/Sales">Satış ve iade</a></div>
+                <div class="login-footer"><a href="/">Ana sayfa</a> · <a href="/gizlilik">Gizlilik ve KVKK</a> · <a href="/kullanim-sartlari">Kullanım şartları</a> · <a href="/satis-ve-iade">Satış ve iade</a></div>
+                <div class="giris-imza"><partial name="_Imza" /></div>
             </div>
         </div>
     </div>

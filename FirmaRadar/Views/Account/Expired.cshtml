@@ -6,13 +6,16 @@
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <title>FirmaRadar — Kullanım süreniz doldu</title>
+    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
+    <partial name="_UygulamaBas" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
 </head>
 <body>
+    <partial name="_UygulamaPerde" />
     <div class="login-wrap">
         <div class="login-left">
             <div class="login-form-box">
@@ -21,7 +24,7 @@
 
                 @if (ViewBag.CanBuy == true)
                 {
-                    <a href="/Billing" class="login-btn d-block text-center text-decoration-none mb-3">Paket seç ve devam et</a>
+                    <a href="/paketim" class="login-btn d-block text-center text-decoration-none mb-3">Paket seç ve devam et</a>
                 }
                 @if (!string.IsNullOrWhiteSpace((string?)ViewBag.SupportEmail))
                 {
@@ -31,8 +34,9 @@
                 {
                     <p>Uzatmak için bizimle iletişime geçin.</p>
                 }
-                <div class="login-footer"><a href="/Account/Logout">Çıkış yap</a></div>
+                <div class="login-footer"><a href="/cikis">Çıkış yap</a></div>
 
+                <div class="giris-imza"><partial name="_Imza" /></div>
             </div>
         </div>
     </div>

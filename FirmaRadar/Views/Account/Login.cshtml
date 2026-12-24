@@ -6,13 +6,15 @@
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>FirmaRadar — Giriş</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.19.0/fonts/tabler-icons.min.css" />
+    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
+    <partial name="_UygulamaBas" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
 </head>
 <body>
+    <partial name="_UygulamaPerde" />
     <div class="login-wrap">
 
         <!-- SOL: Form -->
@@ -20,7 +22,7 @@
             <div class="login-form-box">
 
                 <div class="login-brand">
-                    <div class="login-brand-icon"><i class="ti ti-antenna-bars-5" style="color:#fff;"></i></div>
+                    <div class="login-brand-icon"><img src="/uygulama/simge.svg" alt="" width="42" height="42" /></div>
                     <div>
                         <div class="login-brand-name">FirmaRadar</div>
                         <div class="login-brand-sub">Firma Takip & CRM</div>
@@ -53,23 +55,25 @@
 
                     <button type="submit" class="login-btn">Giriş Yap</button>
                 </form>
+                <button type="button" class="login-yukle" data-uygulama-yukle hidden>Uygulamayı telefona yükle</button>
 
                 <div class="login-footer">
                     @if (ViewBag.RegistrationOpen == true)
                     {
-                        <div>Hesabınız yok mu? <a href="/Account/Register">Ücretsiz kayıt ol →</a></div>
+                        <div>Hesabınız yok mu? <a href="/kayit">Ücretsiz kayıt ol →</a></div>
                     }
                     @if (ViewBag.CanReset == true)
                     {
-                        <div><a href="/Account/Forgot">Şifremi unuttum</a></div>
+                        <div><a href="/sifremi-unuttum">Şifremi unuttum</a></div>
                     }
                     else if (!string.IsNullOrWhiteSpace((string?)ViewBag.SupportEmail))
                     {
                         <div>Şifrenizi mi unuttunuz? <a href="mailto:@ViewBag.SupportEmail">@ViewBag.SupportEmail</a></div>
                     }
-                    <div><a href="/Home/Privacy">Gizlilik</a></div>
+                    <div><a href="/gizlilik">Gizlilik</a></div>
                 </div>
 
+                <div class="giris-imza"><partial name="_Imza" /></div>
             </div>
         </div>
 
@@ -77,7 +81,7 @@
         <div class="login-right">
             <div class="login-right-inner">
 
-                <div class="login-right-radar"><i class="ti ti-antenna-bars-5" style="color:#fff;font-size:28px;"></i></div>
+                <div class="login-right-radar"><img src="/uygulama/simge.svg" alt="" width="56" height="56" /></div>
 
                 <div class="login-right-title">
                     Google Maps'teki firmaları saniyeler içinde firma havuzuna çevir
@@ -90,8 +94,8 @@
 
                 <div class="login-stats">
                     <div class="login-stat">
-                        <div class="login-stat-value">20+</div>
-                        <div class="login-stat-label">Saniyede firma tarama</div>
+                        <div class="login-stat-value">276</div>
+                        <div class="login-stat-label">hazır sektör</div>
                     </div>
                     <div class="login-stat">
                         <div class="login-stat-value">4</div>

@@ -23,7 +23,7 @@ namespace FirmaRadar.Services
             new("SmtpPort", "SMTP portu", "Sistem maili", Help: "587 veya 465"),
             new("SmtpAdres", "Gönderen e-posta", "Sistem maili"),
             new("SmtpSifre", "Mail şifresi", "Sistem maili", Secret: true),
-            new("PaytrNo", "Mağaza no", "PayTR ödeme", Help: "PayTR panelindeki Bildirim URL alanına sitenizin /Billing/Callback adresini yazın."),
+            new("PaytrNo", "Mağaza no", "PayTR ödeme", Help: "PayTR panelindeki Bildirim URL alanına sitenizin /odeme/bildirim adresini yazın."),
             new("PaytrKey", "Mağaza parolası (merchant key)", "PayTR ödeme", Secret: true),
             new("PaytrSalt", "Mağaza gizli anahtarı (merchant salt)", "PayTR ödeme", Secret: true),
             new("PaytrTest", "Test modu (gerçek para çekilmez)", "PayTR ödeme", Flag: true)

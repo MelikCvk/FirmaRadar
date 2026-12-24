@@ -53,12 +53,12 @@
                 </div>
 
                 <div class="d-flex flex-wrap gap-2">
-                    <a asp-controller="Leads" asp-action="Create" class="btn btn-primary">➕ Firma Ekle</a>
-                    <a asp-controller="Leads" asp-action="Index" class="btn btn-dark">🏢 Firmalar</a>
-                    <a asp-controller="Search" asp-action="Index" class="btn btn-secondary">🔎 Firma Ara</a>
-                    <a asp-controller="Mail" asp-action="Index" class="btn btn-secondary">📧 Mail Gönder</a>
-                    <a asp-controller="Sms" asp-action="Index" class="btn btn-secondary">💬 SMS Gönder</a>
-                    <a asp-controller="MailTemplates" asp-action="Index" class="btn btn-secondary">📄 Şablonlar</a>
+                    <a asp-controller="Leads" asp-action="Create" class="btn btn-primary">Firma Ekle</a>
+                    <a asp-controller="Leads" asp-action="Index" class="btn btn-dark">Firmalar</a>
+                    <a asp-controller="Search" asp-action="Index" class="btn btn-secondary">Firma Ara</a>
+                    <a asp-controller="Mail" asp-action="Index" class="btn btn-secondary">Mail Gönder</a>
+                    <a asp-controller="Sms" asp-action="Index" class="btn btn-secondary">SMS Gönder</a>
+                    <a asp-controller="MailTemplates" asp-action="Index" class="btn btn-secondary">Şablonlar</a>
                 </div>
 
             </div>
@@ -104,13 +104,13 @@
                 {
                     <div class="d-flex flex-column gap-2">
                         <div>Paket: <strong>@plan.PlanName</strong></div>
-                        <div>🔎 Arama: @usage.SearchCount / @plan.SearchLimit</div>
-                        <div>📧 Mail: @usage.MailCount / @(plan.IsUnlimited ? "sınırsız" : plan.MailLimit)</div>
-                        <div>💬 SMS: @usage.SmsCount / @(plan.IsUnlimited ? "sınırsız" : plan.SmsLimit)</div>
-                        <div>🏢 Firma: @ViewBag.TotalLeads / @(plan.IsUnlimited ? "sınırsız" : plan.LeadLimit)</div>
+                        <div>Arama: @usage.SearchCount / @plan.SearchLimit</div>
+                        <div>Mail: @usage.MailCount / @(plan.IsUnlimited ? "sınırsız" : plan.MailLimit)</div>
+                        <div>SMS: @usage.SmsCount / @(plan.IsUnlimited ? "sınırsız" : plan.SmsLimit)</div>
+                        <div>Firma: @ViewBag.TotalLeads / @(plan.IsUnlimited ? "sınırsız" : plan.LeadLimit)</div>
                         @if (ViewBag.EndsAt is DateTime end)
                         {
-                            <div>📅 Bitiş: @end.ToString("dd.MM.yyyy")</div>
+                            <div>Bitiş: @end.ToString("dd.MM.yyyy")</div>
                         }
                     </div>
                 }
