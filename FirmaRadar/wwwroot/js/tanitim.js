@@ -53,8 +53,10 @@
             if (!k.width || (Math.round(k.width) === Math.round(en) && Math.round(k.height) === Math.round(boy))) return;
             oran = Math.min(2, devicePixelRatio || 1); en = k.width; boy = k.height;
             tuval.width = en * oran; tuval.height = boy * oran;
-            const genis = en > 520;
-            mx = en * (genis ? .56 : .5); my = genis ? boy * .43 : boy * .5; r = Math.min(en * .46, boy * (genis ? .4 : .42));
+            const genis = matchMedia("(min-width: 1001px)").matches;
+            // Geniş ekranda üstte düğmeler, altta sonuç kartı var; noktalar ikisinin arasında kalır
+            const alt = boy - 262;
+            mx = en * (genis ? .56 : .5); my = genis ? (68 + alt) / 2 : boy * .5; r = genis ? Math.min(en * .43, (alt - 68) / 1.6) : Math.min(en * .46, boy * .42);
             haritaCiz(); ciz(kare ? undefined : 1);
         }
 

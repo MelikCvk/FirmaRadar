@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace FirmaRadar.Models
 {
@@ -20,6 +20,17 @@ namespace FirmaRadar.Models
 
         [Required]
         public string Body { get; set; } = string.Empty;
+
+        /// <summary>Açıksa logolu, renkli ve düğmeli gönderilir (bkz. MailDesign); kapalıysa düz yazı.</summary>
+        public bool IsDesigned { get; set; }
+
+        [StringLength(80)] public string? BrandName { get; set; }
+        [StringLength(150)] public string? Heading { get; set; }
+        [StringLength(7)] public string? Color { get; set; }
+        [StringLength(300)] public string? LogoUrl { get; set; }
+        [StringLength(300)] public string? ImageUrl { get; set; }
+        [StringLength(60)] public string? ButtonText { get; set; }
+        [StringLength(300)] public string? ButtonUrl { get; set; }
 
         public bool IsActive { get; set; } = true;
 

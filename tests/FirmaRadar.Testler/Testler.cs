@@ -30,7 +30,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         Assert.Equal("tamam", await o.Ac().Oku("/saglik"));
         Assert.Equal(4, o.Db(d => d.SubscriptionPlans.Count(x => x.SearchLimit > 0)));
         Assert.Equal(SectorOptions.All.Sum(x => x.Names.Length), o.Db(d => d.SectorOptions.Count()));
-        Assert.Equal(5, o.Db(d => d.MailTemplates.Count(x => x.IsSystemTemplate)));
+        Assert.Equal(6, o.Db(d => d.MailTemplates.Count(x => x.IsSystemTemplate)));
         Assert.False(File.Exists(Path.Combine(o.Klasor, "kurulum-kodu.txt")));
         // Kurulum ikinci kez yapılamaz
         Assert.Equal("/giris", (await o.Ac().Al("/kurulum")).Headers.Location?.OriginalString);

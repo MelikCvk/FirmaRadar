@@ -15,7 +15,7 @@
 <partial name="_YonetimSekmeleri" model="@("marka")" />
 
 <form method="post" asp-action="Brand" enctype="multipart/form-data" id="markaForm" autocomplete="off"
-      data-logo="@(Marka.LogoYuklu ? Marka.Adres("logo.png") : "/uygulama/simge.svg")" data-yuklu="@(Marka.LogoYuklu ? "1" : "0")" data-varsayilan-renk="@Marka.VarsayilanRenk">
+      data-logo="@Marka.Adres("logo.png")" data-varsayilan-logo="/uygulama/simge.svg?v=@FirmaRadar.Services.Marka.VarsayilanSurum" data-yuklu="@(Marka.LogoYuklu ? "1" : "0")" data-varsayilan-renk="@FirmaRadar.Services.Marka.VarsayilanRenk">
     <div class="row g-3">
         <div class="col-lg-7">
             <div class="card mb-3">

@@ -115,7 +115,7 @@ app.Use(async (c, next) =>
     h["Referrer-Policy"] = "same-origin";
     h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
     // Ödeme sayfası PayTR çerçevesini ve boyutlandırma betiğini kullanır; başka dış kaynak yok
-    h.ContentSecurityPolicy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paytr.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' https://www.paytr.com; object-src 'none'; base-uri 'self'; form-action 'self'";
+    h.ContentSecurityPolicy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paytr.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; frame-src 'self' https://www.paytr.com; object-src 'none'; base-uri 'self'; form-action 'self'";
     await next();
 });
 

@@ -1,0 +1,85 @@
+# Elle geri yükleme: Actions → "Geri yükle" → Run workflow. Önce sitenin o anki verisi ayrıca yedeklenir;
+# yükleme sırasında site kısa süre güncelleme ekranını gösterir.
+name: Geri yükle
+
+on:
+  workflow_dispatch:
+    inputs:
+      tarih:
+        description: 'Hangi günün yedeği? (ör. 2026-12-24) Boş bırakılırsa en son gece yedeği'
+        required: false
+        default: ''
+      eminim:
+        description: 'Site verisi seçilen yedekteki haline dönecek. Eminim'
+        type: boolean
+        required: true
+        default: false
+
+concurrency:
+  group: firmaradar-yedek
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  FTP_SERVER: 104.247.162.18
+  FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+  FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+  FTP_KLASORU: ${{ vars.FTP_KLASORU || vars.SITE_HOST || 'firmaradar.cevikpos.com' }}
+  SITE_HOST: ${{ vars.SITE_HOST || 'firmaradar.cevikpos.com' }}
+  YEDEK_ANAHTARI: ${{ secrets.YEDEK_ANAHTARI }}
+
+jobs:
+  geri-yukle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Onay
+        env:
+          EMINIM: ${{ inputs.eminim }}
+          TARIH: ${{ inputs.tarih }}
+        run: |
+          [ "$EMINIM" = true ] || { echo "::error::'Eminim' kutusu işaretlenmedi; hiçbir şey değiştirilmedi."; exit 1; }
+          [ -n "$YEDEK_ANAHTARI" ] || { echo "::error::YEDEK_ANAHTARI secret'ı yok."; exit 1; }
+          [[ "$TARIH" =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]{4})?)?$ ]] || { echo "::error::Tarih 2026-12-24 biçiminde olmalı."; exit 1; }
+          echo "ZAMAN=$(TZ=Europe/Istanbul date +%F-%H%M)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v5
+
+      - name: Yedeği bul, aç, denetle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARIH: ${{ inputs.tarih }}
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq lftp >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq lftp >/dev/null)
+          secilen=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq "[.artifacts[] | select(.expired == false and (.name | startswith(\"firmaradar-yedek-$TARIH\")))] | sort_by(.created_at) | last | \"\(.id) \(.name)\"")
+          [ "$secilen" != "null null" ] || { echo "::error::'${TARIH:-en son}' için yedek bulunamadı."; exit 1; }
+          read -r no ad <<< "$secilen"; echo "Seçilen yedek: $ad" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$no/zip" > secilen.zip
+          unzip -q secilen.zip -d zip
+          .github/scripts/yedek.sh coz zip/*.enc secilen
+          python3 .github/scripts/db-kontrol.py secilen/App_Data --duzelt | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Önce şimdiki hali yedekle
+        run: |
+          .github/scripts/yedek.sh indir simdiki
+          .github/scripts/yedek.sh sifrele simdiki "firmaradar-oncesi-$ZAMAN.tar.gz.enc"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmaradar-geri-yukleme-oncesi-${{ env.ZAMAN }}
+          path: firmaradar-oncesi-*.enc
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Geri yükle
+        run: .github/scripts/yedek.sh yukle secilen
+
+      - name: Site açılıyor mu
+        run: |
+          for i in 1 2 3 4 5 6; do kod=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 --resolve "$SITE_HOST:443:$FTP_SERVER" "https://$SITE_HOST/saglik" || true); [ "$kod" = 200 ] && break; sleep 10; done
+          [ "$kod" = 200 ] || { echo "::error::Site yanıt vermiyor (HTTP $kod)"; exit 1; }
+          echo "Geri yükleme tamamlandı." >> "$GITHUB_STEP_SUMMARY"

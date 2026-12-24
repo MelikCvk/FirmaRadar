@@ -97,7 +97,7 @@ namespace FirmaRadar.Services
             {
                 db.SubscriptionPlans.AddRange(
                     new SubscriptionPlan { PlanName = "Starter", LeadLimit = 500, MailLimit = 100, SmsLimit = 50, SearchLimit = 100, MonthlyPrice = 499 },
-                    new SubscriptionPlan { PlanName = "Pro", LeadLimit = 5000, MailLimit = 2000, SmsLimit = 500, SearchLimit = 500, MonthlyPrice = 1499 },
+                    new SubscriptionPlan { PlanName = "Pro", LeadLimit = 5000, MailLimit = 2000, SmsLimit = 500, SearchLimit = 500, MonthlyPrice = 1499, IsPopular = true },
                     new SubscriptionPlan { PlanName = "Enterprise", SearchLimit = 2000, MonthlyPrice = 4999, IsUnlimited = true });
             }
 
@@ -111,6 +111,13 @@ namespace FirmaRadar.Services
 
             if (!await db.MailTemplates.AnyAsync(x => x.IsSystemTemplate))
                 db.MailTemplates.AddRange(DefaultMailTemplates.All());
+
+            // Tasarımlı şablonlar bir kez eklenir; sonradan silinen geri gelmez
+            if (!await db.SystemSettings.AnyAsync(x => x.Key == ProductMailTemplates.SeedKey))
+            {
+                db.MailTemplates.AddRange([ProductMailTemplates.General(), .. ProductMailTemplates.All()]);
+                db.SystemSettings.Add(new SystemSetting { Key = ProductMailTemplates.SeedKey, Value = "1" });
+            }
 
             // Eski sürümün herkesçe bilinen varsayılan şifresiyle duran yöneticiler kapatılır
             foreach (var admin in await db.AppUsers.Where(x => x.Role == "SuperAdmin" && x.IsActive).ToListAsync())

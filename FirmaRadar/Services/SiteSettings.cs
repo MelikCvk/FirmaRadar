@@ -92,7 +92,7 @@ namespace FirmaRadar.Services
             "BakimBaslik" => "Site birkaç saniyeliğine güncelleniyor",
             "BakimMetin" => "Sayfa kendiliğinden yenilenecek. Lütfen bekleyin.",
             "HeroBaslik" => "Yeni müşterin radarında.",
-            "HeroMetin" => "Sektörü ve ilçeyi seç. Firmalar telefonu, sitesi ve e-postasıyla listene düşsün; mail ve SMS'ini aynı yerden gönder.",
+            "HeroMetin" => "Sektörü ve ilçeyi seç. Firmaların telefonu, sitesi ve e-postası listene düşsün; mail ve SMS'ini aynı yerden gönder.",
             "EkranAcik" or "AdimAcik" or "OzellikAcik" or "SssAcik" => "1",
             "EkranBaslik" => "Aramadan satışa tek panel",
             "AdimBaslik" => "Üç adımda ilk listen hazır",

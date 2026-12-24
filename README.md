@@ -1,4 +1,4 @@
-# 📡 FirmaRadar
+# FirmaRadar
 
 Google Places üzerinden firma bulan, e-postalarını toplayan, mail ve SMS ile ulaşmayı ve satış takibini tek panelde birleştiren çok müşterili (multi-tenant) SaaS uygulaması.
 
@@ -7,9 +7,9 @@ Google Places üzerinden firma bulan, e-postalarını toplayan, mail ve SMS ile 
 - **Firma arama:** İl, ilçe ve 276 hazır sektörle (ya da serbest metinle) Google Places araması, toplu kaydetme
 - **E-posta bulma:** Kaydedilen firmaların sitelerinden arka planda iletişim e-postası bulma
 - **Satış takibi:** Durum, not, arama, süzme ve Excel'e aktarma
-- **Mail ve SMS:** Müşterinin kendi SMTP ve SMS hesabından (Netgsm, İleti Merkezi, Verimor, Mutlucell) tekil ya da arka planda toplu gönderim; şablonlar, listeden çıkma
-- **Paketler:** 14 gün deneme, paket sınırları, PayTR ile ödeme
-- **Yönetim:** Müşteriler, paketler, site ayarları, demo talepleri, ödemeler, işlem ve hata kayıtları, bakım modu
+- **Mail ve SMS:** Müşterinin kendi SMTP ve SMS hesabından (Netgsm, İleti Merkezi, Verimor, Mutlucell) tekil ya da arka planda toplu gönderim; düz ya da tasarımlı şablonlar, önizleme, listeden çıkma
+- **Paketler:** 14 gün deneme, paket sınırları, PayTR ya da havale ile ödeme
+- **Yönetim:** Müşteriler, paketler, marka, site içeriği, site ayarları, demo talepleri, ödemeler, işlem ve hata kayıtları, bakım modu
 
 ## Teknoloji
 
@@ -28,7 +28,7 @@ dotnet run
 
 Testler: `dotnet test tests/FirmaRadar.Testler`
 
-Sunucuya yayın, yedek ve ayarlar: [YAYIN.md](YAYIN.md)
+Sunucuya yayın, yedek ve ayarlar: [YAYIN.md](YAYIN.md) · Neyin nerede olduğu ve arıza tablosu: [docs/SISTEM-REHBERI.md](docs/SISTEM-REHBERI.md)
 
 ## Güvenlik
 

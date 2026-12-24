@@ -1,0 +1,158 @@
+// Siteyi gerçek tarayıcıda baştan sona dener: kurulum, ayarlar, marka, üyelik, arama, kayıt, çöp kutusu, havale, toplu mail
+// ve bütün ekranlar beş boyutta. Google yerine örnek firma veren yerel bir sunucu kullanır; dışarı hiçbir istek gitmez.
+//   dotnet publish FirmaRadar -c Release -o /tmp/gez/site && node araclar/gez/gez.js /tmp/gez
+// Gerekenler: playwright, openssl, python3. Ekran görüntüleri /tmp/gez/shot içine yazılır. Sorun varsa çıkış kodu 1 olur.
+const { chromium } = require("playwright"), fs = require("fs"), https = require("https"), http = require("http"), net = require("net"), path = require("path");
+const { spawn, execFileSync } = require("child_process");
+
+const kok = path.resolve(process.argv[2] || "/tmp/gez"), veri = kok + "/veri", shot = kok + "/shot", PORT = 5099, B = `http://127.0.0.1:${PORT}`;
+const SIFRE = "Guclu-Sifre-1", BOYUTLAR = { se: [320, 568], cep: [390, 844], buyuk: [430, 932], tablet: [820, 1180], masa: [1366, 850] };
+const sorunlar = [], sorun = (...x) => { sorunlar.push(x.join(" ")); console.log("SORUN", ...x); };
+const bekle = (ad, sart) => sart ? console.log("tamam", ad) : sorun(ad);
+
+for (const k of [veri, shot]) { fs.rmSync(k, { recursive: true, force: true }); fs.mkdirSync(k, { recursive: true }); }
+
+const adlar = ["Örnek Diş Kliniği", "Numune Ağız ve Diş", "Deneme Polikliniği", "Temsili Diş Merkezi", "Misal Ortodonti", "Taslak Gülüş Kliniği", "Örnek Çocuk Diş", "Numune İmplant Merkezi", "Deneme Diş Estetik", "Temsili Ağız Sağlığı", "Misal Diş Hekimi", "Taslak Dental"];
+function sahteGoogle() {
+    execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", kok + "/k.pem", "-out", kok + "/c.pem", "-days", "2", "-subj", "/CN=places.googleapis.com", "-addext", "subjectAltName=DNS:places.googleapis.com"], { stdio: "ignore" });
+    const s = https.createServer({ key: fs.readFileSync(kok + "/k.pem"), cert: fs.readFileSync(kok + "/c.pem") }, (q, y) => {
+        let g = ""; q.on("data", d => g += d).on("end", () => {
+            const i = JSON.parse(g), ilce = /Üsküdar/.test(i.textQuery) ? "Üsküdar" : "Kadıköy";
+            y.setHeader("content-type", "application/json");
+            y.end(JSON.stringify({ places: adlar.slice(0, i.maxResultCount).map((ad, n) => ({ id: ilce + n, displayName: { text: ad }, formattedAddress: `Örnek Mah. Deneme Sok. No:${n + 3}, ${ilce}/İstanbul`, nationalPhoneNumber: `(0216) 000 00 ${String(n + 1).padStart(2, "0")}`, websiteUri: n % 3 === 2 ? undefined : "https://ornek.invalid/", googleMapsUri: "https://maps.google.com/", rating: 4 + (n * 3 % 10) / 10, userRatingCount: 18 + n * 23 })) }));
+        });
+    }).listen(0);
+    // Uygulama Google'a bu vekil üzerinden gider; başka adrese çıkış yok
+    return http.createServer().on("connect", (q, sok) => {
+        if (!q.url.startsWith("places.googleapis.com")) return sok.end("HTTP/1.1 403 Forbidden\r\n\r\n");
+        const u = net.connect(s.address().port, "127.0.0.1", () => { sok.write("HTTP/1.1 200 OK\r\n\r\n"); u.pipe(sok).pipe(u); });
+        u.on("error", () => sok.destroy()); sok.on("error", () => u.destroy());
+    }).listen(0);
+}
+const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.connect(sys.argv[1],timeout=10);d.executescript(sys.argv[2])", veri + "/firmaradar.db", k]);
+
+(async () => {
+    const vekil = sahteGoogle(); await new Promise(r => setTimeout(r, 200));
+    const site = spawn("dotnet", ["FirmaRadar.dll"], { cwd: kok + "/site", stdio: ["ignore", fs.openSync(kok + "/site.log", "w"), "inherit"], env: { ...process.env, ASPNETCORE_URLS: B, VeriKlasoru: veri, HTTPS_PROXY: `http://127.0.0.1:${vekil.address().port}`, https_proxy: "", NO_PROXY: "", no_proxy: "", SSL_CERT_FILE: kok + "/c.pem" } });
+    const kapat = () => site.kill(); process.on("exit", kapat);
+    for (let i = 0; i < 60; i++) { if (await fetch(B + "/saglik").then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 300)); }
+
+    const b = await chromium.launch();
+    const ac = async (boy = "masa", durum) => {
+        const [w, h] = BOYUTLAR[boy], c = await b.newContext({ viewport: { width: w, height: h }, locale: "tr-TR", storageState: durum, hasTouch: w < 900, isMobile: w < 900 });
+        await c.route(u => !u.href.startsWith(B) && !u.href.startsWith("data:") && !u.href.startsWith("blob:"), r => r.abort());
+        const p = await c.newPage(); p.setDefaultTimeout(8000);
+        p.on("pageerror", e => sorun("betik", p.url(), e.message));
+        p.on("console", m => m.type() === "error" && !/status of 404/.test(m.text()) && sorun("konsol", p.url(), m.text()));
+        p.on("response", r => { if (r.status() >= 400 && !r.url().endsWith("/yok")) sorun(r.status(), r.url()); });
+        p.on("dialog", d => d.accept());
+        return p;
+    };
+    const doldur = async (p, o, on = "") => { for (const [k, v] of Object.entries(o)) await p.fill(`${on}[name=${k}]`, v); };
+    const gir = async (p, e) => { await p.goto(B + "/giris"); await doldur(p, { email: e, password: SIFRE }); await p.click("button[type=submit]"); };
+    const yazi = p => p.innerText("body");
+
+    // Kurulum ve ayarlar
+    const y = await ac(); await y.goto(B);
+    await doldur(y, { code: fs.readFileSync(veri + "/kurulum-kodu.txt", "utf8"), fullName: "Yönetici", email: "y@test.co", password: SIFRE }); await y.click("button[type=submit]");
+    await gir(y, "y@test.co"); bekle("yönetici girişi", !y.url().includes("giris"));
+    await y.goto(B + "/yonetim/ayarlar");
+    await doldur(y, { DestekEposta: "destek@ornek.com", Unvan: "Deneme Yazılım", Adres: "İstanbul", GoogleKey: "deneme", SmtpHost: "127.0.0.1", SmtpAdres: "a@ornek.com", SmtpSifre: "x", HavaleBanka: "Deneme Bankası", HavaleAlici: "Deneme Yazılım", HavaleIban: "TR330006100519786457841326" });
+    await y.click(".fr-kaydet button"); bekle("site ayarları", (await yazi(y)).includes("Ayarlar kaydedildi"));
+
+    // Marka: renk değiştir, logo yükle, geri al
+    await y.goto(B + "/yonetim/marka"); await y.waitForTimeout(600); await y.screenshot({ path: shot + "/marka.png", fullPage: true });
+    await y.fill("#Renk", "#7A3FC2"); await y.fill("#MarkaAdi", "Deneme Marka"); await y.waitForTimeout(300);
+    await Promise.all([y.waitForNavigation({ timeout: 40000 }), y.click("#markaKaydet")]);
+    bekle("marka rengi kaydedildi", (await yazi(y)).includes("Marka kaydedildi")); await y.waitForTimeout(600);
+    bekle("marka ekranı yeniden açılır", await y.evaluate(() => document.getElementById("oSimge").getContext("2d").getImageData(90, 90, 1, 1).data[0] > 120));
+    await y.screenshot({ path: shot + "/marka-mor.png", fullPage: true });
+    const png = Buffer.from(await y.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 600; const x = c.getContext("2d"); x.fillStyle = "#e0532f"; x.beginPath(); x.arc(300, 300, 290, 0, 7); x.fill(); return c.toDataURL().split(",")[1]; }), "base64");
+    await y.setInputFiles("#logoDosya", { name: "logo.png", mimeType: "image/png", buffer: png }); await y.waitForTimeout(300);
+    await Promise.all([y.waitForNavigation({ timeout: 40000 }), y.click("#markaKaydet")]);
+    bekle("logo yüklendi", (await y.getAttribute(".fr-brand-icon", "src")).startsWith("/marka/"));
+    const z0 = await ac(); await z0.goto(B + "/giris"); await z0.screenshot({ path: shot + "/marka-giris.png" });
+    await y.goto(B + "/yonetim/marka/guncelleme-ekrani"); await y.screenshot({ path: shot + "/guncelleme.png" });
+    await y.goto(B + "/yonetim/marka"); await y.waitForTimeout(300); await y.click("text=Varsayılan logoya dön"); await y.waitForTimeout(400);
+    await y.fill("#Renk", "#1D9E75"); await y.fill("#MarkaAdi", "FirmaRadar"); await y.waitForTimeout(300);
+    await Promise.all([y.waitForNavigation({ timeout: 40000 }), y.click("#markaKaydet")]); await y.waitForTimeout(400);
+    fs.copyFileSync(veri + "/marka/paylasim.png", shot + "/paylasim.png"); fs.copyFileSync(veri + "/marka/firmaradar-1170x2532.png", shot + "/acilis.png");
+
+    // Tanıtım sayfası ve talep
+    const z = await ac(); await z.goto(B + "/"); await z.waitForTimeout(3200);
+    bekle("radar 5 firma buldu", (await z.innerText("[data-say]")) === "5");
+    await z.click("[data-sektor='2']"); await z.waitForTimeout(3000); bekle("sektör değişince yeniden tarar", (await z.innerText("[data-say]")) === "4");
+    await z.click("#s-mail"); bekle("ekran sekmesi", await z.isVisible("#e-mail"));
+    await doldur(z, { fullName: "Demo Kişi", phone: "0532 000 00 00", email: "d@ornek.com" }); await z.click("#demo button"); bekle("talep formu", (await yazi(z)).includes("Talebiniz bize ulaştı"));
+
+    // Müşteri: kayıt, arama, kaydetme, çöp kutusu
+    const m = await ac(); await m.goto(B + "/kayit");
+    await doldur(m, { companyName: "Çınar Yazılım", fullName: "Deneme Kişi", email: "m@test.co", password: SIFRE }); await m.check("[name=terms]"); await m.click("button[type=submit]");
+    await gir(m, "m@test.co"); await m.goto(B + "/mail"); bekle("denemede mail kapalı", (await yazi(m)).includes("Paketleri gör"));
+    // Havale ile paket al, yönetici tek tıkla onaylasın
+    await m.goto(B + "/paketim"); const kart = m.locator(".billing-plan-card", { hasText: "Pro" }); await kart.locator("[name=terms]").check(); await kart.locator("button[type=submit]").click();
+    bekle("havale siparişi", m.url().includes("/paketim/havale/")); await m.screenshot({ path: shot + "/havale.png", fullPage: true });
+    const cepHavale = await ac("cep", await m.context().storageState()); await cepHavale.goto(m.url()); await cepHavale.screenshot({ path: shot + "/havale-cep.png" });
+    await m.click("button:has-text('Ödemeyi yaptım')"); bekle("ödeme bildirimi", (await yazi(m)).includes("Bildiriminiz alındı"));
+    await y.goto(B + "/yonetim"); await y.screenshot({ path: shot + "/yonetim-havale.png" }); await y.click("text=Ödendi, paketi aç"); bekle("havale onayı", (await yazi(y)).includes("paketi açıldı"));
+
+    await m.goto(B + "/firma-ara"); await m.fill("#cityInput", "İstanbul");
+    for (const d of ["Kadıköy", "Üsküdar"]) { await m.fill("#districtInput", d); await m.press("#districtInput", "Enter"); }
+    await m.fill("[name=customSector]", "Diş kliniği"); await m.click("#searchForm [type=submit]"); await m.waitForSelector(".place-checkbox");
+    bekle("arama sonucu 24", await m.locator(".place-checkbox").count() === 24);
+    const araBoy = await m.evaluate(() => document.querySelector(".place-checkbox").getBoundingClientRect().top + scrollY); await m.setViewportSize({ width: 1366, height: 820 });
+    await m.evaluate(t => scrollTo(0, t - 330), araBoy); await m.waitForTimeout(300); await m.screenshot({ path: shot + "/tanitim-ara.png" });
+    await m.setViewportSize({ width: 390, height: 780 }); await m.waitForTimeout(300); await m.evaluate(() => { const e = document.querySelector(".place-checkbox"); scrollTo(0, e.getBoundingClientRect().top + scrollY - 210); }); await m.waitForTimeout(300); await m.screenshot({ path: shot + "/tanitim-ara-cep.png" }); await m.setViewportSize({ width: 1366, height: 850 });
+    await m.click("[name=saveMode][value=all]"); bekle("firmalar kaydedildi", (await yazi(m)).match(/2\d firma/));
+    await m.goto(B + "/firmalar"); const once = await m.locator(".leads-table tbody tr").count();
+    await m.locator("form[action*='/firmalar/sil'] button").first().click(); bekle("çöp kutusuna taşındı", (await yazi(m)).includes("çöp kutusuna"));
+    await m.goto(B + "/firmalar/cop-kutusu"); await m.click("text=Geri al"); bekle("geri alındı", (await yazi(m)).includes("geri alındı")); await m.goto(B + "/firmalar"); bekle("liste tam", await m.locator(".leads-table tbody tr").count() === once);
+
+    // Dolu ekranlar için örnek durumlar
+    sql("UPDATE Leads SET Email='info'||Id||'@ornek.com', EmailStatus='Bulundu' WHERE Id%4<>0; UPDATE Leads SET Status=CASE Id%7 WHEN 0 THEN 'Müşteri Oldu' WHEN 1 THEN 'Aranacak' WHEN 2 THEN 'Teklif Gönderildi' WHEN 3 THEN 'Görüşüldü' ELSE Status END");
+    await m.goto(B + "/ayarlar/mail"); await doldur(m, { SmtpHost: "127.0.0.1", MailAddress: "a@ornek.com", MailPassword: "x", SenderName: "Çınar" }); await m.click(".fr-content form button[type=submit]");
+    // Tasarımlı ürün mailleri: yönetici hesaba kopyalar, müşteri düzenler, önizler, kendine dener
+    await y.goto(B + "/mail-sablonlari"); await y.selectOption("[name=tenantId]", { index: 1 }); await y.click("text=Ürün tasarımlarını kopyala >> nth=-1"); bekle("ürün tasarımları kopyalandı", (await yazi(y)).includes("6 şablon kopyalandı"));
+    await m.goto(B + "/mail-sablonlari"); const duzenler = await m.locator("a[href*='/mail-sablonlari/duzenle/']").evaluateAll(x => x.map(a => a.getAttribute("href"))); bekle("6 ürün maili", duzenler.length === 6);
+    for (const [i, u] of duzenler.entries()) {
+        await m.goto(B + u); await m.waitForSelector("#sablonOnizleme[srcdoc]"); const html = await m.getAttribute("#sablonOnizleme", "srcdoc");
+        for (const [boy, w] of [["genis", 680], ["cep", 390]]) {
+            const c = await b.newContext({ viewport: { width: w, height: 600 }, deviceScaleFactor: 2 }), s = await c.newPage(); await s.setContent(html, { waitUntil: "load" });
+            const [tasma, kirik] = await s.evaluate(() => [document.documentElement.scrollWidth - innerWidth, [...document.images].filter(r => !r.naturalWidth).length]);
+            if (tasma > 0 || kirik) sorun("ürün maili", u, boy, "taşma", tasma, "kırık görsel", kirik);
+            await s.screenshot({ path: `${shot}/mail-${i}-${boy}.png`, fullPage: true }); await c.close();
+        }
+    }
+    await m.fill("#Heading", "Yeni başlık"); await m.waitForFunction(() => document.querySelector("#sablonOnizleme").srcdoc.includes("Yeni ba")); await m.screenshot({ path: shot + "/sablon-duzenle.png" });
+    await m.setViewportSize({ width: 390, height: 780 }); await m.screenshot({ path: shot + "/sablon-duzenle-cep.png", fullPage: true }); bekle("şablon düzenleme cepte taşmıyor", await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await m.setViewportSize({ width: 1366, height: 850 });
+    await m.click("#sablonForm button[type=submit]"); bekle("şablon kaydı", (await yazi(m)).includes("güncellendi"));
+    await m.goto(B + "/mail"); await m.click("summary"); await m.selectOption("#bulkTemplate", { index: 1 }); await m.click("#bulkMailForm [data-mail-onizle]"); await m.waitForSelector("#mailOnizleModal.show"); bekle("toplu mail önizlemesi", (await m.getAttribute(".mail-onizle", "srcdoc")).length > 500); await m.waitForTimeout(400); await m.screenshot({ path: shot + "/mail-onizle.png" });
+    await m.goto(B + "/mail"); await m.click("summary"); await m.selectOption("#bulkTemplate", { index: 1 }); await m.check("#bulkMailForm [name=consent]"); await m.click("#bulkMailForm button"); bekle("toplu gönderim başladı", m.url().includes("/gonderimler"));
+    await m.waitForTimeout(3500); sql("UPDATE EmailLogs SET IsSuccess=1");
+    for (const [ad, u] of [["liste", "/firmalar"], ["mail", "/mail"]]) for (const [ek, w, h] of [["", 1366, 820], ["-cep", 390, 780]]) { await m.setViewportSize({ width: w, height: h }); await m.goto(B + u); if (ad === "mail") { await m.selectOption("#templateSelect", { index: 1 }); await m.evaluate(() => { const e = document.querySelector("#templateSelect"); scrollTo(0, e.getBoundingClientRect().top + scrollY - 260); }); } await m.waitForTimeout(250); await m.screenshot({ path: `${shot}/tanitim-${ad}${ek}.png` }); }
+
+    // Bütün ekranlar, bütün boyutlar
+    const L = {
+        z: ["", "iletisim", "konu/firma-bulma-programi", "gizlilik", "kullanim-sartlari", "satis-ve-iade", "giris", "kayit", "sifremi-unuttum", "sifre-yenile?t=x", "odeme/sonuc", "odeme/sonuc?hata=1", "yok"],
+        m: ["panel", "firmalar", "firmalar?search=yokboyle", "firmalar/ekle", "firmalar/detay/2", "firmalar/duzenle/2", "firmalar/cop-kutusu", "firma-ara", "mail", "sms", "gonderimler", "gonderimler/detay/1", "mail-sablonlari", "mail-sablonlari/ekle", "sms-sablonlari", "paketim", "ayarlar", "ayarlar/mail", "ayarlar/sms", "sifre-degistir"],
+        p: ["yonetim", "yonetim/icerik", "yonetim/marka", "yonetim/ayarlar", "yonetim/talepler", "yonetim/kayitlar", "yonetim/sektorler", "yonetim/sektorler/ekle"]
+    };
+    const durum = { z: undefined, m: await m.context().storageState(), p: await y.context().storageState() };
+    await Promise.all(Object.keys(BOYUTLAR).map(async boy => {
+        for (const n of Object.keys(L)) {
+            const s = await ac(boy, durum[n]);
+            for (const u of L[n]) {
+                const r = await s.goto(B + "/" + u); if (u === "") await s.waitForTimeout(2900);
+                const [tasma, eksik, ham, kucuk] = await s.evaluate(() => [document.documentElement.scrollWidth - innerWidth,
+                    [...document.querySelectorAll("i.ti")].filter(i => ["none", '""'].includes(getComputedStyle(i, "::before").content)).map(i => i.className).join(),
+                    (document.body.innerText.match(/@[A-Za-z(][\w.]*[("]/) || document.body.innerText.match(/\{\{|undefined|System\.\w+/) || "") + "",
+                    [...document.querySelectorAll("a.btn,button,.dugme,.fr-sekmeler a")].filter(e => { const k = e.getBoundingClientRect(); return innerWidth < 500 && k.width > 0 && k.height < 30; }).map(e => e.className || e.textContent.trim()).slice(0, 3).join("|")]);
+                if (r.status() !== (u === "yok" ? 404 : 200) || tasma > 1 || eksik || ham || kucuk) sorun(boy, "/" + u, r.status(), "taşma", tasma, eksik, ham, "küçük:", kucuk);
+                await s.screenshot({ path: `${shot}/${n}_${u.replace(/[\/?=]/g, "-") || "ana"}_${boy}.png`, fullPage: true });
+            }
+            await s.context().close();
+        }
+    }));
+    console.log(sorunlar.length ? `${sorunlar.length} SORUN` : "SORUN YOK");
+    await b.close(); kapat(); process.exit(sorunlar.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

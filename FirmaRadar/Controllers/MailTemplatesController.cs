@@ -1,5 +1,6 @@
 using FirmaRadar.Data;
 using FirmaRadar.Models;
+using FirmaRadar.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -52,6 +53,8 @@ namespace FirmaRadar.Controllers
                     .ToList();
             }
 
+            ViewBag.CanTest = tenantId != null;
+            if (IsSuperAdmin()) ViewBag.Tenants = _context.Tenants.AsNoTracking().OrderBy(x => x.CompanyName).ToList();
             ViewBag.HiddenTemplateIds = hiddenTemplateIds;
             return View(templates);
         }
@@ -62,6 +65,7 @@ namespace FirmaRadar.Controllers
         [HttpPost]
         public IActionResult Create(MailTemplate template)
         {
+            if (MailDesign.Validate(template) is { } problem) ModelState.AddModelError("", problem);
             if (!ModelState.IsValid) return View(template);
 
             template.CreatedAt = DateTime.Now;
@@ -128,6 +132,17 @@ namespace FirmaRadar.Controllers
                 }
             }
 
+            if (MailDesign.Validate(template) is { } problem) ModelState.AddModelError("", problem);
+            if (!ModelState.IsValid) return View(template);
+
+            existing.IsDesigned = template.IsDesigned;
+            existing.BrandName = template.BrandName;
+            existing.Heading = template.Heading;
+            existing.Color = template.Color;
+            existing.LogoUrl = template.LogoUrl;
+            existing.ImageUrl = template.ImageUrl;
+            existing.ButtonText = template.ButtonText;
+            existing.ButtonUrl = template.ButtonUrl;
             existing.TemplateName = template.TemplateName;
             existing.Subject = template.Subject;
             existing.Body = template.Body;
@@ -171,6 +186,84 @@ namespace FirmaRadar.Controllers
             _context.SaveChanges();
 
             TempData["Success"] = "Mail şablonu silindi.";
+            return RedirectToAction("Index");
+        }
+
+        private static readonly Lead Sample = new() { CompanyName = "Örnek Firma", Phone = "0216 000 00 00", Email = "info@ornek.com", City = "İstanbul", District = "Kadıköy", Address = "Örnek Mah." };
+
+        /// <summary>Yazılmakta olan şablonun önizlemesi. templateId verilirse tasarım kayıtlı şablondan, metin formdan gelir (Mail ekranı).</summary>
+        [HttpPost]
+        public IActionResult Preview(MailTemplate template, int? templateId, [FromServices] UnsubscribeLinks links)
+        {
+            ModelState.Clear();
+            var body = MessageSender.Fill(template.Body ?? "", Sample);
+            if (templateId != null) template = GetAuthorizedTemplates().FirstOrDefault(x => x.Id == templateId) ?? template;
+
+            var html = template.IsDesigned
+                ? MailDesign.Render(template, MessageSender.Fill(template.Heading ?? "", Sample), body, "Gönderen adınız", links.SiteUrl(Request))
+                : "<div style=\"padding:24px;background:#fff;font:16px/1.6 system-ui,sans-serif\">" + Helpers.Text.ToHtml(body) + "</div>";
+            return Content(MailDesign.Page(html, "<p style=\"font-size:12px;color:#6b7480\">Bu e-postayı … gönderdi. Bir daha almak istemiyorsanız listeden çıkabilirsiniz.</p>"), "text/html; charset=utf-8");
+        }
+
+        /// <summary>Şablonu kullanıcının kendi mail adresine gönderir.</summary>
+        [HttpPost]
+        public async Task<IActionResult> Test(int id, [FromServices] MessageSender sender, [FromServices] EmailService email, [FromServices] UnsubscribeLinks links, [FromServices] AttemptLimiter limiter)
+        {
+            var template = GetAuthorizedTemplates().FirstOrDefault(x => x.Id == id);
+            var tenantId = CurrentTenantId();
+            var key = $"deneme-mail:{tenantId}";
+
+            if (template == null) TempData["Error"] = "Şablon bulunamadı.";
+            else if (await sender.MailSettingAsync(tenantId) is not { } setting) TempData["Error"] = MessageSender.NoMailSetting;
+            else if (limiter.IsBlocked(key, 20)) TempData["Error"] = "Bir saat içinde en çok 20 deneme gönderebilirsiniz.";
+            else
+            {
+                limiter.Hit(key, TimeSpan.FromHours(1));
+                var site = links.SiteUrl(Request);
+                try
+                {
+                    await email.SendAsync(setting, EmailService.BuildMessage(setting, setting.MailAddress, "[Deneme] " + MessageSender.Fill(template.Subject, Sample),
+                        MessageSender.Fill(template.Body, Sample), site, template, MessageSender.Fill(template.Heading ?? "", Sample), site));
+                    TempData["Success"] = $"Deneme maili {setting.MailAddress} adresine gönderildi.";
+                }
+                catch (Exception ex) { TempData["Error"] = "Deneme maili gönderilemedi: " + Helpers.Text.Cut(ex.Message, 200); }
+            }
+
+            return RedirectToAction("Index");
+        }
+
+        /// <summary>Şablonun düzenlenebilir kopyası. Yönetici seçtiği müşteri hesabına, müşteri kendine kopyalar. id yoksa bütün ürün tasarımları.</summary>
+        [HttpPost]
+        public async Task<IActionResult> Copy(int? id, int? tenantId)
+        {
+            var target = IsSuperAdmin() ? tenantId : CurrentTenantId();
+            var source = id != null ? GetAuthorizedTemplates().Where(x => x.Id == id)
+                : IsSuperAdmin() ? GetAuthorizedTemplates().Where(x => x.TenantId == null && !x.IsSystemTemplate) : null;
+
+            if (target == null || source == null || !await _context.Tenants.AnyAsync(x => x.Id == target))
+            {
+                TempData["Error"] = "Hesap seçin.";
+                return RedirectToAction("Index");
+            }
+
+            var names = await _context.MailTemplates.Where(x => x.TenantId == target).Select(x => x.TemplateName).ToListAsync();
+            var count = 0;
+            foreach (var x in (await source.ToListAsync()).Where(x => id != null || !names.Contains(x.TemplateName)))
+            {
+                x.Id = 0;
+                x.TenantId = target;
+                x.IsSystemTemplate = false;
+                x.IsActive = true;
+                x.UsageCount = 0;
+                x.CreatedAt = DateTime.Now;
+                x.UpdatedAt = null;
+                if (names.Contains(x.TemplateName)) x.TemplateName = Helpers.Text.Cut(x.TemplateName, 190) + " (kopya)";
+                _context.MailTemplates.Add(x);
+                count++;
+            }
+
+            await _context.SaveChangesAsync();
+            TempData[count > 0 ? "Success" : "Error"] = count > 0 ? $"{count} şablon kopyalandı." : "Bu şablonlar o hesapta zaten var.";
             return RedirectToAction("Index");
         }
 

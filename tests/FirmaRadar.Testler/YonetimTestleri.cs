@@ -161,4 +161,83 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         Assert.DoesNotContain("Enterprise", await o.Ac().Oku("/"));
         Assert.Contains("Enterprise", await y.Oku("/yonetim"));
     }
+
+    private static (string, string)[] Tasarim(string ad, string renk = "#114488") =>
+        [("TemplateName", ad), ("Subject", "{FirmaAdi} için"), ("Body", "Merhaba {FirmaAdi},\n\n- Birinci\n- İkinci\n\nHoşça kalın."), ("IsDesigned", "true"), ("Heading", "Başlık {FirmaAdi}"),
+         ("Color", renk), ("ButtonText", "İncele"), ("ButtonUrl", "https://ornek.com/?a=1&b=2"), ("LogoUrl", "/mail/qrmenu.png")];
+
+    [Fact]
+    public async Task Tasarimli_mail_logo_liste_ve_dugmeyle_gider_duz_kopyasi_da_olur()
+    {
+        await using var o = new Ortam();
+        var (t, id, _) = await o.MusteriAsync();
+        await t.Gonder("/ayarlar/mail", ("SmtpHost", "smtp.test.co"), ("SmtpPort", "587"), ("MailAddress", "satis@test.co"), ("MailPassword", "x"), ("SenderName", "Test Satış"));
+        await t.Gonder("/mail-sablonlari/ekle", Tasarim("Soluk", "#FFEE88"));
+        Assert.False(o.Db(d => d.MailTemplates.Any(x => x.TemplateName == "Soluk"))); // okunmayan renk
+        await t.Gonder("/mail-sablonlari/ekle", Tasarim("Tasarımım"));
+        var s = o.Db(d => d.MailTemplates.Single(x => x.TemplateName == "Tasarımım"));
+        var firma = o.Firma(id, "Ali & Veli <Kafe>");
+        await t.GonderSayfadan("/mail", "/mail/gonder", ("leadId", $"{firma}"), ("templateId", $"{s.Id}"), ("subject", s.Subject), ("body", s.Body));
+
+        var m = o.Mailler.Single();
+        var html = m.HtmlBody;
+        Assert.DoesNotContain("<Kafe>", html);
+        Assert.Contains("Başlık Ali & Veli <Kafe>", WebUtility.HtmlDecode(html));
+        Assert.Contains("/mail/qrmenu.png", html);
+        Assert.DoesNotContain("src=\"/mail", html); // görsel adresi tam olmalı
+        Assert.Equal(2, html.Split("&#10003;").Length - 1);
+        Assert.Contains("https://ornek.com/?a=1&amp;b=2", html);
+        Assert.Contains("listeden çıkabilirsiniz", html);
+        Assert.Contains("Merhaba Ali & Veli <Kafe>", m.TextBody);
+        Assert.Contains("İncele: https://ornek.com", m.TextBody);
+
+        // Başka hesabın şablon tasarımı kullanılamaz; metin düz gider
+        var (baska, baskaId, _) = await o.MusteriAsync();
+        await baska.Gonder("/ayarlar/mail", ("SmtpHost", "smtp.test.co"), ("SmtpPort", "587"), ("MailAddress", "b@test.co"), ("MailPassword", "x"), ("SenderName", "B"));
+        await baska.GonderSayfadan("/mail", "/mail/gonder", ("leadId", $"{o.Firma(baskaId)}"), ("templateId", $"{s.Id}"), ("subject", "k"), ("body", "düz"));
+        Assert.DoesNotContain("qrmenu", o.Mailler[1].HtmlBody);
+
+        await t.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/deneme", ("id", $"{s.Id}"));
+        Assert.Equal("satis@test.co", o.Mailler[2].To.Mailboxes.Single().Address);
+        Assert.Contains("Birinci", await (await t.GonderSayfadan("/mail", "/mail-sablonlari/onizle", ("templateId", $"{s.Id}"), ("body", s.Body))).Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Urun_tasarimlarini_yalniz_yonetici_gorur_secilen_hesaba_kopyalar()
+    {
+        await using var o = new Ortam();
+        var y = await o.YoneticiAsync();
+        var (t, id, _) = await o.MusteriAsync();
+        var urun = ProductMailTemplates.All();
+        Assert.All(urun, x => Assert.Null(MailDesign.Validate(x)));
+        Assert.Contains("QR Menü Tanıtımı", WebUtility.HtmlDecode(await y.Oku("/mail-sablonlari")));
+        Assert.DoesNotContain("QR Menü Tanıtımı", WebUtility.HtmlDecode(await t.Oku("/mail-sablonlari")));
+        var kaynak = o.Db(d => d.MailTemplates.First(x => x.TemplateName == "QR Menü Tanıtımı").Id);
+        await t.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/kopyala", ("id", $"{kaynak}"));
+        await t.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/kopyala");
+        Assert.Equal(0, o.Db(d => d.MailTemplates.Count(x => x.TenantId == id)));
+        for (var i = 0; i < 2; i++) await y.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/kopyala", ("tenantId", $"{id}"));
+        Assert.Equal(urun.Length, o.Db(d => d.MailTemplates.Count(x => x.TenantId == id)));
+        o.Firma(id);
+        Assert.Contains("QR Menü Tanıtımı", WebUtility.HtmlDecode(await t.Oku("/mail")));
+        foreach (var x in urun)
+            foreach (var g in new[] { x.LogoUrl, x.ImageUrl }.Where(g => g != null)) Assert.Equal(HttpStatusCode.OK, (await o.Ac().Al(g!)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("<p>bilgi [at] firma [dot] com</p>")]
+    [InlineData("<p>bilgi(at)firma.com</p>")]
+    [InlineData("<script>{\"email\":\"bilgi\\u0040firma.com\"}</script>")]
+    [InlineData("<a href='mailto:bilgi%40firma.com'>yaz</a>")]
+    [InlineData("&#98;ilgi&#64;firma.com <img src='logo@2x.png'>")]
+    public void Gizlenmis_adresler_okunur(string html) => Assert.Equal("bilgi@firma.com", EmailFinder.Pick(html, "www.firma.com"));
+
+    [Fact]
+    public async Task Eposta_kvkk_sayfasinda_ve_sertifikasi_bozuk_sitede_de_bulunur()
+    {
+        await using var o = new Ortam();
+        o.Siteler.Yanit = (adres, _) => adres.StartsWith("https:") ? throw new HttpRequestException("sertifika")
+            : adres.EndsWith("/kvkk-metni") ? (HttpStatusCode.OK, "Başvuru: info@firma.com") : (HttpStatusCode.OK, "<a href='/kvkk-metni'>KVKK</a>");
+        Assert.Equal("info@firma.com", await o.Services.GetRequiredService<EmailFinder>().FindAsync("https://www.firma.com", default));
+    }
 }

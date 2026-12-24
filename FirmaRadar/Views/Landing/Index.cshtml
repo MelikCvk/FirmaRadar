@@ -41,7 +41,7 @@
 <section class="kahraman">
     <div class="kahraman-yazi">
         <h1>@Ayar["HeroBaslik"]</h1>
-        <p>@Ayar["HeroMetin"]</p>
+        <p>@Html.Raw(Html.Encode(Ayar["HeroMetin"]).Replace("e-posta", "<span style=\"white-space:nowrap\">e-posta</span>"))</p>
         <div class="dugmeler">
             @if (open)
             {

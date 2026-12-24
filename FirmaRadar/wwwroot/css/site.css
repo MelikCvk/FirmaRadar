@@ -2943,7 +2943,7 @@ a:hover {
 .yonetim-sekmeler a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 10px; color: #4A5461; font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; }
 .yonetim-sekmeler a:hover { background: #E9ECF0; }
 .yonetim-sekmeler a.active { background: #161B22; color: #fff; }
-.fr-kaydet { position: sticky; bottom: calc(12px + var(--alt-bosluk, 0px)); z-index: 5; display: flex; align-items: center; gap: 12px; width: fit-content; }
+.fr-kaydet { position: sticky; bottom: calc(12px + var(--alt-bosluk, 0px)); z-index: 5; display: flex; align-items: center; gap: 12px; width: fit-content; margin-left: auto; }
 .fr-kaydet .btn { box-shadow: 0 6px 18px rgba(16, 21, 28, .22); }
 .marka-logo { display: flex; gap: 20px; align-items: center; }
 .marka-logo img { flex: none; object-fit: contain; }
@@ -2972,3 +2972,12 @@ a:hover {
     .havale-satir span { grid-column: 1 / -1; }
     .havale-onay { grid-template-columns: 1fr; justify-items: start; }
 }
+img.fr-brand-icon, img.auth-brand-icon { background: none; box-shadow: none; object-fit: contain; }
+.leads-table td:nth-child(2) { white-space: nowrap; }
+#markaDurum:not(:empty) { order: -1; padding: 8px 12px; border-radius: 8px; background: #fff; }
+
+/* ── Mail şablonu düzenleme ── */
+.sablon-duzen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 16px; align-items: start; }
+.sablon-onizle { position: sticky; top: 16px; }
+.sablon-onizle iframe, .mail-onizle { display: block; width: 100%; height: min(720px, 74dvh); border: 0; border-radius: 10px; background: #eef1f4; }
+@media (max-width: 1100px) { .sablon-duzen { grid-template-columns: minmax(0, 1fr); } .sablon-onizle { position: static; } }

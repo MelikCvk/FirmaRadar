@@ -1,0 +1,69 @@
+# Her gece App_Data'yı (veritabanı, ayarlar, marka görselleri, şifreleme anahtarları) şifreleyip sunucu dışında saklar (30 gün).
+# Depo herkese açık olduğu için yedek yalnızca YEDEK_ANAHTARI secret'ı varsa alınır. Anahtarı ayrıca güvenli bir yerde
+# saklayın: kaybolursa yedekler açılamaz. Geri yükleme: Actions → "Geri yükle".
+name: Yedek (her gece)
+
+on:
+  schedule:
+    - cron: '43 0 * * *'   # 03:43 (İstanbul)
+    - cron: '43 2 * * *'   # önceki deneme başarısızsa tekrar
+    - cron: '43 5 * * *'   # son deneme
+  workflow_dispatch:
+
+concurrency:
+  group: firmaradar-yedek
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  FTP_SERVER: 104.247.162.18
+  FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+  FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+  FTP_KLASORU: ${{ vars.FTP_KLASORU || vars.SITE_HOST || 'firmaradar.cevikpos.com' }}
+  YEDEK_ANAHTARI: ${{ secrets.YEDEK_ANAHTARI }}
+
+jobs:
+  yedek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Gerekli mi
+        id: k
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "ZAMAN=$(TZ=Europe/Istanbul date +%F-%H%M)" >> "$GITHUB_ENV"
+          if [ "${#YEDEK_ANAHTARI}" -lt 20 ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "::warning::YEDEK_ANAHTARI (en az 20 karakter) ya da FTP bilgisi tanımlı değil; yedek ALINMADI. Settings → Secrets and variables → Actions."
+            echo "gerek=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            bugun="firmaradar-yedek-$(TZ=Europe/Istanbul date +%F)"
+            if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '.artifacts[].name' | grep -q "^$bugun"; then
+              echo "Bugünün yedeği zaten alınmış."; echo "gerek=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          fi
+          echo "gerek=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v5
+        if: steps.k.outputs.gerek == 'true'
+
+      - name: İndir, denetle, şifrele
+        if: steps.k.outputs.gerek == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq lftp >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq lftp >/dev/null)
+          .github/scripts/yedek.sh indir yedek
+          python3 .github/scripts/db-kontrol.py yedek/App_Data | tee -a "$GITHUB_STEP_SUMMARY"
+          .github/scripts/yedek.sh sifrele yedek "firmaradar-$ZAMAN.tar.gz.enc"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.k.outputs.gerek == 'true'
+        with:
+          name: firmaradar-yedek-${{ env.ZAMAN }}
+          path: firmaradar-*.enc
+          retention-days: 30
+          if-no-files-found: error

@@ -1,0 +1,70 @@
+# FirmaRadar sistem rehberi
+
+Bir sorun olduğunda önce **Hızlı arıza tablosu**na bakın. Yollar `FirmaRadar/` klasörüne göredir.
+
+## 1. Hızlı arıza tablosu
+
+| Belirti | İlk bakılacak yer |
+|---|---|
+| Site açılmıyor | `/saglik` nedenini yazar. GitHub Actions → "FirmaRadar yayını" son çalışma. `App_Data` yazma izni |
+| Güncelleme ekranında kaldı | Actions → son çalışma → Re-run jobs. Sunucuda `app_offline.htm` kalmış olabilir |
+| Yayın "FTP sunucusu cevap vermiyor" | Barındırmanın güvenlik duvarı; bir süre sonra Re-run. Siteye dokunulmamıştır |
+| Firma araması sonuç vermiyor | Yönetim → Site ayarları → Google anahtarı. Google Cloud'da Places API (New) açık mı, faturalama ve kota |
+| E-posta bulunmuyor | Google e-posta vermez; adres firmanın sitesinden okunur (`Services/EmailFinder.cs`). Sitesi olmayan, adresini yazmayan ya da robotu engelleyen firmada çıkmaz |
+| Mail gitmiyor | Ayarlar → Mail: sunucu, port, şifre. Gönderimler → ayrıntıda her firmanın hatası yazar. Paket mail sınırı |
+| Mail istenmeyene düşüyor | Alan adında SPF, DKIM, DMARC kayıtları; günlük sayıyı düşük başlatıp artırın |
+| Mailde görsel çıkmıyor | Görsel herkese açık bir https adresinde ve PNG/JPG olmalı; alıcının programı görselleri kapatmış olabilir |
+| "Şifremi unuttum" yok | Yönetim → Site ayarları → Sistem maili boş |
+| Müşteri havale yaptı | Yönetim ana ekranı → "Ödendi, paketi aç" |
+| Havale seçeneği görünmüyor | Yönetim → Site ayarları → Havale: IBAN ve hesap adı |
+| Kartla ödeme yok | PayTR bilgileri boş ya da bildirim adresi tanımsız (`/odeme/bildirim`) |
+| Ana sayfada yazı yanlış | Yönetim → Site içeriği |
+| Logo, renk eski | Yönetim → Marka. Telefona kurulu uygulamanın simgesini telefon geç yeniler |
+| Silinen firma nerede | Firmalarım → Çöp kutusu (30 gün) |
+| Hata kayıtları | Yönetim → Kayıtlar |
+
+## 2. Genel yapı
+
+- **Müşteri (Tenant):** her firma hesabı kendi listesini, şablonlarını, mail ve SMS bilgisini görür.
+- **Yönetici (SuperAdmin):** hiçbir müşteriye bağlı değildir, mail göndermez. Kendi ürünlerinizi tanıtmak için normal bir firma hesabı açılır.
+- **Veri:** `App_Data` klasörü. Git'e girmez, yayın dokunmaz.
+
+| `App_Data` içinde | Ne |
+|---|---|
+| `firmaradar.db` | Bütün kayıtlar |
+| `ayarlar.json` | Google anahtarı ve site adresi (yayın yazar) |
+| `anahtarlar/` | Kayıtlı şifreleri çözen anahtarlar; kaybolursa mail/SMS şifreleri yeniden girilir |
+| `marka/` | Yüklenen logo ve üretilen simgeler |
+| `bakim.htm` | Güncelleme sırasında görünen ekran |
+| `yedekler/` | Günlük kopyalar (son 14) |
+
+## 3. Adresler
+
+Tam liste `Helpers/Adresler.cs`. Başlıcaları: `/` tanıtım, `/giris`, `/kayit`, `/panel`, `/firmalar`, `/firma-ara`, `/mail`, `/mail-sablonlari`, `/sms`, `/gonderimler`, `/paketim`, `/ayarlar`, `/yonetim`, `/yonetim/icerik`, `/yonetim/marka`, `/yonetim/ayarlar`.
+
+## 4. Mail
+
+1. **Şablon:** `/mail-sablonlari`. "Tasarımlı gönder" açıksa logo, renkli başlık, görsel ve düğmeyle gider; kapalıysa düz yazı.
+2. **Ürün tasarımları:** ÇevikPOS ürünlerinin 6 maili yalnızca yöneticide görünür. Mail şablonları → "Ürün tasarımlarını hesaba kopyala" ile bir firma hesabına geçer. Metinleri `Services/ProductMailTemplates.cs` ilk kurulumda yazar, sonra panelden değişir.
+3. **Deneme:** "Kendime dene" mail ayarındaki adrese gönderir.
+4. **Gönderim:** tekil ya da toplu (`Services/BulkWorker.cs`). Aynı ileti aynı firmaya ikinci kez gitmez, listeden çıkan atlanır.
+5. **E-posta bulma:** `Services/EmailDiscoveryWorker.cs` sırayla siteleri okur; ana sayfa, iletişim, KVKK ve kurumsal sayfalar, gizlenmiş adresler.
+
+Ticari ileti kuralları (İYS, KVKK) gönderene aittir.
+
+## 5. Arka plan işleri
+
+| İş | Ne zaman | Dosya |
+|---|---|---|
+| Toplu gönderim | Sürekli | `Services/BulkWorker.cs` |
+| E-posta bulma | Sürekli | `Services/EmailDiscoveryWorker.cs` |
+| Günlük kopya, eski kayıt ve çöp temizliği | Saatte bir denetler | `Services/BackupService.cs` |
+| Şifreli dış yedek | Her gece | `.github/workflows/yedek.yml` |
+
+## 6. Yayın, yedek, geri yükleme
+
+Ayrıntı: `YAYIN.md`. `master`'a push testleri çalıştırır, geçerse yayınlar. Geri dönmek: Actions → "Geri yükle".
+
+## 7. Testler
+
+`tests/FirmaRadar.Testler` (sunucu tarafı), `araclar/gez/gez.js` (gerçek tarayıcı, 5 ekran boyu). `.github/scripts/yedek.sh` yerel bir FTPS sunucusuyla denenebilir (`FTP_SERVER`).

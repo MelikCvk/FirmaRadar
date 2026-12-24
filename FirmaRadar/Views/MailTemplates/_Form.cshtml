@@ -1,0 +1,56 @@
+@model MailTemplate
+@{
+    var yonetici = Context.Session.GetString("Role") == "SuperAdmin";
+    var yeni = Model.Id == 0;
+}
+<partial name="_Mesaj" />
+<form method="post" asp-action="@(yeni ? "Create" : "Edit")" asp-route-id="@(yeni ? null : Model.Id)" id="sablonForm" class="sablon-duzen">
+    <div class="card">
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            @if (yonetici)
+            {
+                <div class="form-check mb-3"><input asp-for="IsSystemTemplate" class="form-check-input" /><label asp-for="IsSystemTemplate" class="form-check-label">Bütün müşteriler görsün (sistem şablonu)</label></div>
+            }
+            @if (!yeni)
+            {
+                <div class="form-check mb-3"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">Aktif</label></div>
+            }
+            <div class="mb-3"><label asp-for="TemplateName" class="form-label">Şablon adı</label><input asp-for="TemplateName" class="form-control" placeholder="Örn: İlk Tanıtım Maili" /><span asp-validation-for="TemplateName" class="text-danger small"></span></div>
+            <div class="mb-3"><label asp-for="Subject" class="form-label">Konu</label><input asp-for="Subject" class="form-control" placeholder="{FirmaAdi} için özel çözüm" /><span asp-validation-for="Subject" class="text-danger small"></span></div>
+            <div class="mb-3">
+                <label asp-for="Body" class="form-label">Mesaj</label>
+                <textarea asp-for="Body" class="form-control" rows="10" placeholder="Merhaba {FirmaAdi},"></textarea>
+                <div class="form-text">{FirmaAdi}, {Il} ve {Ilce} her firmada kendi bilgisiyle dolar. Tasarımlı mailde "- " ile başlayan satırlar işaretli listeye dönüşür.</div>
+                <span asp-validation-for="Body" class="text-danger small"></span>
+            </div>
+            <div class="form-check mb-3"><input asp-for="IsDesigned" class="form-check-input" /><label asp-for="IsDesigned" class="form-check-label">Tasarımlı gönder (logo, renkli başlık, düğme)</label></div>
+            <div id="tasarimAlanlari">
+                <div class="mb-3"><label asp-for="Heading" class="form-label">Büyük başlık</label><input asp-for="Heading" class="form-control" /></div>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-8"><label asp-for="BrandName" class="form-label">Marka adı</label><input asp-for="BrandName" class="form-control" placeholder="Boşsa gönderen adı yazılır" /></div>
+                    <div class="col-sm-4"><label asp-for="Color" class="form-label">Renk</label><input asp-for="Color" type="color" value="@FirmaRadar.Services.MailDesign.Color(Model.Color)" class="form-control form-control-color w-100" /></div>
+                    <div class="col-sm-5"><label asp-for="ButtonText" class="form-label">Düğme yazısı</label><input asp-for="ButtonText" class="form-control" placeholder="İncele" /></div>
+                    <div class="col-sm-7"><label asp-for="ButtonUrl" class="form-label">Düğme adresi</label><input asp-for="ButtonUrl" class="form-control" placeholder="https://" /></div>
+                </div>
+                <div class="mb-3"><label asp-for="LogoUrl" class="form-label">Logo adresi</label><input asp-for="LogoUrl" class="form-control" placeholder="https://site.com/logo.png" /></div>
+                <div class="mb-3"><label asp-for="ImageUrl" class="form-label">Geniş görsel adresi (isteğe bağlı)</label><input asp-for="ImageUrl" class="form-control" placeholder="https://site.com/gorsel.jpg" /><div class="form-text">PNG ya da JPG kullanın; bazı mail programları WebP göstermez.</div></div>
+            </div>
+            <div class="d-flex gap-2"><button type="submit" class="btn btn-primary">Kaydet</button><a asp-action="Index" class="btn btn-secondary">Geri dön</a></div>
+        </div>
+    </div>
+    <div class="card sablon-onizle"><div class="card-body"><h5 class="mb-3">Önizleme</h5><iframe id="sablonOnizleme" sandbox="" title="Mail önizlemesi"></iframe></div></div>
+</form>
+<script>
+    (() => {
+        const f = document.getElementById("sablonForm"), c = document.getElementById("sablonOnizleme"), t = document.getElementById("IsDesigned"), a = document.getElementById("tasarimAlanlari");
+        let z = 0, sira = 0;
+        const yenile = async () => {
+            a.hidden = !t.checked;
+            const no = ++sira;
+            try { const y = await fetch("/mail-sablonlari/onizle", { method: "POST", body: new FormData(f) }); const h = await y.text(); if (y.ok && no === sira) c.srcdoc = h; } catch { }
+        };
+        f.addEventListener("input", () => { clearTimeout(z); z = setTimeout(yenile, 350); });
+        yenile();
+    })();
+</script>

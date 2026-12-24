@@ -167,7 +167,7 @@
                                 {
                                     <option value="@template.Id"
                                             data-subject="@template.Subject"
-                                            data-body="@template.Body">
+                                            data-body="@template.Body" data-tasarim="@(template.IsDesigned ? "1" : null)">
                                         @(template.IsSystemTemplate ? "Sistem" : "Özel") - @template.TemplateName
                                     </option>
                                 }
@@ -197,6 +197,7 @@
                                 <i class="ti ti-send me-1"></i> Mail Gönder
                             </button>
 
+                            <button class="btn btn-secondary" type="button" data-mail-onizle>Önizle</button>
                             <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#saveTemplateModal">
                                 <i class="ti ti-device-floppy me-1"></i> Şablon Olarak Kaydet
                             </button>
@@ -240,7 +241,7 @@
                                 <option value="">Şablon seçmeden devam et</option>
                                 @foreach (var template in templates)
                                 {
-                                    <option value="@template.Id" data-subject="@template.Subject" data-body="@template.Body">@template.TemplateName</option>
+                                    <option value="@template.Id" data-subject="@template.Subject" data-body="@template.Body" data-tasarim="@(template.IsDesigned ? "1" : null)">@template.TemplateName</option>
                                 }
                             </select>
                         </div>
@@ -263,6 +264,7 @@
                             </label>
 
                             <button class="btn btn-dark" type="submit">Toplu Mail Gönder</button>
+                            <button class="btn btn-secondary" type="button" data-mail-onizle>Önizle</button>
                         </div>
                     </div>
                 </form>
@@ -373,7 +375,25 @@
     </div>
 </div>
 
+<div class="modal fade" id="mailOnizleModal" tabindex="-1" aria-label="Mail önizlemesi" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content fr-modal">
+        <div class="modal-header"><h5 class="modal-title">Firmanın göreceği mail</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+        <div class="modal-body p-0"><iframe class="mail-onizle" sandbox="" title="Mail önizlemesi"></iframe></div>
+    </div></div>
+</div>
+
 @section Scripts {
+    <script>
+        document.addEventListener("click", async e => {
+            const d = e.target.closest("[data-mail-onizle]");
+            if (!d) return;
+            const veri = new FormData(d.closest("form"));
+            if (veri.has("message")) veri.set("body", veri.get("message")); // toplu gönderim formu
+            const y = await fetch("/mail-sablonlari/onizle", { method: "POST", body: veri });
+            document.querySelector(".mail-onizle").srcdoc = await y.text();
+            bootstrap.Modal.getOrCreateInstance(document.getElementById("mailOnizleModal")).show();
+        });
+    </script>
     <script>
         function getLead() {
             return document.getElementById("leadSelect")?.selectedOptions[0];

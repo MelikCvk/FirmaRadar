@@ -22,6 +22,12 @@ namespace FirmaRadar.Services
         [GeneratedRegex("""(?:data-cfemail=["']|/cdn-cgi/l/email-protection#)([0-9a-f]{6,200})""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 2000)]
         private static partial Regex CloudflareRegex();
 
+        [GeneratedRegex(@"\s{0,3}[\[\(\{]\s?(?:at|et|@)\s?[\]\)\}]\s{0,3}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 2000)]
+        private static partial Regex HiddenAtRegex();
+
+        [GeneratedRegex(@"\s{0,3}[\[\(\{]\s?(?:dot|nokta)\s?[\]\)\}]\s{0,3}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 2000)]
+        private static partial Regex HiddenDotRegex();
+
         /// <summary>Bulunan adres; yoksa null. Siteye hiç ulaşılamazsa HttpRequestException fırlatır.</summary>
         public async Task<string?> FindAsync(string website, CancellationToken ct)
         {
@@ -32,13 +38,21 @@ namespace FirmaRadar.Services
 
             var client = http.CreateClient(ClientName);
             var home = new Uri(url);
-            var html = await GetAsync(client, home, ct);
+            string html;
+            try { html = await GetAsync(client, home, ct); }
+            catch (HttpRequestException) when (!ct.IsCancellationRequested)
+            {
+                // Küçük işletme sitelerinin sertifikası sık bozulur: diğer protokolle bir kez daha denenir
+                home = new UriBuilder(home) { Scheme = home.Scheme == "https" ? "http" : "https", Port = -1 }.Uri;
+                html = await GetAsync(client, home, ct);
+            }
+
             var found = Pick(html, home.Host);
 
             if (found != null)
                 return found;
 
-            foreach (var page in ContactPages(html, home).Take(3))
+            foreach (var page in ContactPages(html, home).Take(5))
             {
                 try { found = Pick(await GetAsync(client, page, ct), home.Host); }
                 catch (HttpRequestException) { continue; }
@@ -79,12 +93,12 @@ namespace FirmaRadar.Services
 
         private static IEnumerable<Uri> ContactPages(string html, Uri home)
         {
-            var links = HrefRegex().Matches(html)
-                .Select(m => WebUtility.HtmlDecode(m.Groups[1].Value))
-                .Where(x => x.Contains("iletisim", StringComparison.OrdinalIgnoreCase) || x.Contains("ileti%C5%9Fim", StringComparison.OrdinalIgnoreCase) ||
-                            x.Contains("iletişim", StringComparison.OrdinalIgnoreCase) || x.Contains("contact", StringComparison.OrdinalIgnoreCase));
+            var all = HrefRegex().Matches(html).Select(m => WebUtility.HtmlDecode(m.Groups[1].Value)).ToList();
+            IEnumerable<string> With(params string[] words) => all.Where(x => words.Any(w => x.Contains(w, StringComparison.OrdinalIgnoreCase)));
 
-            return links.Concat(ContactPaths)
+            // Önce iletişim; adres çoğu zaman KVKK metninde ya da hakkımızda sayfasında da yazar
+            return With("iletisim", "ileti%C5%9Fim", "iletişim", "contact", "bize-ulas", "bizeulas").Take(3).Concat(ContactPaths.Take(1))
+                .Concat(With("kvkk", "aydinlatma", "hakkimizda", "kurumsal", "about", "gizlilik")).Concat(ContactPaths.Skip(1))
                 .Select(x => Uri.TryCreate(home, x, out var u) ? u : null)
                 .Where(u => u != null && u.Scheme is "http" or "https" && SameSite(u.Host, home.Host))
                 .Select(u => u!)
@@ -100,7 +114,9 @@ namespace FirmaRadar.Services
             try
             {
                 var text = WebUtility.HtmlDecode(html).Replace("%40", "@")
-                    .Replace("[at]", "@", StringComparison.OrdinalIgnoreCase).Replace("(at)", "@", StringComparison.OrdinalIgnoreCase);
+                    .Replace("\\u0040", "@", StringComparison.OrdinalIgnoreCase);
+                text = HiddenAtRegex().Replace(text, "@");
+                text = HiddenDotRegex().Replace(text, ".");
 
                 return EmailRegex().Matches(text).Select(m => m.Value)
                     .Concat(CloudflareRegex().Matches(html).Select(m => DecodeCloudflare(m.Groups[1].Value)).Where(x => EmailRegex().Match(x).Value == x))

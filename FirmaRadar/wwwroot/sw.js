@@ -2,7 +2,7 @@
 // - Sayfaların kendisi (HTML) hiç önbelleğe alınmaz: her zaman güncel veri, oturum ve form anahtarı sunucudan gelir.
 // - Stil, betik ve simgeler cihazda tutulur, arka planda tazelenir (bir sonraki açılış anında).
 // - Bağlantı yoksa uygulama sayfaları yerine "İnternet bağlantısı yok" sayfası açılır.
-const SURUM = "1";
+const SURUM = "2";
 const ONBELLEK = "uygulama-" + SURUM;
 const CEVRIMDISI = "/uygulama/cevrimdisi.html";
 const ONCEDEN = [CEVRIMDISI, "/uygulama/uygulama.css", "/uygulama/uygulama.js"];

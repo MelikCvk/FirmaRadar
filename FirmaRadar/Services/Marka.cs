@@ -14,6 +14,9 @@ namespace FirmaRadar.Services
     {
         public const string VarsayilanRenk = "#1D9E75";
 
+        /// <summary>Uygulamayla gelen logo değişince artırılır; tarayıcılar eskisini saklamasın.</summary>
+        public const int VarsayilanSurum = 2;
+
         public static readonly Dictionary<string, string> Yazilar = new()
         {
             ["Inter"] = "Inter", ["Manrope"] = "Manrope", ["Jakarta"] = "Plus Jakarta Sans"
@@ -66,16 +69,16 @@ namespace FirmaRadar.Services
         public bool SimgeUretildi => Var.Contains("firmaradar-48.png");
 
         /// <summary>Menüde ve küçük alanlarda görünen simge.</summary>
-        public string Simge => Var.Contains("firmaradar-192.png") ? Adres("firmaradar-192.png") : "/uygulama/simge.svg";
+        public string Simge => Var.Contains("firmaradar-192.png") ? Adres("firmaradar-192.png") : $"/uygulama/simge.svg?v={VarsayilanSurum}";
 
         /// <summary>Panelden yüklenmişse onun, yoksa uygulamadaki varsayılanın adresi.</summary>
         public string Adres(string dosya) => Var.Contains(dosya) ? $"/marka/{dosya}?v={_surum}"
-            : dosya.StartsWith("acilis-", StringComparison.Ordinal) ? "/uygulama/acilis/" + dosya : "/uygulama/" + dosya;
+            : $"/uygulama/{dosya}?v={VarsayilanSurum}";
 
         public string AcilisAdresi(string varsayilan)
         {
             var dosya = Path.GetFileName(varsayilan);
-            return Var.Contains(dosya) ? $"/marka/{dosya}?v={_surum}" : varsayilan;
+            return Var.Contains(dosya) ? $"/marka/{dosya}?v={_surum}" : $"{varsayilan}?v={VarsayilanSurum}";
         }
 
         /// <summary>Yüklenmiş görselin diskteki yolu; ad listede yoksa ya da dosya yoksa null.</summary>

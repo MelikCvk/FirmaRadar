@@ -6,7 +6,7 @@
         </div>
 
         <h2>@Ayar["HeroBaslik"]</h2>
-        <p>@Ayar["HeroMetin"]</p>
+        <p>@Html.Raw(Html.Encode(Ayar["HeroMetin"]).Replace("e-posta", "<span style=\"white-space:nowrap\">e-posta</span>"))</p>
 
         <div class="auth-benefits">
             <div class="auth-benefit"><i class="ti ti-map-search"></i><span>Konuma göre hızlı firma bulma</span></div>

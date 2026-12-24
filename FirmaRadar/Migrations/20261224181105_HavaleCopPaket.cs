@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -52,6 +52,8 @@ namespace FirmaRadar.Migrations
                 table: "Leads",
                 type: "TEXT",
                 nullable: true);
+
+            migrationBuilder.Sql("UPDATE SubscriptionPlans SET IsPopular = 1 WHERE PlanName = 'Pro'");
         }
 
         /// <inheritdoc />

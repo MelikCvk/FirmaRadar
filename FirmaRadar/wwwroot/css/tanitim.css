@@ -20,7 +20,7 @@ a { color: var(--marka-koyu); }
 .ust { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 28px; min-height: 68px; padding-top: env(safe-area-inset-top); background: var(--koyu); color: #fff; }
 .marka { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: inherit; text-decoration: none; white-space: nowrap; }
 .ust nav { display: flex; gap: 26px; margin-left: 12px; }
-.ust nav a, .giris-bag { color: var(--soluk-koyu); text-decoration: none; font-size: 16px; }
+.ust nav a, .giris-bag { white-space: nowrap; color: var(--soluk-koyu); text-decoration: none; font-size: 16px; }
 .ust nav a:hover, .giris-bag:hover { color: #fff; }
 .ust-sag { display: flex; align-items: center; gap: 18px; margin-left: auto; }
 .dugme { display: inline-block; padding: 12px 20px; border: 1.5px solid var(--marka); border-radius: 10px; background: var(--marka); color: #fff; font: inherit; font-weight: 650; line-height: 1.4; text-align: center; text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s; }
@@ -37,7 +37,7 @@ a { color: var(--marka-koyu); }
 main > .kahraman { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr); align-items: stretch; padding: 0 0 0 max(20px, calc((100vw - 1180px) / 2)); min-height: min(720px, calc(100svh - 68px)); background: var(--koyu); color: #fff; }
 .kahraman-yazi { align-self: center; padding: 56px 48px 56px 0; }
 .kahraman h1 { font-size: clamp(2.6rem, 1.5rem + 3.7vw, 4.7rem); line-height: 1.02; letter-spacing: -.04em; }
-.kahraman-yazi > p { margin: 22px 0 30px; max-width: 31rem; font-size: 1.18rem; color: var(--soluk-koyu); }
+.kahraman-yazi > p { text-wrap: pretty; margin: 22px 0 30px; max-width: 31rem; font-size: 1.18rem; color: var(--soluk-koyu); }
 .kahraman-yazi > .kucuk { margin: 18px 0 0; font-size: 14px; }
 .radar { position: relative; min-height: 560px; overflow: hidden; background: #151c25; }
 .radar canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -169,6 +169,8 @@ main > .koyu { background: var(--koyu); color: #fff; }
     .alt { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
+    .ust-sag .kucuk-dugme { display: none; } /* aynı düğme hemen altta */
+    .giris-bag { padding: 8px 14px; border: 1.5px solid #526173; border-radius: 9px; color: #fff; }
     .talep { grid-template-columns: 1fr; }
     .kahraman .dugmeler .dugme { flex: 1 1 100%; }
     .kahraman-yazi > p { margin: 16px 0 24px; font-size: 1.08rem; }

@@ -29,8 +29,10 @@ namespace FirmaRadar.Services
             if (lead.UnsubscribedAt != null) return "Bu firma ileti almak istemiyor (listeden çıktı).";
 
             subject = Fill(subject, lead);
+            var design = templateId == null ? null : await db.MailTemplates.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == templateId && x.IsDesigned && (x.IsSystemTemplate || x.TenantId == tenantId));
             MimeKit.MimeMessage message;
-            try { message = EmailService.BuildMessage(setting, lead.Email, subject, Fill(body, lead), links.Create(siteUrl, lead.Id)); }
+            try { message = EmailService.BuildMessage(setting, lead.Email, subject, Fill(body, lead), links.Create(siteUrl, lead.Id), design, Fill(design?.Heading ?? "", lead), siteUrl); }
             catch (MimeKit.ParseException) { return "Firmanın e-posta adresi geçersiz: " + lead.Email; }
 
             if (!await limits.TryConsumeAsync(tenantId, UsageKind.Mail)) return QuotaMail;
@@ -83,7 +85,7 @@ namespace FirmaRadar.Services
             return result.IsSuccess ? null : Text.Cut(result.Message, 300) ?? "SMS gönderilemedi.";
         }
 
-        private static string Fill(string text, Lead lead) => text
+        public static string Fill(string text, Lead lead) => text
             .Replace("{FirmaAdi}", lead.CompanyName)
             .Replace("{Telefon}", lead.Phone ?? "")
             .Replace("{Email}", lead.Email ?? "")

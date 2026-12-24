@@ -5,15 +5,22 @@
 
     const $ = id => document.getElementById(id);
     const KOYU = "#10151c";
-    let logo = null, degisti = false;
+    let logo = null, logoTam = null, degisti = false;
 
     const yukle = src => new Promise((ok, hata) => { const i = new Image(); i.onload = () => ok(i); i.onerror = hata; i.src = src; });
 
-    // Varsayılan logo (svg) seçilen renge boyanır; yüklenmiş logo olduğu gibi kalır
-    async function varsayilan() {
-        const svg = (await (await fetch(form.dataset.logo)).text()).replaceAll(form.dataset.varsayilanRenk, $("Renk").value);
+    // Varsayılan logo: ana renk değiştirildiyse radar o rengin açık tonuna boyanır; yüklenmiş logo olduğu gibi kalır.
+    // tam: kenarı düz, köşesiz hâli (telefonun kendi kestiği simgeler için)
+    async function varsayilan(tam) {
+        let svg = await (await fetch(form.dataset.varsayilanLogo)).text();
+        const renk = $("Renk").value;
+        if (renk.toLowerCase() !== form.dataset.varsayilanRenk.toLowerCase())
+            svg = svg.replaceAll("#34d399", "#" + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(renk.slice(i, i + 2), 16)) * .62).toString(16).padStart(2, "0")).join(""));
+        if (tam) svg = svg.replace(/<rect x=[^>]*>/, "").replace(' rx="15"', "");
         return yukle("data:image/svg+xml;base64," + btoa(svg.replace("<svg ", '<svg width="512" height="512" ')));
     }
+
+    const kendiLogosu = () => degisti || form.dataset.yuklu === "1";
 
     function kare(ctx, x, y, n) {
         const oran = Math.min(n / logo.width, n / logo.height), w = logo.width * oran, h = logo.height * oran;
@@ -31,7 +38,8 @@
         ctx.clearRect(0, 0, n, n);
         if (zemin) { ctx.fillStyle = zemin; ctx.fillRect(0, 0, n, n); }
         ctx.imageSmoothingQuality = "high";
-        kare(ctx, n * bosluk, n * bosluk, n * (1 - 2 * bosluk));
+        if (zemin && !kendiLogosu()) ctx.drawImage(logoTam, 0, 0, n, n);
+        else kare(ctx, n * bosluk, n * bosluk, n * (1 - 2 * bosluk));
         return c;
     }
 
@@ -76,15 +84,15 @@
     }
 
     async function ciz() {
-        if (!degisti && form.dataset.yuklu !== "1") logo = await varsayilan();
+        if (!kendiLogosu()) { logo = await varsayilan(); logoTam = await varsayilan(true); }
         const ad = $("YaziTipi").selectedOptions[0].text;
         await Promise.all([500, 700, 800].map(k => document.fonts.load(`${k} 20px "${ad}"`, "Aığşİ"))).catch(() => { });
         acilis($("oTelefon")); simge($("oSimge"), .035, zeminRengi()); paylasim($("oPaylasim"));
         const o = tuval(192, 192); simge(o, 0); $("logoOnizle").src = o.toDataURL();
     }
 
-    // iPhone saydam simgeyi siyah gösterir; zemin varsayılan logoda marka rengi, yüklenende beyazdır
-    const zeminRengi = () => (!degisti && form.dataset.yuklu !== "1") || $("logoZemin").checked ? $("Renk").value : "#ffffff";
+    // iPhone saydam simgeyi siyah gösterir; yüklenen logonun arkasına zemin konur
+    const zeminRengi = () => $("logoZemin").checked ? $("Renk").value : "#ffffff";
 
     const png = c => new Promise(ok => c.toBlob(ok, "image/png"));
 
@@ -111,12 +119,14 @@
             await ekle("paylasim.png", paylasim(tuval(1200, 630)));
             for (const ad of window.acilisGorselleri) { const [, w, h] = ad.match(/(\d+)x(\d+)/); await ekle(ad, acilis(tuval(+w, +h))); }
             // Yalnızca kullanıcının kendi logosu "yüklü" sayılır; varsayılan logo renk değişince yeniden boyanır
-            if (degisti || form.dataset.yuklu === "1") await ekle("logo.png", logo512);
+            if (kendiLogosu()) await ekle("logo.png", logo512);
             $("markaDurum").textContent = "Kaydediliyor…";
-            const y = await fetch(form.action, { method: "POST", body: veri });
-            location.href = y.ok ? y.url : location.href;
+            const y = await fetch(form.action, { method: "POST", body: veri, redirect: "manual" });
+            // Yönlendirme elle izlenir; yoksa "kaydedildi" yazısı görünmeden kaybolur
+            if (y.type !== "opaqueredirect") throw 0;
+            location.reload();
         } catch { $("markaDurum").textContent = "Kaydedilemedi. Bağlantınızı kontrol edip yeniden deneyin."; dugme.disabled = false; }
     });
 
-    (async () => { logo = form.dataset.yuklu === "1" ? await yukle(form.dataset.logo) : await varsayilan(); await ciz(); })();
+    (async () => { if (kendiLogosu()) logo = await yukle(form.dataset.logo); await ciz(); })();
 })();
