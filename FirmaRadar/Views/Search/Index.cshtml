@@ -150,6 +150,11 @@
                 }
                 <div class="text-muted small mt-3">Listenizdeki firmalar sonuçta gösterilmez. Tek seferde en fazla @SearchController.MaxCallsPerSearch ilçe, mahalle ve sektör birleşimi taranır@(ViewBag.Trial == true ? $"; deneme hesabında her arama en çok {SearchController.TrialResults} firma getirir" : "").</div>
 
+                @if (ViewBag.GoogleQuota is FirmaRadar.Services.GoogleQuota google)
+                {
+                    <div class="text-muted small mt-2">Bu ay kalan Google isteği: <b>@(await google.RemainingAsync()) / @google.Limit</b> (<a href="/yonetim/ayarlar">sınırı değiştir</a>)</div>
+                }
+
                 <div class="search-actions">
                     <button type="submit" class="btn btn-primary" id="searchBtn">
                         <i class="ti ti-search me-1"></i> Firma ara

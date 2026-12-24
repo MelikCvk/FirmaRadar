@@ -16,9 +16,11 @@ namespace FirmaRadar.Controllers
         private readonly AppDbContext _context;
         private readonly LimitService _limitService;
         private readonly ILogger<SearchController> _logger;
+        private readonly GoogleQuota _quota;
 
-        public SearchController(GooglePlacesService googlePlacesService, AppDbContext context, LimitService limitService, ILogger<SearchController> logger)
+        public SearchController(GooglePlacesService googlePlacesService, AppDbContext context, LimitService limitService, ILogger<SearchController> logger, GoogleQuota quota)
         {
+            _quota = quota;
             _googlePlacesService = googlePlacesService;
             _context = context;
             _limitService = limitService;
@@ -50,6 +52,7 @@ namespace FirmaRadar.Controllers
 
         private void LoadSectorViewBag()
         {
+            if (IsSuperAdmin()) ViewBag.GoogleQuota = _quota;
             ViewBag.Depth = IsSuperAdmin() ? GooglePlacesService.MaxPages : 1;
             ViewBag.Trial = _limitService.GetPlan(CurrentTenantId())?.IsTrial == true;
             ViewBag.Sectors = _context.SectorOptions
@@ -135,6 +138,16 @@ namespace FirmaRadar.Controllers
                 return View(new List<PlaceResult>());
             }
 
+            var left = await _quota.RemainingAsync();
+            if (left < searches.Count * pages)
+            {
+                ViewBag.ApiError = IsSuperAdmin()
+                    ? $"Bu arama en çok {searches.Count * pages} Google isteği kullanır, bu ayki sınırdan {left} istek kaldı. Daha az ilçe ya da sektör seçin veya 20 firmalık aramayı kullanın. Sınır her ay başında yenilenir."
+                    : left == 0 ? "Firma arama bu ay için doldu, ay başında yeniden açılacak. Arama hakkınız düşmedi."
+                    : "Bu arama şu an için çok geniş. Daha az ilçe ya da sektör seçin; arama hakkınız düşmedi.";
+                return View(new List<PlaceResult>());
+            }
+
             if (!await _limitService.TryConsumeAsync(CurrentTenantId(), UsageKind.Search, searches.Count * pages))
             {
                 ViewBag.ApiError = $"Bu arama en çok {searches.Count * pages} arama hakkı gerektiriyor ve bu ayki hakkınız yetmiyor.";
@@ -162,7 +175,7 @@ namespace FirmaRadar.Controllers
                     catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
                     {
                         _logger.LogError(ex, "Google araması başarısız");
-                        return (x.District, x.Neighborhood, x.Sector, Results: null, Pages: 0, Reason: (ex as GoogleSearchException)?.Reason ?? "Google'a ulaşılamadı ya da yanıt gecikti.");
+                        return (x.District, x.Neighborhood, x.Sector, Results: null, Pages: 0, Reason: (ex as GoogleSearchException)?.Reason ?? (ex is GoogleQuotaException ? "Bu ayki Google sınırı doldu; ay başında yenilenir." : null) ?? "Google'a ulaşılamadı ya da yanıt gecikti.");
                     }
                 }));
 

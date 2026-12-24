@@ -47,13 +47,18 @@ namespace FirmaRadar.Services
         }
     }
 
+    /// <summary>Sitenin aylık Google sınırı doldu; istek hiç gönderilmedi.</summary>
+    public class GoogleQuotaException() : HttpRequestException("Aylık Google sınırı doldu");
+
     public class GooglePlacesService
     {
         private readonly HttpClient _httpClient;
         private readonly SiteSettings _settings;
+        private readonly GoogleQuota _quota;
 
-        public GooglePlacesService(HttpClient httpClient, SiteSettings settings)
+        public GooglePlacesService(HttpClient httpClient, SiteSettings settings, GoogleQuota quota)
         {
+            _quota = quota;
             _httpClient = httpClient;
             _settings = settings;
         }
@@ -133,11 +138,17 @@ namespace FirmaRadar.Services
                 "application/json"
             );
 
+            if (!await _quota.TryUseAsync())
+                throw new GoogleQuotaException();
+
             using var response = await _httpClient.SendAsync(request);
             var json = await response.Content.ReadAsStringAsync();
 
             if (!response.IsSuccessStatusCode)
+            {
+                await _quota.ReturnAsync();
                 throw new GoogleSearchException((int)response.StatusCode, json);
+            }
 
             using var doc = JsonDocument.Parse(json);
             var next = doc.RootElement.TryGetProperty("nextPageToken", out var t) && t.GetString() is { Length: > 0 } value ? value : null;

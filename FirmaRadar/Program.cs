@@ -69,6 +69,7 @@ builder.Services.AddScoped<MessageSender>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<PaytrService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddSingleton<GoogleQuota>();
 builder.Services.AddScoped<GooglePlacesService>();
 builder.Services.AddScoped<LimitService>();
 builder.Services.AddScoped<EmailService>();

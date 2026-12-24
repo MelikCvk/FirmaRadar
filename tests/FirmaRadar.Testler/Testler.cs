@@ -810,6 +810,46 @@ public class SiteAyariTestleri
     private static async Task<string> Metin(HttpResponseMessage y) => WebUtility.HtmlDecode(await y.Content.ReadAsStringAsync());
 
     [Fact]
+    public async Task Aylik_google_siniri_dolunca_istek_gitmez()
+    {
+        using var o = new Ortam();
+        var y = await o.YoneticiAsync();
+        var (t, id, _) = await o.MusteriAsync();
+        var bozuk = false;
+        o.Ag.Yanit = (_, _) => bozuk ? (HttpStatusCode.Forbidden, "{}") : (HttpStatusCode.OK, "{\"places\":[{\"id\":\"a\"}],\"nextPageToken\":\"x\"}");
+        Task<string> Ara(Tarayici kim, string derinlik, params string[] s) => Metin2(kim.Gonder("/firma-ara", [("country", "Türkiye"), ("countryPlaceId", "TR"), ("depth", derinlik), .. s.Select(x => ("selectedSectors", x))]));
+        static async Task<string> Metin2(Task<HttpResponseMessage> y) => WebUtility.HtmlDecode(await (await y).Content.ReadAsStringAsync());
+        int Giden() => o.Ag.Istekler.Count(x => x.Adres.Contains("places"));
+        o.Ag.Istekler.Clear();
+
+        Assert.Contains("950 / 950", await y.Oku("/firma-ara"));
+        await Ayarla(y, ("KayitAcik", "1"), ("GoogleSinir", "5"));
+        await Ara(y, "3", "Kafe");
+        Assert.Contains("2 / 5", await y.Oku("/firma-ara"));
+
+        // Sığmayan arama hiç başlamaz, müşterinin hakkı da düşmez
+        Assert.Contains("çok geniş", await Ara(t, "3", "Kafe"));
+        Assert.Equal(3, Giden());
+        Assert.False(o.Db(d => d.TenantUsages.Any(x => x.TenantId == id && x.SearchCount > 0)));
+
+        // Google'ın geri çevirdiği istek sayılmaz
+        bozuk = true;
+        await Ara(y, "1", "Kafe");
+        bozuk = false;
+        Assert.Contains("2 / 5", await y.Oku("/firma-ara"));
+
+        await Ara(t, "1", "Kafe", "Berber");
+        var once = Giden();
+        Assert.Contains("ay başında yeniden açılacak", await Ara(t, "1", "Kafe"));
+        Assert.Equal(once, Giden());
+
+        // Aynı anda gelenler sınırı aşamaz
+        await Ayarla(y, ("KayitAcik", "1"), ("GoogleSinir", "9"));
+        var kota = o.Services.GetRequiredService<GoogleQuota>();
+        Assert.Equal(4, (await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Task.Run(kota.TryUseAsync)))).Count(x => x));
+    }
+
+    [Fact]
     public async Task Ayarlar_kaydedilir_gizliler_sifrelenir_kayit_kapanir()
     {
         using var o = new Ortam();
