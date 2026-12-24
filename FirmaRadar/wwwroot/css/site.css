@@ -2981,3 +2981,4 @@ img.fr-brand-icon, img.auth-brand-icon { background: none; box-shadow: none; obj
 .sablon-onizle { position: sticky; top: 16px; }
 .sablon-onizle iframe, .mail-onizle { display: block; width: 100%; height: min(720px, 74dvh); border: 0; border-radius: 10px; background: #eef1f4; }
 @media (max-width: 1100px) { .sablon-duzen { grid-template-columns: minmax(0, 1fr); } .sablon-onizle { position: static; } }
+.form-select { padding-right: 42px; text-overflow: ellipsis; }

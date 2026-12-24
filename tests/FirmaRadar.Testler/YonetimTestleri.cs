@@ -232,6 +232,13 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
     [InlineData("&#98;ilgi&#64;firma.com <img src='logo@2x.png'>")]
     public void Gizlenmis_adresler_okunur(string html) => Assert.Equal("bilgi@firma.com", EmailFinder.Pick(html, "www.firma.com"));
 
+    [Theory]
+    [InlineData("<a href='mailto:kuantumgüvenlik.tr@gmail.com'>", null)] // yarım adres alınmaz
+    [InlineData("{\"t\":\"Adres\\ninfo@firma.com\"}", "info@firma.com")]
+    [InlineData("<a href='mailto:%20info@firma.com'>", "info@firma.com")]
+    [InlineData("kvkk@firma.com ali@firma.com", "ali@firma.com")]
+    public void Yanlis_adres_alinmaz(string html, string? beklenen) => Assert.Equal(beklenen, EmailFinder.Pick(html, "firma.com"));
+
     [Fact]
     public async Task Eposta_kvkk_sayfasinda_ve_sertifikasi_bozuk_sitede_de_bulunur()
     {

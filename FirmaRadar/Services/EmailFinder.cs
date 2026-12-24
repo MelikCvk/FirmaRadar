@@ -13,7 +13,8 @@ namespace FirmaRadar.Services
 
         private static readonly string[] ContactPaths = ["/iletisim", "/contact"];
 
-        [GeneratedRegex(@"[a-z0-9][a-z0-9._%+\-]{0,63}@(?:[a-z0-9](?:[a-z0-9\-]{0,62})\.)+[a-z]{2,15}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 2000)]
+        // Öncesinde harf varsa (ör. "güvenlik@") adresin yarısı alınmaz: başka birine mail gitmesindense adres yok sayılır
+        [GeneratedRegex(@"(?<![\p{L}\p{N}._%+\-])[a-z0-9][a-z0-9._%+\-]{0,63}@(?:[a-z0-9](?:[a-z0-9\-]{0,62})\.)+[a-z]{2,15}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 2000)]
         private static partial Regex EmailRegex();
 
         [GeneratedRegex("""href\s*=\s*["']([^"'#]+)["']""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 2000)]
@@ -113,7 +114,8 @@ namespace FirmaRadar.Services
         {
             try
             {
-                var text = WebUtility.HtmlDecode(html).Replace("%40", "@")
+                var text = WebUtility.HtmlDecode(html).Replace("%40", "@").Replace("%20", " ")
+                    .Replace("\\n", " ").Replace("\\r", " ").Replace("\\t", " ")
                     .Replace("\\u0040", "@", StringComparison.OrdinalIgnoreCase);
                 text = HiddenAtRegex().Replace(text, "@");
                 text = HiddenDotRegex().Replace(text, ".");
@@ -124,7 +126,8 @@ namespace FirmaRadar.Services
                     .Where(IsUsable)
                     .Distinct()
                     .OrderByDescending(x => SameSite(x.Split('@')[1], host))
-                    .ThenByDescending(x => x.Split('@')[0] is "info" or "iletisim" or "bilgi" or "contact" or "destek" or "satis")
+                    .ThenByDescending(x => x.Split('@')[0] is "info" or "iletisim" or "bilgi" or "contact" or "destek" or "satis" or "support" or "merhaba" or "hello")
+                    .ThenBy(x => x.Split('@')[0] is "security" or "abuse" or "privacy" or "kvkk" or "webmaster" or "kariyer" or "ik")
                     .FirstOrDefault();
             }
             catch (RegexMatchTimeoutException) { return null; }
