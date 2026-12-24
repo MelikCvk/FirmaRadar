@@ -843,10 +843,24 @@ public class SiteAyariTestleri
         Assert.Contains("ay başında yeniden açılacak", await Ara(t, "1", "Kafe"));
         Assert.Equal(once, Giden());
 
+        // Müşteri payı dolunca yönetici aramaya devam eder; toplam dolunca müşteri payı boşa harcanmaz
+        await Ayarla(y, ("KayitAcik", "1"), ("GoogleSinir", "20"), ("GoogleMusteriSinir", "3"));
+        await Ara(t, "1", "Kafe");
+        Assert.Contains("ay başında yeniden açılacak", await Ara(t, "1", "Kafe"));
+        once = Giden();
+        await Ara(y, "1", "Kafe");
+        Assert.Equal(once + 1, Giden());
+        var pay = o.Services.GetRequiredService<GoogleQuota>();
+        Assert.Equal((0, 13), (await pay.RemainingAsync(true), await pay.RemainingAsync()));
+        await Ayarla(y, ("KayitAcik", "1"), ("GoogleSinir", "7"), ("GoogleMusteriSinir", "9"));
+        Assert.False(await pay.TryUseAsync(true));
+        await Ayarla(y, ("KayitAcik", "1"), ("GoogleSinir", "50"), ("GoogleMusteriSinir", "9"));
+        Assert.Equal(6, await pay.RemainingAsync(true));
+
         // Aynı anda gelenler sınırı aşamaz
-        await Ayarla(y, ("KayitAcik", "1"), ("GoogleSinir", "9"));
+        await Ayarla(y, ("KayitAcik", "1"), ("GoogleSinir", "11"));
         var kota = o.Services.GetRequiredService<GoogleQuota>();
-        Assert.Equal(4, (await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Task.Run(kota.TryUseAsync)))).Count(x => x));
+        Assert.Equal(4, (await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Task.Run(() => kota.TryUseAsync())))).Count(x => x));
     }
 
     [Fact]

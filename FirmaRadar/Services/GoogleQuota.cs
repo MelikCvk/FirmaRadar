@@ -10,38 +10,57 @@ namespace FirmaRadar.Services
     /// </summary>
     public class GoogleQuota(IServiceProvider services, SiteSettings settings)
     {
-        /// <summary>Google'ın aylık ücretsiz 1.000 isteğinin biraz altı.</summary>
-        public const int Default = 950;
+        /// <summary>Google'ın aylık ücretsiz 1.000 isteğinin biraz altı; müşterilerin toplam payı bunun içindedir.</summary>
+        public const int Default = 950, CustomerDefault = 500;
 
-        public int Limit => int.TryParse(settings["GoogleSinir"], NumberStyles.None, CultureInfo.InvariantCulture, out var x) ? x : Default;
+        public int Limit => Read("GoogleSinir", Default);
+        public int CustomerLimit => Read("GoogleMusteriSinir", CustomerDefault);
 
-        private static string Key => "GoogleSayac-" + TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles")).ToString("yyyyMM", CultureInfo.InvariantCulture);
+        private int Read(string key, int fallback) => int.TryParse(settings[key], NumberStyles.None, CultureInfo.InvariantCulture, out var x) ? x : fallback;
 
-        public async Task<int> RemainingAsync()
+        private static string Month => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles")).ToString("yyyyMM", CultureInfo.InvariantCulture);
+        private static string TotalKey => "GoogleSayac-" + Month;
+        private static string CustomerKey => "GoogleMusteriSayac-" + Month;
+
+        /// <summary>Müşteri için kendi payından ve toplamdan hangisi azsa o kalır.</summary>
+        public async Task<int> RemainingAsync(bool customer = false)
         {
-            var key = Key;
+            string total = TotalKey, share = CustomerKey;
             using var scope = services.CreateScope();
-            var value = await scope.ServiceProvider.GetRequiredService<AppDbContext>().SystemSettings.Where(x => x.Key == key).Select(x => x.Value).FirstOrDefaultAsync();
-            return Math.Max(0, Limit - (int.TryParse(value, out var used) ? used : 0));
+            var rows = await scope.ServiceProvider.GetRequiredService<AppDbContext>().SystemSettings.AsNoTracking()
+                .Where(x => x.Key == total || x.Key == share).ToDictionaryAsync(x => x.Key, x => x.Value);
+            int Left(string key, int limit) => Math.Max(0, limit - (int.TryParse(rows.GetValueOrDefault(key), out var used) ? used : 0));
+            return customer ? Math.Min(Left(total, Limit), Left(share, CustomerLimit)) : Left(total, Limit);
         }
 
         /// <summary>İstekten önce çağrılır; sınır dolduysa false. Aynı anda gelen istekler sınırı aşamaz.</summary>
-        public async Task<bool> TryUseAsync()
+        public async Task<bool> TryUseAsync(bool customer = false)
         {
-            string key = Key;
-            var limit = Limit;
             using var scope = services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database;
-            await db.ExecuteSqlInterpolatedAsync($"INSERT OR IGNORE INTO SystemSettings (Key, Value) VALUES ({key}, '0')");
-            return await db.ExecuteSqlInterpolatedAsync($"UPDATE SystemSettings SET Value = CAST(CAST(Value AS INTEGER) + 1 AS TEXT) WHERE Key = {key} AND CAST(Value AS INTEGER) < {limit}") == 1;
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var share = CustomerKey;
+            if (customer && !await AddAsync(db, share, CustomerLimit)) return false;
+            if (await AddAsync(db, TotalKey, Limit)) return true;
+            if (customer) await SubtractAsync(db, share);
+            return false;
         }
 
         /// <summary>Google'ın geri çevirdiği istek ücretlendirilmez.</summary>
-        public async Task ReturnAsync()
+        public async Task ReturnAsync(bool customer = false)
         {
-            string key = Key;
             using var scope = services.CreateScope();
-            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlInterpolatedAsync($"UPDATE SystemSettings SET Value = CAST(CAST(Value AS INTEGER) - 1 AS TEXT) WHERE Key = {key} AND CAST(Value AS INTEGER) > 0");
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await SubtractAsync(db, TotalKey);
+            if (customer) await SubtractAsync(db, CustomerKey);
         }
+
+        private static async Task<bool> AddAsync(AppDbContext db, string key, int limit)
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"INSERT OR IGNORE INTO SystemSettings (Key, Value) VALUES ({key}, '0')");
+            return await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE SystemSettings SET Value = CAST(CAST(Value AS INTEGER) + 1 AS TEXT) WHERE Key = {key} AND CAST(Value AS INTEGER) < {limit}") == 1;
+        }
+
+        private static Task SubtractAsync(AppDbContext db, string key) =>
+            db.Database.ExecuteSqlInterpolatedAsync($"UPDATE SystemSettings SET Value = CAST(CAST(Value AS INTEGER) - 1 AS TEXT) WHERE Key = {key} AND CAST(Value AS INTEGER) > 0");
     }
 }

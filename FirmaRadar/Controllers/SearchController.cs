@@ -138,7 +138,7 @@ namespace FirmaRadar.Controllers
                 return View(new List<PlaceResult>());
             }
 
-            var left = await _quota.RemainingAsync();
+            var left = await _quota.RemainingAsync(!IsSuperAdmin());
             if (left < searches.Count * pages)
             {
                 ViewBag.ApiError = IsSuperAdmin()
@@ -157,6 +157,7 @@ namespace FirmaRadar.Controllers
             var finalResults = new List<PlaceResult>();
             var found = new List<PlaceResult>();
             var seenPlaceIds = new HashSet<string>();
+            var admin = IsSuperAdmin();
             var saved = SavedPlaceIds();
             int failed = 0, used = 0, hidden = 0;
             string? reason = null;
@@ -169,7 +170,7 @@ namespace FirmaRadar.Controllers
                     try
                     {
                         var (results, count) = await _googlePlacesService.SearchPlacesAsync(
-                            country.Trim(), city?.Trim(), x.District, x.Neighborhood, x.Sector, ViewBag.Trial ? TrialResults : GooglePlacesService.PageSize, pages);
+                            country.Trim(), city?.Trim(), x.District, x.Neighborhood, x.Sector, ViewBag.Trial ? TrialResults : GooglePlacesService.PageSize, pages, !admin);
                         return (x.District, x.Neighborhood, x.Sector, Results: (List<PlaceResult>?)results, Pages: count, Reason: (string?)null);
                     }
                     catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)

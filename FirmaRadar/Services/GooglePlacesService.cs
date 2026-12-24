@@ -76,7 +76,8 @@ namespace FirmaRadar.Services
             string? neighborhood,
             string? sector,
             int maxResults = PageSize,
-            int maxPages = 1)
+            int maxPages = 1,
+            bool customer = false)
         {
             var apiKey = _settings.GoogleKey;
 
@@ -107,7 +108,7 @@ namespace FirmaRadar.Services
 
             do
             {
-                try { token = await ReadPageAsync(apiKey, query, maxResults, token, list); }
+                try { token = await ReadPageAsync(apiKey, query, maxResults, token, list, customer); }
                 catch (Exception ex) when (pages > 0 && ex is (HttpRequestException or TaskCanceledException or JsonException)) { break; } // eldeki sayfalar kaybolmasın
                 pages++;
             }
@@ -116,7 +117,7 @@ namespace FirmaRadar.Services
             return (list, pages);
         }
 
-        private async Task<string?> ReadPageAsync(string apiKey, string query, int pageSize, string? token, List<PlaceResult> list)
+        private async Task<string?> ReadPageAsync(string apiKey, string query, int pageSize, string? token, List<PlaceResult> list, bool customer)
         {
             var requestBody = new Dictionary<string, object> { ["textQuery"] = query, ["languageCode"] = "tr", ["pageSize"] = pageSize };
             if (token != null) requestBody["pageToken"] = token;
@@ -138,7 +139,7 @@ namespace FirmaRadar.Services
                 "application/json"
             );
 
-            if (!await _quota.TryUseAsync())
+            if (!await _quota.TryUseAsync(customer))
                 throw new GoogleQuotaException();
 
             using var response = await _httpClient.SendAsync(request);
@@ -146,7 +147,7 @@ namespace FirmaRadar.Services
 
             if (!response.IsSuccessStatusCode)
             {
-                await _quota.ReturnAsync();
+                await _quota.ReturnAsync(customer);
                 throw new GoogleSearchException((int)response.StatusCode, json);
             }
 
