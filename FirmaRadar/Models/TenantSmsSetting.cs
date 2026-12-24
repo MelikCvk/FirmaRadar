@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace FirmaRadar.Models
 {
@@ -16,10 +16,8 @@ namespace FirmaRadar.Models
 
         public string Password { get; set; } = string.Empty;
 
-        [StringLength(250)]
         public string? ApiKey { get; set; }
 
-        [StringLength(250)]
         public string? ApiSecret { get; set; }
 
         [StringLength(150)]

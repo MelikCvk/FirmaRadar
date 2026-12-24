@@ -14,6 +14,11 @@
     </div>
 }
 
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
 <div class="row g-4">
 
     <div class="col-lg-8">
@@ -62,7 +67,7 @@
                             <div class="fr-info-value">
                                 @if (!string.IsNullOrWhiteSpace(Model.Website))
                                 {
-                                    <a href="@Model.Website" target="_blank">@Model.Website</a>
+                                    <a href="@Text.SafeUrl(Model.Website)" target="_blank" rel="noopener noreferrer">@Model.Website</a>
                                 }
                                 else
                                 {
@@ -114,6 +119,18 @@
                            class="btn btn-secondary">
                         Geri Dön
                     </a>
+
+                    @if (Model.UnsubscribedAt == null)
+                    {
+                        <form asp-controller="Leads" asp-action="Unsubscribe" asp-route-id="@Model.Id" method="post"
+                              onsubmit="return confirm('Bu firmaya bir daha mail ve SMS gönderilmeyecek. Onaylıyor musunuz?')">
+                            <button type="submit" class="btn btn-outline-danger">İleti İstemiyor</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="align-self-center text-muted">@Model.UnsubscribedAt.Value.ToString("dd.MM.yyyy") tarihinden beri ileti istemiyor</span>
+                    }
                 </div>
 
             </div>
@@ -157,7 +174,7 @@
 
                 @if (!string.IsNullOrWhiteSpace(Model.GoogleMapsUrl))
                 {
-                    <a href="@Model.GoogleMapsUrl"
+                    <a href="@Text.SafeUrl(Model.GoogleMapsUrl)" rel="noopener noreferrer"
                            target="_blank"
                            class="btn btn-secondary w-100 mt-3">
                         Google Haritalar’da Aç

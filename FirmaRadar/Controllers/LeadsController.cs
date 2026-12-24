@@ -44,7 +44,9 @@ namespace FirmaRadar.Controllers
             return leads;
         }
 
-        public IActionResult Index(string? search, string? status)
+        public const int PageSize = 100;
+
+        public IActionResult Index(string? search, string? status, int page = 1)
         {
             ViewBag.Statuses = LeadStatuses.All;
 
@@ -68,7 +70,16 @@ namespace FirmaRadar.Controllers
             ViewBag.Search = search;
             ViewBag.Status = status;
 
-            return View(leads.OrderByDescending(x => x.CreatedAt).ToList());
+            var total = leads.Count();
+            var pages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
+            page = Math.Clamp(page, 1, pages);
+
+            ViewBag.Total = total;
+            ViewBag.Page = page;
+            ViewBag.Pages = pages;
+
+            return View(leads.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
+                .Skip((page - 1) * PageSize).Take(PageSize).ToList());
         }
 
         [HttpGet]
@@ -97,6 +108,8 @@ namespace FirmaRadar.Controllers
                 return RedirectToAction("Index");
             }
 
+            lead.Id = 0;
+            lead.Tenant = null;
             lead.CreatedAt = DateTime.Now;
             lead.UpdatedAt = null;
             lead.Status = string.IsNullOrWhiteSpace(lead.Status) ? "Yeni" : lead.Status;
@@ -174,6 +187,25 @@ namespace FirmaRadar.Controllers
 
             TempData["Success"] = "Firma güncellendi.";
             return RedirectToAction("Index");
+        }
+
+        /// <summary>Firma telefonla ya da yüz yüze "bana yazmayın" derse elle işaretlenir.</summary>
+        [HttpPost]
+        public IActionResult Unsubscribe(int id)
+        {
+            var lead = GetAuthorizedLeads(asNoTracking: false).FirstOrDefault(x => x.Id == id);
+
+            if (lead == null)
+            {
+                TempData["Error"] = "Firma bulunamadı.";
+                return RedirectToAction("Index");
+            }
+
+            lead.UnsubscribedAt ??= DateTime.Now;
+            _context.SaveChanges();
+
+            TempData["Success"] = "Bu firmaya artık mail ve SMS gönderilmeyecek.";
+            return RedirectToAction("Details", new { id });
         }
 
         [HttpPost]

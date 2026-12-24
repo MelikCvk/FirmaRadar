@@ -1,6 +1,37 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+@{
+    Layout = null;
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>FirmaRadar — Gizlilik</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="login-wrap">
+        <div class="login-left">
+            <div class="login-form-box">
+                <div class="login-title">Gizlilik</div>
+                <div class="login-subtitle">FirmaRadar hangi bilgileri tutar?</div>
+
+                <p><strong>Hesap:</strong> Firma adınız, ad soyadınız, e-postanız ve geri çevrilemeyecek biçimde özetlenmiş şifreniz.</p>
+                <p><strong>Firma kayıtları:</strong> Eklediğiniz ya da Google Haritalar aramasından kaydettiğiniz firma bilgileri ve notlarınız. Yalnızca sizin hesabınız ve sistem yöneticisi görebilir.</p>
+                <p><strong>Gönderim ayarları:</strong> Mail ve SMS sağlayıcı şifreleriniz şifreli saklanır, yalnızca sizin gönderimlerinizde kullanılır.</p>
+                <p><strong>Çerezler:</strong> Yalnızca girişinizin açık kalması ve formların güvenliği için kullanılır; reklam ya da izleme çerezi yoktur.</p>
+                <p><strong>İleti almak istemeyenler:</strong> Gönderilen her mailde listeden çıkma bağlantısı bulunur.</p>
+                @if (!string.IsNullOrWhiteSpace((string?)ViewBag.SupportEmail))
+                {
+                    <p>Bilgi ve silme talepleri için: <a href="mailto:@ViewBag.SupportEmail">@ViewBag.SupportEmail</a></p>
+                }
+                <div class="login-footer"><a href="/">Ana sayfa</a></div>
+
+            </div>
+        </div>
+    </div>
+</body>
+</html>

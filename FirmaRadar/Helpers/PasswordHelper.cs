@@ -23,10 +23,13 @@ namespace FirmaRadar.Helpers
             return $"pbkdf2:{Convert.ToHexString(salt)}:{Convert.ToHexString(hash)}";
         }
 
+        /// <summary>Eski (tuzsuz) kayıt mı? Başarılı girişte yenilenir.</summary>
+        public static bool NeedsRehash(string storedHash) => !storedHash.StartsWith("pbkdf2:", StringComparison.Ordinal);
+
         public static bool Verify(string password, string storedHash)
         {
             // Legacy SHA-256 (tuzsuz) — eski kayıtları da doğrula
-            if (!storedHash.StartsWith("pbkdf2:"))
+            if (NeedsRehash(storedHash))
             {
                 using var sha = System.Security.Cryptography.SHA256.Create();
                 var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(password));

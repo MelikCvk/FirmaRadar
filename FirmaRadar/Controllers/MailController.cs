@@ -1,7 +1,9 @@
-﻿using FirmaRadar.Data;
+using FirmaRadar.Data;
+using FirmaRadar.Helpers;
 using FirmaRadar.Models;
 using FirmaRadar.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FirmaRadar.Controllers
 {
@@ -9,22 +11,21 @@ namespace FirmaRadar.Controllers
     {
         private readonly AppDbContext _context;
         private readonly EmailService _emailService;
+        private readonly LimitService _limits;
+        private readonly UnsubscribeLinks _links;
+        private readonly ILogger<MailController> _logger;
 
-        public MailController(AppDbContext context, EmailService emailService)
+        public MailController(AppDbContext context, EmailService emailService, LimitService limits, UnsubscribeLinks links, ILogger<MailController> logger)
         {
             _context = context;
             _emailService = emailService;
+            _limits = limits;
+            _links = links;
+            _logger = logger;
         }
 
-        private bool IsSuperAdmin()
-        {
-            return HttpContext.Session.GetString("Role") == "SuperAdmin";
-        }
-
-        private int? CurrentTenantId()
-        {
-            return HttpContext.Session.GetInt32("TenantId");
-        }
+        private bool IsSuperAdmin() => HttpContext.Session.GetString("Role") == "SuperAdmin";
+        private int? CurrentTenantId() => HttpContext.Session.GetInt32("TenantId");
 
         private IQueryable<Lead> GetAuthorizedLeads()
         {
@@ -42,20 +43,12 @@ namespace FirmaRadar.Controllers
         private IQueryable<MailTemplate> GetAuthorizedTemplates()
         {
             var tenantId = CurrentTenantId();
-
-            var templates = _context.MailTemplates
-                .Where(x => x.IsActive)
-                .AsQueryable();
+            var templates = _context.MailTemplates.Where(x => x.IsActive);
 
             if (!IsSuperAdmin())
             {
-                var hiddenSystemTemplateIds = _context.TenantMailTemplatePreferences
-                    .Where(x => x.TenantId == tenantId && x.IsHidden)
-                    .Select(x => x.MailTemplateId)
-                    .ToList();
-
                 templates = templates.Where(x =>
-                    (x.IsSystemTemplate && !hiddenSystemTemplateIds.Contains(x.Id)) ||
+                    (x.IsSystemTemplate && !_context.TenantMailTemplatePreferences.Any(p => p.TenantId == tenantId && p.MailTemplateId == x.Id && p.IsHidden)) ||
                     x.TenantId == tenantId);
             }
 
@@ -64,23 +57,22 @@ namespace FirmaRadar.Controllers
 
         public IActionResult Index()
         {
-            var leads = GetAuthorizedLeads()
-                .Where(x => !string.IsNullOrEmpty(x.Email))
+            var leads = GetAuthorizedLeads().Where(x => !string.IsNullOrEmpty(x.Email));
+
+            ViewBag.Leads = leads.AsNoTracking()
+                .Where(x => x.UnsubscribedAt == null)
                 .OrderByDescending(x => x.CreatedAt)
                 .ToList();
 
-            ViewBag.Leads = leads;
-
-            ViewBag.Templates = GetAuthorizedTemplates()
+            ViewBag.Templates = GetAuthorizedTemplates().AsNoTracking()
                 .OrderByDescending(x => x.IsSystemTemplate)
                 .ThenByDescending(x => x.CreatedAt)
                 .ToList();
 
-            var leadIds = leads.Select(x => x.Id).ToList();
-
-            var logs = _context.EmailLogs
-                .Where(x => leadIds.Contains(x.LeadId))
+            var logs = _context.EmailLogs.AsNoTracking()
+                .Where(x => GetAuthorizedLeads().Any(l => l.Id == x.LeadId))
                 .OrderByDescending(x => x.SentAt)
+                .Take(200)
                 .ToList();
 
             return View(logs);
@@ -91,95 +83,79 @@ namespace FirmaRadar.Controllers
         {
             var tenantId = CurrentTenantId();
 
-            if (tenantId == null && !IsSuperAdmin())
+            IActionResult Fail(string message)
             {
-                TempData["Error"] = "Müşteri hesabı bulunamadı.";
+                TempData["Error"] = message;
                 return RedirectToAction("Index");
             }
 
-            var lead = GetAuthorizedLeads().FirstOrDefault(x => x.Id == leadId);
+            if (string.IsNullOrWhiteSpace(subject) || string.IsNullOrWhiteSpace(body))
+                return Fail("Konu ve mesaj zorunludur.");
+
+            var lead = await GetAuthorizedLeads().FirstOrDefaultAsync(x => x.Id == leadId);
 
             if (lead == null || string.IsNullOrEmpty(lead.Email))
-            {
-                TempData["Error"] = "Firma bulunamadı veya e-posta adresi yok.";
-                return RedirectToAction("Index");
-            }
+                return Fail("Firma bulunamadı veya e-posta adresi yok.");
 
-            var mailSetting = _context.TenantMailSettings
-                .FirstOrDefault(x => x.TenantId == tenantId);
+            if (lead.UnsubscribedAt != null)
+                return Fail("Bu firma ileti almak istemiyor (listeden çıktı).");
 
-            if (mailSetting == null)
-            {
-                TempData["Error"] = "Mail ayarları bulunamadı. Önce Mail Ayarları ekranından SMTP bilgilerini girin.";
-                return RedirectToAction("Index");
-            }
+            var mailSetting = await _context.TenantMailSettings.FirstOrDefaultAsync(x => x.TenantId == tenantId);
+
+            if (mailSetting == null || string.IsNullOrWhiteSpace(mailSetting.SmtpHost) || string.IsNullOrEmpty(mailSetting.MailPassword))
+                return Fail("Mail ayarları eksik. Önce Ayarlar → Mail Ayarları ekranından SMTP bilgilerini girin.");
 
             subject = ReplaceVariables(subject, lead);
             body = ReplaceVariables(body, lead);
 
+            MimeKit.MimeMessage message;
+            try { message = EmailService.BuildMessage(mailSetting, lead.Email, subject, body, _links.Create(Request, lead.Id)); }
+            catch (MimeKit.ParseException) { return Fail("Firmanın e-posta adresi geçersiz: " + lead.Email); }
+
+            if (!await _limits.TryConsumeAsync(tenantId, UsageKind.Mail))
+                return Fail("Bu ayki mail hakkınız doldu.");
+
+            string? error = null;
             try
             {
-                await _emailService.SendAsync(mailSetting, lead.Email, subject, body);
-
-                _context.EmailLogs.Add(new EmailLog
-                {
-                    LeadId = lead.Id,
-                    Email = lead.Email,
-                    Subject = subject,
-                    IsSuccess = true,
-                    SentAt = DateTime.Now
-                });
-
-                if (templateId.HasValue)
-                {
-                    var template = GetAuthorizedTemplates()
-                        .FirstOrDefault(x => x.Id == templateId.Value);
-
-                    if (template != null)
-                    {
-                        template.UsageCount++;
-                        template.UpdatedAt = DateTime.Now;
-                    }
-                }
-
-                lead.Status = "Mail Atıldı";
-                lead.UpdatedAt = DateTime.Now;
-
-                _context.SaveChanges();
-
-                TempData["Success"] = "Mail başarıyla gönderildi.";
+                await _emailService.SendAsync(mailSetting, message);
             }
             catch (Exception ex)
             {
-                _context.EmailLogs.Add(new EmailLog
-                {
-                    LeadId = lead.Id,
-                    Email = lead.Email,
-                    Subject = subject,
-                    IsSuccess = false,
-                    SentAt = DateTime.Now
-                });
-
-                _context.SaveChanges();
-
-                TempData["Error"] = "Mail gönderilemedi: " + ex.Message;
+                _logger.LogWarning(ex, "Mail gönderilemedi (müşteri {TenantId})", tenantId);
+                error = ex is MailKit.Security.AuthenticationException ? "Mail adresi veya şifresi kabul edilmedi." : ex.Message;
             }
 
+            _context.EmailLogs.Add(new EmailLog { LeadId = lead.Id, Email = lead.Email, Subject = subject, IsSuccess = error == null });
+
+            if (error == null)
+            {
+                if (templateId.HasValue)
+                {
+                    var template = await GetAuthorizedTemplates().FirstOrDefaultAsync(x => x.Id == templateId.Value);
+                    if (template != null)
+                        template.UsageCount++;
+                }
+
+                LeadStatuses.MarkContacted(lead, "Mail Atıldı");
+                TempData["Success"] = "Mail başarıyla gönderildi.";
+            }
+            else
+            {
+                await _limits.RefundAsync(tenantId, UsageKind.Mail);
+                TempData["Error"] = "Mail gönderilemedi: " + Text.Cut(error, 300);
+            }
+
+            await _context.SaveChangesAsync();
             return RedirectToAction("Index");
         }
 
-        private string ReplaceVariables(string text, Lead lead)
-        {
-            if (string.IsNullOrEmpty(text))
-                return string.Empty;
-
-            return text
-                .Replace("{FirmaAdi}", lead.CompanyName ?? "")
-                .Replace("{Telefon}", lead.Phone ?? "")
-                .Replace("{Email}", lead.Email ?? "")
-                .Replace("{Adres}", lead.Address ?? "")
-                .Replace("{Il}", lead.City ?? "")
-                .Replace("{Ilce}", lead.District ?? "");
-        }
+        private static string ReplaceVariables(string text, Lead lead) => text
+            .Replace("{FirmaAdi}", lead.CompanyName)
+            .Replace("{Telefon}", lead.Phone ?? "")
+            .Replace("{Email}", lead.Email ?? "")
+            .Replace("{Adres}", lead.Address ?? "")
+            .Replace("{Il}", lead.City ?? "")
+            .Replace("{Ilce}", lead.District ?? "");
     }
 }

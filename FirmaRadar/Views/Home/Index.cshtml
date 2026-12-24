@@ -1,3 +1,9 @@
+@{
+    ViewData["Title"] = "Panel";
+    var plan = ViewBag.Plan as SubscriptionPlan;
+    var usage = ViewBag.Usage as TenantUsage;
+}
+
 <h2 class="page-title">Bugünün Radar Özeti</h2>
 <p class="page-subtitle">FirmaRadar genel görünüm ve satış takibi</p>
 
@@ -74,6 +80,10 @@
                             <td class="text-end">@ViewBag.MailSent</td>
                         </tr>
                         <tr>
+                            <td>SMS Gönderildi</td>
+                            <td class="text-end">@ViewBag.SmsSent</td>
+                        </tr>
+                        <tr>
                             <td>Müşteri Oldu</td>
                             <td class="text-end">@ViewBag.Customers</td>
                         </tr>
@@ -88,15 +98,26 @@
 
         <div class="card">
             <div class="card-body">
-                <h5 class="mb-3">Sistem Durumu</h5>
+                <h5 class="mb-3">Bu Ayki Kullanım</h5>
 
-                <div class="d-flex flex-column gap-2">
-                    <div>🟢 Veritabanı Bağlı</div>
-                    <div>🟢 Firma Modülü Aktif</div>
-                    <div>🟢 Mail Modülü Aktif</div>
-                    <div>🟢 Şablon Sistemi Aktif</div>
-                    <div>🟡 SMS Sağlayıcı Test Bekliyor</div>
-                </div>
+                @if (plan != null && usage != null)
+                {
+                    <div class="d-flex flex-column gap-2">
+                        <div>Paket: <strong>@plan.PlanName</strong></div>
+                        <div>🔎 Arama: @usage.SearchCount / @plan.SearchLimit</div>
+                        <div>📧 Mail: @usage.MailCount / @(plan.IsUnlimited ? "sınırsız" : plan.MailLimit)</div>
+                        <div>💬 SMS: @usage.SmsCount / @(plan.IsUnlimited ? "sınırsız" : plan.SmsLimit)</div>
+                        <div>🏢 Firma: @ViewBag.TotalLeads / @(plan.IsUnlimited ? "sınırsız" : plan.LeadLimit)</div>
+                        @if (ViewBag.EndsAt is DateTime end)
+                        {
+                            <div>📅 Bitiş: @end.ToString("dd.MM.yyyy")</div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-muted">Müşteri kullanımları Yönetim ekranında.</div>
+                }
             </div>
         </div>
 

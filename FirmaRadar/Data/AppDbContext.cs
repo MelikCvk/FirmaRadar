@@ -1,13 +1,17 @@
 using FirmaRadar.Models;
+using FirmaRadar.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace FirmaRadar.Data
 {
     public class AppDbContext : DbContext
     {
-        public AppDbContext(DbContextOptions<AppDbContext> options)
+        private readonly SecretProtector _secrets;
+
+        public AppDbContext(DbContextOptions<AppDbContext> options, SecretProtector secrets)
             : base(options)
         {
+            _secrets = secrets;
         }
 
         public DbSet<Tenant> Tenants { get; set; }
@@ -25,6 +29,8 @@ namespace FirmaRadar.Data
         public DbSet<TenantMailTemplatePreference> TenantMailTemplatePreferences { get; set; }
 
         public DbSet<EmailLog> EmailLogs { get; set; }
+        public DbSet<SectorOption> SectorOptions { get; set; }
+        public DbSet<TenantUsage> TenantUsages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -50,7 +56,20 @@ namespace FirmaRadar.Data
             // SmsLog: lead bazlı log sıralaması
             modelBuilder.Entity<SmsLog>()
                 .HasIndex(s => new { s.LeadId, s.SentAt });
+
+            modelBuilder.Entity<TenantUsage>()
+                .HasIndex(x => new { x.TenantId, x.Period })
+                .IsUnique();
+
+            // Müşterilerin mail/SMS şifreleri veritabanında şifreli durur
+            modelBuilder.Entity<TenantMailSetting>().Property(x => x.MailPassword)
+                .HasConversion(v => _secrets.Protect(v), v => _secrets.Unprotect(v));
+            modelBuilder.Entity<TenantSmsSetting>().Property(x => x.Password)
+                .HasConversion(v => _secrets.Protect(v), v => _secrets.Unprotect(v));
+            modelBuilder.Entity<TenantSmsSetting>().Property(x => x.ApiKey)
+                .HasConversion(v => _secrets.Protect(v!), v => _secrets.Unprotect(v));
+            modelBuilder.Entity<TenantSmsSetting>().Property(x => x.ApiSecret)
+                .HasConversion(v => _secrets.Protect(v!), v => _secrets.Unprotect(v));
         }
-        public DbSet<SectorOption> SectorOptions { get; set; }
     }
 }

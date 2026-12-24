@@ -1,4 +1,4 @@
-﻿using FirmaRadar.Data;
+using FirmaRadar.Data;
 using FirmaRadar.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -71,10 +71,11 @@ namespace FirmaRadar.Controllers
 
             setting.ProviderName = model.ProviderName;
             setting.Username = model.Username ?? string.Empty;
-            setting.Password = model.Password ?? string.Empty;
-            setting.ApiKey = model.ApiKey;
-            setting.ApiSecret = model.ApiSecret;
-            setting.CustomerCode = model.CustomerCode;
+
+            // Boş bırakılan şifre kayıtlı olanı silmez
+            if (!string.IsNullOrEmpty(model.Password))
+                setting.Password = model.Password;
+
             setting.Header = model.Header ?? string.Empty;
             setting.IsActive = model.IsActive;
 

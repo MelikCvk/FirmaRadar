@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace FirmaRadar.Models
@@ -14,6 +14,9 @@ namespace FirmaRadar.Models
         public int LeadLimit { get; set; }
         public int MailLimit { get; set; }
         public int SmsLimit { get; set; }
+
+        /// <summary>Aylık Google arama hakkı. Google her aramayı ücretlendirdiği için sınırsız pakette de geçerlidir.</summary>
+        public int SearchLimit { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
         public decimal MonthlyPrice { get; set; }

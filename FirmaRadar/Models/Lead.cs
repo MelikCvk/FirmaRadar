@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace FirmaRadar.Models
@@ -53,6 +53,9 @@ namespace FirmaRadar.Models
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 
         public DateTime? UpdatedAt { get; set; }
+
+        /// <summary>Doluysa firma ileti almak istemiyor; mail ve SMS gönderilmez.</summary>
+        public DateTime? UnsubscribedAt { get; set; }
 
         public Tenant? Tenant { get; set; }
     }

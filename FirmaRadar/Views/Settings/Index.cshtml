@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Http
+@using Microsoft.AspNetCore.Http
 
 @{
     ViewData["Title"] = "Ayarlar";
@@ -40,11 +40,11 @@
     }
 
     <div class="col-md-6 col-xl-4">
-        <a asp-controller="SectorOptions" asp-action="Index" class="fr-settings-card">
-            <div class="fr-settings-icon">🏷️</div>
+        <a asp-controller="Account" asp-action="Password" class="fr-settings-card">
+            <div class="fr-settings-icon">🔑</div>
             <div>
-                <h5>Sektör Yönetimi</h5>
-                <p>Firma arama ekranında kullanılacak sektörleri ekle, düzenle veya pasife al.</p>
+                <h5>Şifre</h5>
+                <p>Giriş şifreni değiştir.</p>
             </div>
         </a>
     </div>
@@ -71,6 +71,16 @@
 
     @if (isSuperAdmin)
     {
+        <div class="col-md-6 col-xl-4">
+            <a asp-controller="SectorOptions" asp-action="Index" class="fr-settings-card">
+                <div class="fr-settings-icon">🏷️</div>
+                <div>
+                    <h5>Sektör Yönetimi</h5>
+                    <p>Bütün müşterilerin arama ekranındaki sektör listesini yönet.</p>
+                </div>
+            </a>
+        </div>
+
         <div class="col-md-6 col-xl-4">
             <a asp-controller="SuperAdmin" asp-action="Index" class="fr-settings-card">
                 <div class="fr-settings-icon">🛡️</div>

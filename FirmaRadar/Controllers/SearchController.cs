@@ -1,4 +1,5 @@
 using FirmaRadar.Data;
+using FirmaRadar.Helpers;
 using FirmaRadar.Models;
 using FirmaRadar.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -7,15 +8,20 @@ namespace FirmaRadar.Controllers
 {
     public class SearchController : Controller
     {
+        /// <summary>Her ilçe × sektör ayrı ve ücretli bir Google aramasıdır.</summary>
+        public const int MaxCallsPerSearch = 30;
+
         private readonly GooglePlacesService _googlePlacesService;
         private readonly AppDbContext _context;
         private readonly LimitService _limitService;
+        private readonly ILogger<SearchController> _logger;
 
-        public SearchController(GooglePlacesService googlePlacesService, AppDbContext context, LimitService limitService)
+        public SearchController(GooglePlacesService googlePlacesService, AppDbContext context, LimitService limitService, ILogger<SearchController> logger)
         {
             _googlePlacesService = googlePlacesService;
             _context = context;
             _limitService = limitService;
+            _logger = logger;
         }
 
         private bool IsSuperAdmin() => HttpContext.Session.GetString("Role") == "SuperAdmin";
@@ -79,53 +85,84 @@ namespace FirmaRadar.Controllers
 
             var districtsToSearch = BuildDistrictList(selectedDistricts);
 
-            try
+            var searches = districtsToSearch.SelectMany(d => sectorsToSearch.Select(s => (District: d, Sector: s))).ToList();
+
+            if (searches.Count > MaxCallsPerSearch)
             {
-                var finalResults = new List<PlaceResult>();
-                var seenPlaceIds = new HashSet<string>();
-
-                foreach (var district in districtsToSearch)
-                {
-                    foreach (var sector in sectorsToSearch)
-                    {
-                        var results = await _googlePlacesService.SearchPlacesAsync(
-                            country.Trim(),
-                            city?.Trim(),
-                            district?.Trim(),
-                            neighborhood?.Trim(),
-                            sector.Trim()
-                        );
-
-                        foreach (var item in results)
-                        {
-                            if (string.IsNullOrWhiteSpace(item.PlaceId))
-                                continue;
-
-                            if (seenPlaceIds.Contains(item.PlaceId))
-                                continue;
-
-                            item.SearchSector = sector;
-                            item.SearchDistrict = district;
-
-                            seenPlaceIds.Add(item.PlaceId);
-                            finalResults.Add(item);
-                        }
-                    }
-                }
-
-                if (!finalResults.Any())
-                {
-                    ViewBag.ApiError = "Bu konum ve sektörler için sonuç bulunamadı.";
-                    return View(new List<PlaceResult>());
-                }
-
-                return View(finalResults);
-            }
-            catch (Exception ex)
-            {
-                ViewBag.ApiError = ex.Message;
+                ViewBag.ApiError = $"Bu seçim {searches.Count} ayrı arama gerektiriyor; tek seferde en fazla {MaxCallsPerSearch} yapılabilir. İlçe veya sektör sayısını azaltın.";
                 return View(new List<PlaceResult>());
             }
+
+            if (!_googlePlacesService.IsConfigured)
+            {
+                ViewBag.ApiError = "Firma arama henüz açılmadı (Google anahtarı tanımlı değil).";
+                return View(new List<PlaceResult>());
+            }
+
+            if (!await _limitService.TryConsumeAsync(CurrentTenantId(), UsageKind.Search, searches.Count))
+            {
+                ViewBag.ApiError = $"Bu arama {searches.Count} arama hakkı gerektiriyor ve bu ayki hakkınız yetmiyor.";
+                return View(new List<PlaceResult>());
+            }
+
+            var finalResults = new List<PlaceResult>();
+            var seenPlaceIds = new HashSet<string>();
+            var failed = 0;
+
+            // Google'a aynı anda en fazla 5 istek
+            foreach (var group in searches.Chunk(5))
+            {
+                var responses = await Task.WhenAll(group.Select(async x =>
+                {
+                    try
+                    {
+                        return (x.District, x.Sector, Results: (List<PlaceResult>?)await _googlePlacesService.SearchPlacesAsync(
+                            country.Trim(), city?.Trim(), x.District, neighborhood?.Trim(), x.Sector));
+                    }
+                    catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+                    {
+                        _logger.LogError(ex, "Google araması başarısız");
+                        return (x.District, x.Sector, Results: null);
+                    }
+                }));
+
+                foreach (var (district, sector, results) in responses)
+                {
+                    if (results == null)
+                    {
+                        failed++;
+                        continue;
+                    }
+
+                    foreach (var item in results)
+                    {
+                        if (string.IsNullOrWhiteSpace(item.PlaceId))
+                            continue;
+
+                        if (seenPlaceIds.Contains(item.PlaceId))
+                            continue;
+
+                        item.SearchSector = sector;
+                        item.SearchDistrict = district;
+
+                        seenPlaceIds.Add(item.PlaceId);
+                        finalResults.Add(item);
+                    }
+                }
+            }
+
+            if (failed > 0)
+                ViewBag.ApiError = failed == searches.Count
+                    ? "Google araması şu an yapılamıyor. Biraz sonra tekrar deneyin."
+                    : $"{searches.Count} aramadan {failed} tanesi yapılamadı; aşağıdaki liste eksik olabilir.";
+
+            if (!finalResults.Any())
+            {
+                ViewBag.ApiError ??= "Bu konum ve sektörler için sonuç bulunamadı.";
+                return View(new List<PlaceResult>());
+            }
+
+            return View(finalResults);
         }
 
         [HttpPost]
@@ -178,6 +215,8 @@ namespace FirmaRadar.Controllers
             int savedCount = 0;
             int skippedCount = 0;
             int limitBlockedCount = 0;
+            var remaining = _limitService.RemainingLeads(tenantId, role);
+            var existing = _context.Leads.Where(x => x.TenantId == tenantId && x.GooglePlaceId != null).Select(x => x.GooglePlaceId!).ToHashSet();
 
             foreach (var place in selectedPlaces)
             {
@@ -187,17 +226,13 @@ namespace FirmaRadar.Controllers
                     continue;
                 }
 
-                var exists = _context.Leads.Any(x =>
-                    x.GooglePlaceId == place.PlaceId &&
-                    x.TenantId == tenantId);
-
-                if (exists)
+                if (existing.Contains(place.PlaceId))
                 {
                     skippedCount++;
                     continue;
                 }
 
-                if (!_limitService.CanAddLead(tenantId, role))
+                if (savedCount >= remaining)
                 {
                     limitBlockedCount++;
                     continue;
@@ -206,26 +241,28 @@ namespace FirmaRadar.Controllers
                 var lead = new Lead
                 {
                     TenantId = IsSuperAdmin() ? null : tenantId,
-                    CompanyName = place.CompanyName ?? "Firma adı bulunamadı",
-                    Phone = place.Phone,
-                    Website = place.Website,
-                    Address = place.Address,
-                    GooglePlaceId = place.PlaceId,
-                    GoogleMapsUrl = place.GoogleMapsUrl,
+                    CompanyName = Text.Cut(place.CompanyName, 250) ?? "Firma adı bulunamadı",
+                    Phone = Text.Cut(place.Phone, 50),
+                    Website = Text.CutUrl(place.Website, 250),
+                    Address = Text.Cut(place.Address, 500),
+                    GooglePlaceId = Text.Cut(place.PlaceId, 250),
+                    GoogleMapsUrl = Text.CutUrl(place.GoogleMapsUrl, 500),
                     Rating = place.Rating,
                     ReviewCount = place.ReviewCount,
-                    City = city,
-                    District = BuildDistrictText(place.SearchDistrict, neighborhood),
-                    Sector = place.SearchSector ?? customSector,
+                    City = Text.Cut(city, 100),
+                    District = Text.Cut(BuildDistrictText(place.SearchDistrict, neighborhood), 100),
+                    Sector = Text.Cut(place.SearchSector ?? customSector, 100),
                     Status = "Yeni",
                     CreatedAt = DateTime.Now
                 };
 
                 _context.Leads.Add(lead);
-                _context.SaveChanges();
+                existing.Add(place.PlaceId);
 
                 savedCount++;
             }
+
+            _context.SaveChanges();
 
             TempData["Success"] = $"{savedCount} firma kaydedildi. {skippedCount} firma atlandı.";
 

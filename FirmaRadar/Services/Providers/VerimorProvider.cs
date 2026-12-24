@@ -30,7 +30,7 @@ namespace FirmaRadar.Services.Sms.Providers
                     new
                     {
                         msg = message,
-                        dest = phone
+                        dest = "90" + phone
                     }
                 }
             };

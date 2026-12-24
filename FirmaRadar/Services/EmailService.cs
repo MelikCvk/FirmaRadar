@@ -1,4 +1,6 @@
-﻿using FirmaRadar.Models;
+using System.Net;
+using FirmaRadar.Helpers;
+using FirmaRadar.Models;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -7,38 +9,46 @@ namespace FirmaRadar.Services
 {
     public class EmailService
     {
-        public async Task SendAsync(
-            TenantMailSetting setting,
-            string toEmail,
-            string subject,
-            string body)
+        public static readonly int[] AllowedPorts = [587, 465, 2525, 25];
+
+        public static MimeMessage BuildMessage(TenantMailSetting setting, string toEmail, string subject, string body, string unsubscribeUrl)
         {
             var message = new MimeMessage();
 
-            message.From.Add(new MailboxAddress(
-                setting.SenderName,
-                setting.MailAddress));
-
+            message.From.Add(new MailboxAddress(setting.SenderName, setting.MailAddress));
             message.To.Add(MailboxAddress.Parse(toEmail));
             message.Subject = subject;
+            message.Headers.Add("List-Unsubscribe", $"<{unsubscribeUrl}>");
+
+            var sender = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(setting.SenderName) ? setting.MailAddress : setting.SenderName);
 
             message.Body = new TextPart("html")
             {
-                Text = body
+                Text = Text.ToHtml(body) +
+                       $"\n<p style=\"margin-top:32px;font-size:12px;color:#6b7480\">Bu e-postayı {sender} gönderdi. " +
+                       $"Bir daha almak istemiyorsanız <a href=\"{WebUtility.HtmlEncode(unsubscribeUrl)}\">listeden çıkabilirsiniz</a>.</p>"
             };
 
-            using var smtp = new SmtpClient();
+            return message;
+        }
 
-            await smtp.ConnectAsync(
-                setting.SmtpHost,
-                setting.SmtpPort,
-                SecureSocketOptions.StartTls);
+        public virtual async Task SendAsync(TenantMailSetting setting, MimeMessage message)
+        {
+            if (!AllowedPorts.Contains(setting.SmtpPort))
+                throw new InvalidOperationException("SMTP portu 587, 465, 2525 veya 25 olmalı.");
 
-            await smtp.AuthenticateAsync(
-                setting.MailAddress,
-                setting.MailPassword);
+            using var smtp = new SmtpClient { Timeout = 20_000 };
 
-            await smtp.SendAsync(message);
+            await smtp.ConnectAsync(setting.SmtpHost, setting.SmtpPort,
+                setting.SmtpPort == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls);
+
+            // Google uygulama şifresini boşluklu gösterir; boşluklar şifreye dahil değildir
+            var password = setting.SmtpHost.Equals("smtp.gmail.com", StringComparison.OrdinalIgnoreCase)
+                ? setting.MailPassword.Replace(" ", "")
+                : setting.MailPassword;
+
+            await smtp.AuthenticateAsync(setting.MailAddress, password);
+            await smtp.SendAsync(new MailKit.SendRequest(message));
             await smtp.DisconnectAsync(true);
         }
     }

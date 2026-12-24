@@ -121,21 +121,15 @@ else
                                     {
                                         if (isHiddenForTenant)
                                         {
-                                            <a asp-controller="MailTemplates"
-                                                   asp-action="ShowSystemTemplate"
-                                                   asp-route-id="@item.Id"
-                                                   class="btn btn-primary btn-sm">
-                                                Aktif Et
-                                            </a>
+                                            <form asp-controller="MailTemplates" asp-action="ShowSystemTemplate" asp-route-id="@item.Id" method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-primary btn-sm">Aktif Et</button>
+                                            </form>
                                         }
                                         else
                                         {
-                                            <a asp-controller="MailTemplates"
-                                                   asp-action="HideSystemTemplate"
-                                                   asp-route-id="@item.Id"
-                                                   class="btn btn-secondary btn-sm">
-                                                Gizle
-                                            </a>
+                                            <form asp-controller="MailTemplates" asp-action="HideSystemTemplate" asp-route-id="@item.Id" method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-secondary btn-sm">Gizle</button>
+                                            </form>
                                         }
                                     }
                                     else

@@ -1,163 +1,148 @@
+using System.Globalization;
 using FirmaRadar.Data;
 using FirmaRadar.Filters;
-using FirmaRadar.Helpers;
-using FirmaRadar.Models;
 using FirmaRadar.Services;
 using FirmaRadar.Services.Sms;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+var tr = CultureInfo.GetCultureInfo("tr-TR");
+CultureInfo.DefaultThreadCurrentCulture = tr;
+CultureInfo.DefaultThreadCurrentUICulture = tr;
+
 var builder = WebApplication.CreateBuilder(args);
+
+var paths = new AppPaths(builder.Configuration["VeriKlasoru"] ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data"));
+
+try
+{
+    paths.EnsureWritable();
+}
+catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+{
+    // Sunucuda App_Data'ya yazma izni yoksa çökmek yerine nedenini söyle
+    var fallback = builder.Build();
+    fallback.Logger.LogCritical(ex, "App_Data klasörüne yazılamıyor");
+    fallback.Run(c => NotReadyPage.WriteAsync(c, "Sunucuda App_Data klasörüne yazma izni verilmesi gerekiyor (Plesk → Dosya Yöneticisi → App_Data → İzinler)."));
+    fallback.Run();
+    return;
+}
+
+// Sunucudaki gizli ayarlar (veritabanı bağlantısı, Google anahtarı)
+builder.Configuration.AddJsonFile(paths.SettingsFile, optional: true, reloadOnChange: false);
+
+builder.Services.AddSingleton(paths);
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(paths.KeysDirectory))
+    .SetApplicationName("firmaradar");
 
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add<RequireLoginFilter>();
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    options.MaxModelBindingCollectionSize = 2000;
 });
 
-builder.Services.AddHttpClient();
-builder.Services.AddMemoryCache();
+// Arama sonucu formunda firma başına 10 alan gider; varsayılan 1024 sınırı 100 firmada doluyordu
+builder.Services.Configure<FormOptions>(o => o.ValueCountLimit = 20_000);
+builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
+    o.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
 
+builder.Services.AddHttpClient();
+builder.Services.ConfigureHttpClientDefaults(b => b.ConfigureHttpClient(c => c.Timeout = TimeSpan.FromSeconds(20)));
+
+builder.Services.AddSingleton<SecretProtector>();
+builder.Services.AddSingleton<AttemptLimiter>();
+builder.Services.AddSingleton<DatabaseInitializer>();
+builder.Services.AddSingleton<UnsubscribeLinks>();
+builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<GooglePlacesService>();
 builder.Services.AddScoped<LimitService>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<SmsProviderFactory>();
 
+builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
-    options.IdleTimeout = TimeSpan.FromHours(8);
+    options.IdleTimeout = TimeSpan.FromHours(1);
+    options.Cookie.Name = "fr_gecici";
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
 });
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"), s => s.EnableRetryOnFailure(3)));
 
 var app = builder.Build();
 
-try
-{
-    using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-    db.Database.Migrate();
-
-    // Subscription plans seed
-    if (!db.SubscriptionPlans.Any())
-    {
-        db.SubscriptionPlans.AddRange(
-            new SubscriptionPlan
-            {
-                PlanName = "Starter",
-                LeadLimit = 500,
-                MailLimit = 100,
-                SmsLimit = 50,
-                MonthlyPrice = 499
-            },
-            new SubscriptionPlan
-            {
-                PlanName = "Pro",
-                LeadLimit = 5000,
-                MailLimit = 2000,
-                SmsLimit = 500,
-                MonthlyPrice = 1499
-            },
-            new SubscriptionPlan
-            {
-                PlanName = "Enterprise",
-                LeadLimit = 0,
-                MailLimit = 0,
-                SmsLimit = 0,
-                MonthlyPrice = 4999,
-                IsUnlimited = true
-            }
-        );
-        db.SaveChanges();
-    }
-
-    // SuperAdmin seed
-    if (!db.AppUsers.Any(x => x.Role == "SuperAdmin"))
-    {
-        db.AppUsers.Add(new AppUser
-        {
-            TenantId = null,
-            FullName = "Super Admin",
-            Email = "admin@firmaradar.com",
-            PasswordHash = PasswordHelper.Hash("Admin123!"),
-            Role = "SuperAdmin",
-            IsActive = true,
-            CreatedAt = DateTime.Now
-        });
-        db.SaveChanges();
-    }
-
-    // System mail templates seed
-    if (!db.MailTemplates.Any(x => x.IsSystemTemplate))
-    {
-        db.MailTemplates.AddRange(
-            new MailTemplate
-            {
-                TemplateName = "İlk Tanıtım Maili",
-                Subject = "{FirmaAdi} için iş geliştirme önerisi",
-                Body = "Merhaba {FirmaAdi},\n\nFirmanızın dijital görünürlüğünü ve müşteri kazanım sürecini güçlendirebilecek çözümlerimiz hakkında size kısa bir bilgi vermek isteriz.\n\nAmacımız, işletmenizin daha fazla potansiyel müşteriye ulaşmasına ve satış süreçlerini daha düzenli yönetmesine yardımcı olmak.\n\nUygun olduğunuz bir zamanda kısa bir görüşme planlayabiliriz.\n\nİyi çalışmalar.",
-                IsSystemTemplate = true,
-                CreatedAt = DateTime.Now
-            },
-            new MailTemplate
-            {
-                TemplateName = "Randevu Talebi",
-                Subject = "{FirmaAdi} için kısa görüşme talebi",
-                Body = "Merhaba {FirmaAdi},\n\nFirmanız için uygun olabilecek çözümlerimizi kısaca anlatmak isteriz.\n\nGörüşmemiz yaklaşık 10-15 dakika sürecektir. Size uygun bir gün ve saat paylaşırsanız memnuniyetle planlama yapabiliriz.\n\nİyi çalışmalar.",
-                IsSystemTemplate = true,
-                CreatedAt = DateTime.Now
-            },
-            new MailTemplate
-            {
-                TemplateName = "Teklif Sonrası Takip",
-                Subject = "{FirmaAdi} teklif süreci hakkında",
-                Body = "Merhaba {FirmaAdi},\n\nDaha önce paylaştığımız teklif ve çözüm önerisiyle ilgili düşüncelerinizi öğrenmek isteriz.\n\nAklınıza takılan bir konu varsa memnuniyetle açıklayabiliriz.\n\nİyi çalışmalar.",
-                IsSystemTemplate = true,
-                CreatedAt = DateTime.Now
-            },
-            new MailTemplate
-            {
-                TemplateName = "Cevap Gelmeyen Lead Takibi",
-                Subject = "{FirmaAdi} ile tekrar iletişime geçmek istedik",
-                Body = "Merhaba {FirmaAdi},\n\nDaha önce sizinle iletişime geçmiştik. Yoğunluğunuzdan dolayı dönüş yapamamış olabilirsiniz.\n\nFirmanız için faydalı olabilecek çözüm önerilerimizi kısa bir görüşmede paylaşmak isteriz.\n\nUygun olduğunuzda bize dönüş yapabilirsiniz.\n\nİyi çalışmalar.",
-                IsSystemTemplate = true,
-                CreatedAt = DateTime.Now
-            },
-            new MailTemplate
-            {
-                TemplateName = "Demo Daveti",
-                Subject = "{FirmaAdi} için demo daveti",
-                Body = "Merhaba {FirmaAdi},\n\nSize sunduğumuz çözümü daha net gösterebilmek için kısa bir demo gerçekleştirmek isteriz.\n\nDemo sırasında sistemin firmanıza nasıl katkı sağlayabileceğini örneklerle gösterebiliriz.\n\nUygun olduğunuz bir zamanı paylaşırsanız planlayalım.\n\nİyi çalışmalar.",
-                IsSystemTemplate = true,
-                CreatedAt = DateTime.Now
-            }
-        );
-        db.SaveChanges();
-    }
-}
-catch (Exception ex)
-{
-    Console.WriteLine("DATABASE INIT HATASI: " + ex.Message);
-}
+await app.Services.GetRequiredService<DatabaseInitializer>().EnsureReadyAsync();
 
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
+app.UseStatusCodePagesWithReExecute("/Home/Error", "?code={0}");
+
+app.Use(async (c, next) =>
+{
+    var h = c.Response.Headers;
+    h.XContentTypeOptions = "nosniff";
+    h.XFrameOptions = "DENY";
+    h["Referrer-Policy"] = "same-origin";
+    await next();
+});
+
 app.UseStaticFiles();
+
+app.Use(async (c, next) =>
+{
+    var db = c.RequestServices.GetRequiredService<DatabaseInitializer>();
+    var ready = await db.EnsureReadyAsync();
+
+    if (c.Request.Path == "/saglik")
+    {
+        c.Response.StatusCode = ready ? 200 : 503;
+        c.Response.ContentType = "text/plain; charset=utf-8";
+        await c.Response.WriteAsync(ready ? "tamam" : db.Problem);
+        return;
+    }
+
+    if (!ready)
+    {
+        await NotReadyPage.WriteAsync(c, db.Problem);
+        return;
+    }
+
+    c.Response.Headers.CacheControl = "no-store";
+    await next();
+});
+
 app.UseRouting();
-
 app.UseSession();
-
-app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Account}/{action=Login}/{id?}");
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
+
+public partial class Program;
+
+static class NotReadyPage
+{
+    public static async Task WriteAsync(HttpContext c, string reason)
+    {
+        // Durum kodu sayfası araya girip gövdeyi değiştirmesin
+        if (c.Features.Get<IStatusCodePagesFeature>() is { } f) f.Enabled = false;
+        c.Response.StatusCode = 503;
+        c.Response.Headers.RetryAfter = "30";
+        c.Response.ContentType = "text/html; charset=utf-8";
+        await c.Response.WriteAsync($"<!DOCTYPE html><html lang=\"tr\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>FirmaRadar hazırlanıyor</title><body style=\"font-family:system-ui;max-width:32rem;margin:15vh auto;padding:0 1rem\"><h1>FirmaRadar hazırlanıyor</h1><p>{System.Net.WebUtility.HtmlEncode(reason)}</p></body></html>");
+    }
+}

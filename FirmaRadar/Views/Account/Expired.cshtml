@@ -1,0 +1,36 @@
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>FirmaRadar — Kullanım süreniz doldu</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="login-wrap">
+        <div class="login-left">
+            <div class="login-form-box">
+                <div class="login-title">Kullanım süreniz doldu</div>
+                <div class="login-subtitle">Verileriniz duruyor. Hesabınız uzatılınca kaldığınız yerden devam edersiniz.</div>
+
+                @if (!string.IsNullOrWhiteSpace((string?)ViewBag.SupportEmail))
+                {
+                    <p>Uzatmak için: <a href="mailto:@ViewBag.SupportEmail">@ViewBag.SupportEmail</a></p>
+                }
+                else
+                {
+                    <p>Uzatmak için bizimle iletişime geçin.</p>
+                }
+                <div class="login-footer"><a href="/Account/Logout">Çıkış yap</a></div>
+
+            </div>
+        </div>
+    </div>
+</body>
+</html>

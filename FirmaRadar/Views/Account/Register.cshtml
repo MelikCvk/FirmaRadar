@@ -254,36 +254,36 @@
                     <div class="alert-danger-custom">@ViewBag.Error</div>
                 }
 
-                <form method="post">
+                <form method="post" asp-antiforgery="true">
                     <div style="margin-bottom:14px;">
                         <label class="login-label">Firma Adı</label>
-                        <input name="companyName" class="login-input" placeholder="Şirket adı" required />
+                        <input name="companyName" value="@ViewBag.CompanyName" maxlength="200" class="login-input" placeholder="Şirket adı" required />
                     </div>
 
                     <div style="margin-bottom:14px;">
                         <label class="login-label">Ad Soyad</label>
-                        <input name="fullName" class="login-input" placeholder="Ad Soyad" required />
+                        <input name="fullName" value="@ViewBag.FullName" maxlength="150" class="login-input" placeholder="Ad Soyad" required />
                     </div>
 
                     <div style="margin-bottom:14px;">
                         <label class="login-label">E-posta</label>
-                        <input name="email" type="email" class="login-input"
+                        <input name="email" value="@ViewBag.Email" type="email" class="login-input"
                                placeholder="ornek@firma.com" required />
                     </div>
 
                     <div style="margin-bottom:20px;">
                         <label class="login-label">
-                            Şifre <small>(en az 6 karakter)</small>
+                            Şifre <small>(en az 8 karakter)</small>
                         </label>
                         <input name="password" type="password" class="login-input"
-                               minlength="6" required />
+                               minlength="8" autocomplete="new-password" required />
                     </div>
 
                     <button type="submit" class="login-btn">Hesap Oluştur</button>
                 </form>
 
                 <div class="login-footer">
-                    <a href="/Account/Login">← Giriş sayfasına dön</a>
+                    <a href="/Account/Login">← Giriş sayfasına dön</a> · <a href="/Home/Privacy">Gizlilik</a>
                 </div>
 
             </div>
@@ -304,13 +304,13 @@
                     <div class="login-check-item">
                         <div class="login-check-icon">✓</div>
                         <div class="login-check-text">
-                            Google Maps'ten 100 firma arama (deneme)
+                            Google Haritalar'dan sektör ve ilçeye göre firma arama
                         </div>
                     </div>
                     <div class="login-check-item">
                         <div class="login-check-icon">✓</div>
                         <div class="login-check-text">
-                            Otomatik mail ve SMS gönderimi
+                            Kendi mail ve SMS hesabınızla gönderim
                         </div>
                     </div>
                     <div class="login-check-item">

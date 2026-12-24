@@ -1,4 +1,6 @@
-﻿namespace FirmaRadar.Helpers
+using FirmaRadar.Models;
+
+namespace FirmaRadar.Helpers
 {
     public static class LeadStatuses
     {
@@ -13,6 +15,15 @@
             "Müşteri Oldu",
             "İlgilenmedi"
         };
+
+        /// <summary>İleti gönderilince durumu ilerletir; "Müşteri Oldu" gibi ileri bir durumu geri çevirmez.</summary>
+        public static void MarkContacted(Lead lead, string status)
+        {
+            if (lead.Status is "Yeni" or "Mail Atıldı" or "SMS Gönderildi")
+                lead.Status = status;
+
+            lead.UpdatedAt = DateTime.Now;
+        }
 
         public static string BadgeClass(string? status)
         {

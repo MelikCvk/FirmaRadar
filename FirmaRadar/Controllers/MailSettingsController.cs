@@ -1,5 +1,6 @@
-﻿using FirmaRadar.Data;
+using FirmaRadar.Data;
 using FirmaRadar.Models;
+using FirmaRadar.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FirmaRadar.Controllers
@@ -69,11 +70,21 @@ namespace FirmaRadar.Controllers
                 _context.TenantMailSettings.Add(setting);
             }
 
-            setting.SmtpHost = model.SmtpHost;
+            if (!EmailService.AllowedPorts.Contains(model.SmtpPort))
+            {
+                TempData["Error"] = "SMTP portu 587, 465, 2525 veya 25 olmalı.";
+                return RedirectToAction("Index");
+            }
+
+            setting.SmtpHost = (model.SmtpHost ?? string.Empty).Trim();
             setting.SmtpPort = model.SmtpPort;
-            setting.MailAddress = model.MailAddress;
-            setting.MailPassword = model.MailPassword;
-            setting.SenderName = model.SenderName;
+            setting.MailAddress = (model.MailAddress ?? string.Empty).Trim();
+
+            // Boş bırakılan şifre kayıtlı olanı silmez
+            if (!string.IsNullOrEmpty(model.MailPassword))
+                setting.MailPassword = model.MailPassword;
+
+            setting.SenderName = (model.SenderName ?? string.Empty).Trim();
 
             _context.SaveChanges();
 

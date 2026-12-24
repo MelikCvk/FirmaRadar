@@ -1,4 +1,4 @@
-﻿@model FirmaRadar.Models.TenantMailSetting
+@model FirmaRadar.Models.TenantMailSetting
 
 @{
     ViewData["Title"] = "Mail Ayarları";
@@ -28,8 +28,6 @@
         <form method="post" asp-controller="MailSettings" asp-action="Index">
             @Html.AntiForgeryToken()
 
-            <input type="hidden" asp-for="Id" />
-            <input type="hidden" asp-for="TenantId" />
 
             <div class="row g-3">
                 <div class="col-md-6">
@@ -52,7 +50,8 @@
 
                 <div class="col-md-6">
                     <label class="form-label">Mail Şifresi / Uygulama Şifresi</label>
-                    <input asp-for="MailPassword" type="password" class="form-control" />
+                    <input asp-for="MailPassword" type="password" class="form-control" autocomplete="off" required="@(string.IsNullOrEmpty(Model.MailPassword))" placeholder="@(string.IsNullOrEmpty(Model.MailPassword) ? "" : "Kayıtlı · değiştirmek için yazın")" />
+                    <div class="form-text">Gmail için normal şifreniz çalışmaz; Google hesabınızdan "uygulama şifresi" oluşturun.</div>
                     <span asp-validation-for="MailPassword" class="text-danger small"></span>
                 </div>
 
@@ -75,7 +74,3 @@
         </form>
     </div>
 </div>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}

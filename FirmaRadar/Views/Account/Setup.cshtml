@@ -1,0 +1,51 @@
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>FirmaRadar — İlk kurulum</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="login-wrap">
+        <div class="login-left">
+            <div class="login-form-box">
+                <div class="login-title">İlk kurulum</div>
+                <div class="login-subtitle">Yönetici hesabını açın. Kod, sunucudaki <strong>App_Data/kurulum-kodu.txt</strong> dosyasındadır.</div>
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert-danger-custom">@ViewBag.Error</div>
+                }
+
+                <form method="post" asp-antiforgery="true">
+                    <div class="mb-3">
+                        <label class="login-label" for="code">Kurulum kodu</label>
+                        <input id="code" name="code" autocomplete="off" class="login-input" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="login-label" for="fullName">Ad soyad</label>
+                        <input id="fullName" name="fullName" value="@ViewBag.FullName" maxlength="150" class="login-input" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="login-label" for="email">E-posta</label>
+                        <input id="email" name="email" type="email" value="@ViewBag.Email" maxlength="150" class="login-input" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="login-label" for="password">Şifre (en az 8 karakter)</label>
+                        <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" class="login-input" required />
+                    </div>
+                    <button type="submit" class="login-btn">Hesabı Aç</button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</body>
+</html>

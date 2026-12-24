@@ -29,7 +29,10 @@
 
             <nav class="fr-menu">
                 <a asp-controller="Home" asp-action="Index" class="fr-menu-item">📊 Panel</a>
-                <a asp-controller="SuperAdmin" asp-action="Index" class="fr-menu-item">🛡️ SuperAdmin</a>
+                @if (Context.Session.GetString("Role") == "SuperAdmin")
+                {
+                    <a asp-controller="SuperAdmin" asp-action="Index" class="fr-menu-item">🛡️ Yönetim</a>
+                }
                 <a asp-controller="Leads" asp-action="Index" class="fr-menu-item">🏢 Firmalar</a>
                 <a asp-controller="Leads" asp-action="Create" class="fr-menu-item">➕ Firma Ekle</a>
                 <a asp-controller="Search" asp-action="Index" class="fr-menu-item">🔎 Firma Ara</a>

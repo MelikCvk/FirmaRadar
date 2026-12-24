@@ -1,7 +1,25 @@
-﻿@model List<FirmaRadar.Models.Tenant>
+@model List<FirmaRadar.Models.Tenant>
+
+@{
+    ViewData["Title"] = "Yönetim";
+    var plans = (List<SubscriptionPlan>)ViewBag.Plans;
+    var users = (ILookup<int, AppUser>)ViewBag.Users;
+    var ends = (Dictionary<int, DateTime?>)ViewBag.Ends;
+    var leadCounts = (Dictionary<int, int>)ViewBag.LeadCounts;
+}
 
 <h2 class="page-title">SuperAdmin Paneli</h2>
 <p class="page-subtitle">Tüm müşterileri, kullanıcıları ve sistem kullanımını yönet.</p>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
 
 <div class="row">
     <div class="col-md-3 mb-3">
@@ -33,38 +51,111 @@
     </div>
 </div>
 
-<h5 class="mt-4">Müşteri Firmalar</h5>
+<h5 class="mt-4">Müşteriler</h5>
+<p class="text-muted">Bitiş tarihi boşsa süresizdir. Süre dolunca müşteri yalnızca "süreniz doldu" sayfasını görür, verisi silinmez.</p>
 
-<table class="table table-bordered table-striped">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Firma</th>
-            <th>Paket</th>
-            <th>Durum</th>
-            <th>Kayıt Tarihi</th>
-        </tr>
-    </thead>
+@if (!Model.Any())
+{
+    <div class="card"><div class="card-body text-muted">Henüz müşteri yok.</div></div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body p-0 table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Firma</th>
+                        <th>Kayıt</th>
+                        <th>Paket, bitiş, durum</th>
+                        <th>Kullanıcılar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var end = ends.GetValueOrDefault(item.Id);
+                        <tr>
+                            <td>
+                                <strong>@item.CompanyName</strong>
+                                <div class="text-muted small">@leadCounts.GetValueOrDefault(item.Id) firma</div>
+                                @if (end < DateTime.Now)
+                                {
+                                    <span class="badge bg-warning text-dark">Süresi doldu</span>
+                                }
+                            </td>
+                            <td class="small">@item.CreatedAt.ToString("dd.MM.yyyy")</td>
+                            <td>
+                                <form method="post" asp-controller="SuperAdmin" asp-action="UpdateTenant" asp-route-id="@item.Id" class="d-flex flex-wrap gap-2 align-items-center">
+                                    <select name="packageName" class="form-select form-select-sm w-auto" aria-label="Paket">
+                                        @foreach (var plan in plans)
+                                        {
+                                            <option value="@plan.PlanName" selected="@(plan.PlanName == item.PackageName)">@plan.PlanName</option>
+                                        }
+                                    </select>
+                                    <input type="date" name="endsAt" value="@end?.ToString("yyyy-MM-dd")" class="form-control form-control-sm w-auto" aria-label="Bitiş tarihi" />
+                                    <select name="isActive" class="form-select form-select-sm" style="width:6rem" aria-label="Durum">
+                                        <option value="true" selected="@item.IsActive">Aktif</option>
+                                        <option value="false" selected="@(!item.IsActive)">Kapalı</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">Kaydet</button>
+                                </form>
+                            </td>
+                            <td>
+                                @foreach (var user in users[item.Id])
+                                {
+                                    <form method="post" asp-controller="SuperAdmin" asp-action="ResetPassword" class="d-flex gap-2 align-items-center"
+                                          onsubmit="return confirm('Bu kullanıcının şifresi değişecek ve açık oturumu kapanacak. Onaylıyor musunuz?')">
+                                        <input type="hidden" name="userId" value="@user.Id" />
+                                        <span class="small">@user.Email</span>
+                                        <button type="submit" class="btn btn-secondary btn-sm">Geçici şifre</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
 
-    <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>@item.Id</td>
-                <td>@item.CompanyName</td>
-                <td>@item.PackageName</td>
-                <td>
-                    @if (item.IsActive)
-                    {
-                        <span class="badge bg-success">Aktif</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-danger">Pasif</span>
-                    }
-                </td>
-                <td>@item.CreatedAt</td>
-            </tr>
-        }
-    </tbody>
-</table>
+<h5 class="mt-4">Paketler</h5>
+<p class="text-muted">Sınırlar aylıktır (firma sayısı toplamdır). Arama sınırı sınırsız pakette de geçerlidir, çünkü Google her aramayı ücretlendirir.</p>
+
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Paket</th>
+                    <th>Firma · Arama · Mail · SMS · Aylık fiyat (TL)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var plan in plans)
+                {
+                    <tr>
+                        <td>
+                            <strong>@plan.PlanName</strong>
+                            @if (plan.IsUnlimited)
+                            {
+                                <div class="text-muted small">Firma, mail, SMS sınırsız</div>
+                            }
+                        </td>
+                        <td>
+                            <form method="post" asp-controller="SuperAdmin" asp-action="UpdatePlan" asp-route-id="@plan.Id" class="d-flex flex-wrap gap-2 align-items-center">
+                                <input type="number" min="0" name="leadLimit" value="@plan.LeadLimit" class="form-control form-control-sm" style="width:6.5rem" aria-label="Firma sınırı" required />
+                                <input type="number" min="0" name="searchLimit" value="@plan.SearchLimit" class="form-control form-control-sm" style="width:6.5rem" aria-label="Arama sınırı" required />
+                                <input type="number" min="0" name="mailLimit" value="@plan.MailLimit" class="form-control form-control-sm" style="width:6.5rem" aria-label="Mail sınırı" required />
+                                <input type="number" min="0" name="smsLimit" value="@plan.SmsLimit" class="form-control form-control-sm" style="width:6.5rem" aria-label="SMS sınırı" required />
+                                <input type="text" inputmode="decimal" name="monthlyPrice" value="@plan.MonthlyPrice.ToString("0.##")" class="form-control form-control-sm" style="width:6.5rem" aria-label="Aylık fiyat" required />
+                                <button type="submit" class="btn btn-primary btn-sm">Kaydet</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

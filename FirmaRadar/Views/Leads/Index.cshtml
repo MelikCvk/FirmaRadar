@@ -65,7 +65,7 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div class="text-muted">
-        Toplam @Model.Count firma listeleniyor.
+        Toplam @ViewBag.Total firma@(ViewBag.Pages > 1 ? $" · sayfa {ViewBag.Page}/{ViewBag.Pages}" : "")
     </div>
 
     <a asp-controller="Leads" asp-action="Create" class="btn btn-primary">
@@ -100,7 +100,7 @@
                                 @if (!string.IsNullOrWhiteSpace(item.Website))
                                 {
                                     <div>
-                                        <a href="@item.Website" target="_blank" class="text-muted small">
+                                        <a href="@Text.SafeUrl(item.Website)" target="_blank" rel="noopener noreferrer" class="text-muted small">
                                             @item.Website
                                         </a>
                                     </div>
@@ -115,6 +115,10 @@
                                 <span class="fr-status @LeadStatuses.BadgeClass(item.Status)">
                                     @item.Status
                                 </span>
+                                @if (item.UnsubscribedAt != null)
+                                {
+                                    <div class="text-muted small">İleti istemiyor</div>
+                                }
                             </td>
 
                             <td>
@@ -164,3 +168,21 @@
 
     </div>
 </div>
+
+@if (ViewBag.Pages > 1)
+{
+    <div class="d-flex justify-content-between mt-3">
+        <div>
+            @if (ViewBag.Page > 1)
+            {
+                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-page="@(ViewBag.Page - 1)" class="btn btn-secondary">← Önceki</a>
+            }
+        </div>
+        <div>
+            @if (ViewBag.Page < ViewBag.Pages)
+            {
+                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-page="@(ViewBag.Page + 1)" class="btn btn-secondary">Sonraki →</a>
+            }
+        </div>
+    </div>
+}

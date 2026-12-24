@@ -1,4 +1,4 @@
-﻿using FirmaRadar.Models;
+using FirmaRadar.Models;
 using System.Text;
 using System.Text.Json;
 
@@ -15,6 +15,8 @@ namespace FirmaRadar.Services
             _configuration = configuration;
         }
 
+        public bool IsConfigured => !string.IsNullOrWhiteSpace(_configuration["GoogleApi:ApiKey"]);
+
         public async Task<List<PlaceResult>> SearchPlacesAsync(
             string country,
             string? city,
@@ -25,7 +27,7 @@ namespace FirmaRadar.Services
             var apiKey = _configuration["GoogleApi:ApiKey"];
 
             if (string.IsNullOrWhiteSpace(country))
-                throw new Exception("Ülke bilgisi zorunludur.");
+                throw new ArgumentException("Ülke bilgisi zorunludur.", nameof(country));
 
             var parts = new List<string>();
 
@@ -73,7 +75,7 @@ namespace FirmaRadar.Services
             var json = await response.Content.ReadAsStringAsync();
 
             if (!response.IsSuccessStatusCode)
-                throw new Exception(json);
+                throw new HttpRequestException($"Google {(int)response.StatusCode}: {json}");
 
             using var doc = JsonDocument.Parse(json);
             var list = new List<PlaceResult>();

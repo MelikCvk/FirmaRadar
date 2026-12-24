@@ -44,18 +44,17 @@ namespace FirmaRadar.Services.Sms.Providers
                     // Mutlucell: status=0 başarı, diğerleri hata
                     isSuccess = response.IsSuccessStatusCode && statusValue == "0";
                 }
-                catch
+                catch (System.Xml.XmlException)
                 {
-                    // XML parse olmadıysa ERROR kontrolü yap
-                    isSuccess = response.IsSuccessStatusCode &&
-                                !result.Contains("ERROR", StringComparison.OrdinalIgnoreCase) &&
-                                !result.Contains("error", StringComparison.OrdinalIgnoreCase);
+                    // Düz metin yanıt: başarılıysa "$paketId#kredi", değilse yalnızca hata kodu (20, 23, 30 ...)
+                    statusValue = result.Trim();
+                    isSuccess = response.IsSuccessStatusCode && statusValue.StartsWith('$');
                 }
 
                 return new SmsResult
                 {
                     IsSuccess = isSuccess,
-                    Message = isSuccess ? "SMS gönderildi." : $"Mutlucell hata: {statusValue} | {result}",
+                    Message = isSuccess ? "SMS gönderildi." : $"Mutlucell hata: {statusValue}",
                     RawResponse = result
                 };
             }

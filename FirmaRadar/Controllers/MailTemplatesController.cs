@@ -164,6 +164,7 @@ namespace FirmaRadar.Controllers
             return RedirectToAction("Index");
         }
 
+        [HttpPost]
         public IActionResult HideSystemTemplate(int id)
         {
             var tenantId = CurrentTenantId();
@@ -199,6 +200,7 @@ namespace FirmaRadar.Controllers
             return RedirectToAction("Index");
         }
 
+        [HttpPost]
         public IActionResult ShowSystemTemplate(int id)
         {
             var tenantId = CurrentTenantId();

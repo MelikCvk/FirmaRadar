@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Çalışma verisi ve gizli ayarlar (sunucuda durur, asla commit edilmez)
+App_Data/
+appsettings.Local.json
+yayin/
+*.zip
+*.bak
