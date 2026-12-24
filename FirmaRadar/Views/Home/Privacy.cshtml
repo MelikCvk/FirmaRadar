@@ -1,3 +1,4 @@
+@model FirmaRadar.Services.SiteSettings
 @{
     Layout = null;
 }
@@ -7,29 +8,56 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>FirmaRadar — Gizlilik</title>
+    <title>FirmaRadar — Gizlilik ve KVKK</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
 </head>
 <body>
     <div class="login-wrap">
         <div class="login-left">
-            <div class="login-form-box">
-                <div class="login-title">Gizlilik</div>
-                <div class="login-subtitle">FirmaRadar hangi bilgileri tutar?</div>
+            <div class="login-form-box" style="max-width:46rem">
+                <div class="login-title">Gizlilik ve KVKK</div>
+                <div class="login-subtitle">Hangi bilgileri, neden tutuyoruz?</div>
 
-                <p><strong>Hesap:</strong> Firma adınız, ad soyadınız, e-postanız ve geri çevrilemeyecek biçimde özetlenmiş şifreniz.</p>
-                <p><strong>Firma kayıtları:</strong> Eklediğiniz ya da Google Haritalar aramasından kaydettiğiniz firma bilgileri ve notlarınız. Yalnızca sizin hesabınız ve sistem yöneticisi görebilir.</p>
-                <p><strong>Gönderim ayarları:</strong> Mail ve SMS sağlayıcı şifreleriniz şifreli saklanır, yalnızca sizin gönderimlerinizde kullanılır.</p>
-                <p><strong>Çerezler:</strong> Yalnızca girişinizin açık kalması ve formların güvenliği için kullanılır; reklam ya da izleme çerezi yoktur.</p>
-                <p><strong>İleti almak istemeyenler:</strong> Gönderilen her mailde listeden çıkma bağlantısı bulunur.</p>
-                @if (!string.IsNullOrWhiteSpace((string?)ViewBag.SupportEmail))
-                {
-                    <p>Bilgi ve silme talepleri için: <a href="mailto:@ViewBag.SupportEmail">@ViewBag.SupportEmail</a></p>
-                }
-                <div class="login-footer"><a href="/">Ana sayfa</a></div>
-
+                <h2 class="h6 mt-4">Veri sorumlusu</h2>
+                <p>
+                    @(Model["Unvan"] == "" ? "FirmaRadar" : Model["Unvan"])
+                    @if (Model["Adres"] != "")
+                    {
+                        <br />
+                        @Model["Adres"]
+                    }
+                    @if (Model["Vergi"] != "")
+                    {
+                        <br />
+                        @Model["Vergi"]
+                    }
+                    @if (Model["Telefon"] != "")
+                    {
+                        <br />
+                        @Model["Telefon"]
+                    }
+                    @if (Model.SupportEmail != "")
+                    {
+                        <br />
+                        <a href="mailto:@Model.SupportEmail">@Model.SupportEmail</a>
+                    }
+                </p>
+                <h2 class="h6 mt-4">Hesap bilgileri</h2>
+                <p>Firma adınız, ad soyadınız, e-postanız ve geri çevrilemeyecek biçimde özetlenmiş şifreniz. Hizmeti sunmak ve sizinle iletişim kurmak için işlenir. Kullanım şartlarını kabul ettiğiniz an ve IP adresiniz kanıt olarak saklanır.</p>
+                <h2 class="h6 mt-4">Panele eklediğiniz firmalar</h2>
+                <p>Kaydettiğiniz firma bilgileri ve notlarınız yalnızca sizin hesabınızda görünür; bakım ve destek için sistem yöneticisi erişebilir. Bu kayıtların veri sorumlusu sizsiniz, FirmaRadar sizin adınıza saklar.</p>
+                <p>Bir firmayı kaydettiğinizde, o firmanın herkese açık internet sitesinde yazan iletişim e-postası otomatik aranır.</p>
+                <h2 class="h6 mt-4">Gönderim ayarları</h2>
+                <p>Mail ve SMS sağlayıcı şifreleriniz şifreli saklanır, yalnızca sizin gönderimlerinizde kullanılır.</p>
+                <h2 class="h6 mt-4">Paylaşım</h2>
+                <p>Firma araması Google Haritalar hizmetine, ödemeler PayTR'ye, SMS'ler seçtiğiniz SMS sağlayıcısına iletilir. Kart bilgisi FirmaRadar'a ulaşmaz. Bilgileriniz reklam için satılmaz.</p>
+                <h2 class="h6 mt-4">Çerezler</h2>
+                <p>Yalnızca girişinizin açık kalması ve formların güvenliği için kullanılır; reklam ya da izleme çerezi yoktur.</p>
+                <h2 class="h6 mt-4">Haklarınız</h2>
+                <p>KVKK'nın 11. maddesi uyarınca verilerinize erişme, düzeltme ve silinmesini isteme hakkınız vardır. Talebinizi yukarıdaki iletişim adresine gönderin.</p>
+                <p>FirmaRadar üzerinden ileti aldıysanız ve istemiyorsanız maildeki "listeden çıkabilirsiniz" bağlantısını kullanın.</p>
+                <div class="login-footer"><a href="/">Ana sayfa</a> · <a href="/Home/Privacy">Gizlilik ve KVKK</a> · <a href="/Home/Terms">Kullanım şartları</a> · <a href="/Home/Sales">Satış ve iade</a></div>
             </div>
         </div>
     </div>

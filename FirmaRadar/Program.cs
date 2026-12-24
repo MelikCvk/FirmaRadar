@@ -52,12 +52,20 @@ builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o
     o.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
 
 builder.Services.AddHttpClient();
+builder.Services.AddHttpContextAccessor();
 builder.Services.ConfigureHttpClientDefaults(b => b.ConfigureHttpClient(c => c.Timeout = TimeSpan.FromSeconds(20)));
 
 builder.Services.AddSingleton<SecretProtector>();
 builder.Services.AddSingleton<AttemptLimiter>();
 builder.Services.AddSingleton<DatabaseInitializer>();
 builder.Services.AddSingleton<UnsubscribeLinks>();
+builder.Services.AddSingleton<SiteSettings>();
+builder.Services.AddSingleton<SystemMailer>();
+builder.Services.AddSingleton<BulkWorker>();
+builder.Services.AddHostedService(s => s.GetRequiredService<BulkWorker>());
+builder.Services.AddScoped<MessageSender>();
+builder.Services.AddScoped<AuditService>();
+builder.Services.AddScoped<PaytrService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<GooglePlacesService>();
 builder.Services.AddScoped<LimitService>();
@@ -100,7 +108,8 @@ app.Use(async (c, next) =>
 {
     var h = c.Response.Headers;
     h.XContentTypeOptions = "nosniff";
-    h.XFrameOptions = "DENY";
+    // PayTR, ödeme sonucunu kendi çerçevesinin içinde açabilir; yalnızca kendi sayfamızın içinde izin verilir
+    h.XFrameOptions = c.Request.Path.StartsWithSegments("/Billing/Result") ? "SAMEORIGIN" : "DENY";
     h["Referrer-Policy"] = "same-origin";
     await next();
 });
@@ -133,9 +142,8 @@ app.Use(async (c, next) =>
 app.UseRouting();
 app.UseSession();
 
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapControllerRoute("tanitim", "", new { controller = "Landing", action = "Index" });
+app.MapControllerRoute("default", "{controller}/{action=Index}/{id?}");
 
 app.Run();
 

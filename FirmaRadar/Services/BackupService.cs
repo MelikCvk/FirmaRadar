@@ -31,7 +31,15 @@ namespace FirmaRadar.Services
                 if (File.Exists(file)) return;
 
                 using var scope = services.CreateScope();
-                Copy(scope.ServiceProvider.GetRequiredService<AppDbContext>(), file);
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                Copy(db, file);
+
+                // Eski kayıtlar veritabanını şişirmesin
+                var month = DateTime.Now.AddDays(-30);
+                var year = DateTime.Now.AddYears(-1);
+                db.ErrorLogs.Where(x => x.CreatedAt < month).ExecuteDelete();
+                db.AuditLogs.Where(x => x.CreatedAt < year).ExecuteDelete();
+                db.PasswordResetTokens.Where(x => x.ExpiresAt < month).ExecuteDelete();
 
                 foreach (var old in Directory.GetFiles(paths.BackupDirectory, "gunluk-*.db").OrderDescending().Skip(Keep))
                     File.Delete(old);

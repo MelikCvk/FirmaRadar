@@ -32,6 +32,17 @@ namespace FirmaRadar.Services
             return message;
         }
 
+        /// <summary>FirmaRadar'ın kendi maili (şifre sıfırlama, demo talebi bildirimi).</summary>
+        public static MimeMessage BuildSystemMessage(TenantMailSetting setting, string toEmail, string subject, string text)
+        {
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(setting.SenderName, setting.MailAddress));
+            message.To.Add(MailboxAddress.Parse(toEmail));
+            message.Subject = subject;
+            message.Body = new TextPart("plain") { Text = text };
+            return message;
+        }
+
         public virtual async Task SendAsync(TenantMailSetting setting, MimeMessage message)
         {
             if (!AllowedPorts.Contains(setting.SmtpPort))

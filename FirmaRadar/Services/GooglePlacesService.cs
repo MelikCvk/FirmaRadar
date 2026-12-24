@@ -7,15 +7,15 @@ namespace FirmaRadar.Services
     public class GooglePlacesService
     {
         private readonly HttpClient _httpClient;
-        private readonly IConfiguration _configuration;
+        private readonly SiteSettings _settings;
 
-        public GooglePlacesService(HttpClient httpClient, IConfiguration configuration)
+        public GooglePlacesService(HttpClient httpClient, SiteSettings settings)
         {
             _httpClient = httpClient;
-            _configuration = configuration;
+            _settings = settings;
         }
 
-        public bool IsConfigured => !string.IsNullOrWhiteSpace(_configuration["GoogleApi:ApiKey"]);
+        public bool IsConfigured => !string.IsNullOrWhiteSpace(_settings.GoogleKey);
 
         public async Task<List<PlaceResult>> SearchPlacesAsync(
             string country,
@@ -24,7 +24,7 @@ namespace FirmaRadar.Services
             string? neighborhood,
             string? sector)
         {
-            var apiKey = _configuration["GoogleApi:ApiKey"];
+            var apiKey = _settings.GoogleKey;
 
             if (string.IsNullOrWhiteSpace(country))
                 throw new ArgumentException("Ülke bilgisi zorunludur.", nameof(country));

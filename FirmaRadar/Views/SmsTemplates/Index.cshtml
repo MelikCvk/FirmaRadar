@@ -1,0 +1,46 @@
+@model List<SmsTemplate>
+
+@{
+    ViewData["Title"] = "SMS Şablonları";
+}
+
+<h2 class="page-title">SMS Şablonları</h2>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="post" asp-action="Create">
+            <div class="mb-3">
+                <label class="form-label" for="templateName">Şablon adı</label>
+                <input id="templateName" name="templateName" class="form-control" maxlength="150" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="message">Mesaj (en fazla 160 karakter)</label>
+                <textarea id="message" name="message" class="form-control" rows="3" maxlength="160" required></textarea>
+                <div class="form-text">{FirmaAdi}, {Il} ve {Ilce} yazarsan yerine firmanın bilgisi gelir.</div>
+            </div>
+            <button type="submit" class="btn btn-primary">Şablon Ekle</button>
+        </form>
+    </div>
+</div>
+
+@foreach (var x in Model)
+{
+    <div class="card mb-2">
+        <div class="card-body d-flex justify-content-between align-items-center gap-3">
+            <div><strong>@x.TemplateName</strong><div class="text-muted small">@x.Message</div></div>
+            <form method="post" asp-action="Delete" asp-route-id="@x.Id" onsubmit="return confirm('Şablon silinsin mi?')">
+                <button type="submit" class="btn btn-danger btn-sm">Sil</button>
+            </form>
+        </div>
+    </div>
+}

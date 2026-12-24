@@ -1,0 +1,33 @@
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FirmaRadar — Şifremi unuttum</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="login-wrap">
+        <div class="login-left">
+            <div class="login-form-box">
+                <div class="login-title">Şifremi unuttum</div>
+                <div class="login-subtitle">E-postanızı yazın, yeni şifre bağlantısı gönderelim.</div>
+
+                <form method="post" asp-antiforgery="true">
+                    <div class="mb-3">
+                        <label class="login-label" for="email">E-posta</label>
+                        <input id="email" name="email" type="email" class="login-input" required />
+                    </div>
+                    <button type="submit" class="login-btn">Bağlantı Gönder</button>
+                </form>
+                <div class="login-footer"><a href="/Account/Login">← Giriş</a></div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

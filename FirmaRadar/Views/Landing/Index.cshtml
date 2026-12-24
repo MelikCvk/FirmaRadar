@@ -1,0 +1,140 @@
+@model List<SubscriptionPlan>
+@{
+    Layout = null;
+    bool open = ViewBag.RegistrationOpen;
+    string support = ViewBag.SupportEmail;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FirmaRadar · Yeni müşterini haritada bul</title>
+    <meta name="description" content="İl, ilçe ve sektör seç; firmaları telefon, site ve e-postasıyla listele, mail ve SMS ile ulaş, satışını tek panelden takip et. 14 gün ücretsiz." />
+    <meta property="og:title" content="FirmaRadar · Yeni müşterini haritada bul" />
+    <meta property="og:description" content="Firmaları bul, e-postalarını topla, mail ve SMS ile ulaş." />
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="stylesheet" href="~/css/tanitim.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="ust">
+        <a href="/" class="marka">FirmaRadar</a>
+        <nav>
+            <a href="#nasil">Nasıl çalışır</a>
+            <a href="#fiyat">Fiyatlar</a>
+            <a href="/Account/Login" class="dugme cizgi">Giriş</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="giris">
+            <div>
+                <h1>Yeni müşterini haritada bul.</h1>
+                <p>İl, ilçe ve sektör seç. Firmalar telefonu, sitesi ve e-postasıyla listene gelsin. Mail ve SMS'ini aynı yerden gönder.</p>
+                <div class="dugmeler">
+                    @if (open)
+                    {
+                        <a href="/Account/Register" class="dugme">14 gün ücretsiz dene</a>
+                    }
+                    <a href="#demo" class="dugme cizgi">Beni arayın</a>
+                </div>
+                @if (open)
+                {
+                    <p class="kucuk">Kart bilgisi istenmez.</p>
+                }
+            </div>
+            <div class="ornek" aria-hidden="true">
+                <div class="ornek-ust">Diş Kliniği · Kadıköy</div>
+                <div class="satir"><b>Örnek Diş Kliniği</b><span>0216 000 00 00</span><i>info@ornekdis.com</i></div>
+                <div class="satir"><b>Deneme Ağız ve Diş</b><span>0532 000 00 00</span><i>E-posta aranıyor</i></div>
+                <div class="satir"><b>Numune Polikliniği</b><span>0216 000 00 01</span><i>iletisim@numune.com</i></div>
+                <div class="ornek-not">Örnek ekran</div>
+            </div>
+        </section>
+
+        <section id="nasil">
+            <h2>Üç adımda ilk listeni çıkar</h2>
+            <ol class="adimlar">
+                <li><h3>Ara</h3><p>276 sektörden seç ya da kendin yaz. İstersen birkaç ilçeyi birlikte tara.</p></li>
+                <li><h3>Kaydet</h3><p>Firmalar listene eklenir. Sitesi olanların e-postası arka planda aranır.</p></li>
+                <li><h3>Ulaş</h3><p>Hazır şablonla mail veya SMS gönder, kim müşteri oldu tek ekrandan izle.</p></li>
+            </ol>
+        </section>
+
+        <section>
+            <h2>Günlük satış işini kolaylaştırır</h2>
+            <ul class="ozellikler">
+                <li><h3>Kendi hesabından gönderim</h3><p>Mail kendi adresinden, SMS kendi onaylı başlığından gider. Netgsm, İleti Merkezi, Verimor ve Mutlucell desteklenir.</p></li>
+                <li><h3>Aynı firmaya iki kez gitmez</h3><p>Aynı iletiyi almış firma ve listeden çıkmış olan kendiliğinden atlanır.</p></li>
+                <li><h3>Satış takibi</h3><p>Her firmanın durumu ve notu kayıtlı kalır; kimi arayacağını unutmazsın.</p></li>
+                <li><h3>Excel'e aktarma</h3><p>Listeni istediğin an indir. Veri senindir.</p></li>
+            </ul>
+        </section>
+
+        <section id="fiyat">
+            <h2>Fiyatlar</h2>
+            <div class="paketler">
+                @foreach (var plan in Model.Where(x => x.MonthlyPrice > 0))
+                {
+                    <div class="paket">
+                        <h3>@plan.PlanName</h3>
+                        <div class="fiyat">@plan.MonthlyPrice.ToString("#,0.##") TL <span>/ ay</span></div>
+                        <ul>
+                            <li>@(plan.IsUnlimited ? "Sınırsız firma" : $"{plan.LeadLimit:N0} firma")</li>
+                            <li>Ayda @plan.SearchLimit.ToString("N0") arama</li>
+                            <li>@(plan.IsUnlimited ? "Sınırsız mail ve SMS" : $"Ayda {plan.MailLimit:N0} mail, {plan.SmsLimit:N0} SMS")</li>
+                        </ul>
+                    </div>
+                }
+            </div>
+            <p class="kucuk">SMS ücreti kendi SMS sağlayıcına aittir. Paketler kendiliğinden yenilenmez.</p>
+        </section>
+
+        <section>
+            <h2>Sık sorulanlar</h2>
+            <details><summary>Firma bilgileri nereden geliyor?</summary><p>Google Haritalar aramasından. E-posta ise firmanın kendi sitesinde herkese açık yazıyorsa bulunur; her firmada bulunmaz.</p></details>
+            <details><summary>Herkese ileti gönderebilir miyim?</summary><p>Ticari ileti kuralları (İYS ve KVKK) gönderen firma için geçerlidir. İzin gereken durumlarda göndermeden önce izin almalısın. Her mailde listeden çıkma bağlantısı bulunur.</p></details>
+            <details><summary>Deneme bitince verim silinir mi?</summary><p>Hayır. Panel kapanır, paket alınca kaldığın yerden devam edersin.</p></details>
+        </section>
+
+        <section id="demo" class="demo">
+            <div>
+                <h2>Birlikte bakalım</h2>
+                <p>Numaranı bırak, arayıp kendi sektöründe birkaç örnek arama yapalım.</p>
+            </div>
+            <div>
+                @if (TempData["Success"] != null)
+                {
+                    <div class="mesaj" role="status">@TempData["Success"]</div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="mesaj hata" role="alert">@TempData["Error"]</div>
+                }
+                <form method="post" asp-controller="Landing" asp-action="Demo">
+                    <label>Ad soyad<input name="fullName" maxlength="150" autocomplete="name" required /></label>
+                    <label>Firma<input name="companyName" maxlength="200" autocomplete="organization" /></label>
+                    <label>Telefon<input name="phone" type="tel" maxlength="50" autocomplete="tel" required /></label>
+                    <label>E-posta<input name="email" type="email" maxlength="150" autocomplete="email" required /></label>
+                    <label class="genis">Not<textarea name="note" rows="3" maxlength="1000"></textarea></label>
+                    <div class="gizli" aria-hidden="true"><label>Web sitesi<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+                    <p class="kucuk genis">Bilgileriniz yalnızca sizi aramak için kullanılır. <a href="/Home/Privacy">KVKK metni</a></p>
+                    <button type="submit" class="dugme genis">Beni arayın</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <span>FirmaRadar</span>
+        <a href="/Home/Privacy">Gizlilik ve KVKK</a>
+        <a href="/Home/Terms">Kullanım şartları</a>
+        <a href="/Home/Sales">Satış ve iade</a>
+        @if (support != "")
+        {
+            <a href="mailto:@support">@support</a>
+        }
+    </footer>
+</body>
+</html>

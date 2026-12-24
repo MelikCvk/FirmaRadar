@@ -33,6 +33,15 @@ namespace FirmaRadar.Data
         public DbSet<SectorOption> SectorOptions { get; set; }
         public DbSet<TenantUsage> TenantUsages { get; set; }
 
+        public DbSet<SystemSetting> SystemSettings { get; set; }
+        public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+        public DbSet<DemoRequest> DemoRequests { get; set; }
+        public DbSet<PaymentOrder> PaymentOrders { get; set; }
+        public DbSet<BulkJob> BulkJobs { get; set; }
+        public DbSet<BulkJobItem> BulkJobItems { get; set; }
+        public DbSet<AuditLog> AuditLogs { get; set; }
+        public DbSet<ErrorLog> ErrorLogs { get; set; }
+
         // SQLite ondalık sayıyı metin saklar ve sıralayamaz; sayı olarak yazılır
         protected override void ConfigureConventions(ModelConfigurationBuilder builder) =>
             builder.Properties<decimal>().HaveConversion<double>();
@@ -44,6 +53,11 @@ namespace FirmaRadar.Data
             modelBuilder.HasDbFunction(typeof(Text).GetMethod(nameof(Text.Fold))!).HasName("katla");
 
             modelBuilder.Entity<Lead>().HasIndex(l => l.EmailStatus);
+            modelBuilder.Entity<PaymentOrder>().HasIndex(x => x.OrderNo).IsUnique();
+            modelBuilder.Entity<PasswordResetToken>().HasIndex(x => x.TokenHash).IsUnique();
+            modelBuilder.Entity<BulkJobItem>().HasIndex(x => new { x.BulkJobId, x.Status });
+            modelBuilder.Entity<BulkJob>().HasIndex(x => x.Status);
+            modelBuilder.Entity<Lead>().HasMany<BulkJobItem>().WithOne(x => x.Lead).OnDelete(DeleteBehavior.Cascade);
 
             // AppUser.Email → unique index (login hızlanır + race condition önlenir)
             modelBuilder.Entity<AppUser>()

@@ -19,6 +19,10 @@
                 <div class="login-title">Kullanım süreniz doldu</div>
                 <div class="login-subtitle">Verileriniz duruyor. Hesabınız uzatılınca kaldığınız yerden devam edersiniz.</div>
 
+                @if (ViewBag.CanBuy == true)
+                {
+                    <a href="/Billing" class="login-btn d-block text-center text-decoration-none mb-3">Paket seç ve devam et</a>
+                }
                 @if (!string.IsNullOrWhiteSpace((string?)ViewBag.SupportEmail))
                 {
                     <p>Uzatmak için: <a href="mailto:@ViewBag.SupportEmail">@ViewBag.SupportEmail</a></p>

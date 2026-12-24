@@ -13,6 +13,14 @@ namespace FirmaRadar.Filters
             "Account/Register",
             "Account/Logout",
             "Account/Setup",
+            "Account/Forgot",
+            "Account/Reset",
+            "Landing/Index",
+            "Landing/Demo",
+            "Home/Terms",
+            "Home/Sales",
+            "Billing/Result",
+            "Billing/Callback",
             "Home/Error",
             "Home/Privacy",
             "Unsubscribe/Index"
@@ -27,11 +35,13 @@ namespace FirmaRadar.Filters
 
         private readonly AuthService _auth;
         private readonly LimitService _limits;
+        private readonly SiteSettings _settings;
 
-        public RequireLoginFilter(AuthService auth, LimitService limits)
+        public RequireLoginFilter(AuthService auth, LimitService limits, SiteSettings settings)
         {
             _auth = auth;
             _limits = limits;
+            _settings = settings;
         }
 
         public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
@@ -71,7 +81,16 @@ namespace FirmaRadar.Filters
                     return;
                 }
 
-                if (!controller.Equals("Account", StringComparison.OrdinalIgnoreCase) && await _limits.IsExpiredAsync(user.TenantId!.Value))
+                if (_settings.Maintenance && !controller.Equals("Account", StringComparison.OrdinalIgnoreCase))
+                {
+                    http.Response.StatusCode = 503;
+                    http.Response.Headers.RetryAfter = "600";
+                    context.Result = new ViewResult { ViewName = "Maintenance" };
+                    return;
+                }
+
+                if (!controller.Equals("Account", StringComparison.OrdinalIgnoreCase) &&
+                    !controller.Equals("Billing", StringComparison.OrdinalIgnoreCase) && await _limits.IsExpiredAsync(user.TenantId!.Value))
                 {
                     context.Result = new RedirectToActionResult("Expired", "Account", null);
                     return;

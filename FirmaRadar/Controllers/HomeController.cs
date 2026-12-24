@@ -9,13 +9,13 @@ namespace FirmaRadar.Controllers
     {
         private readonly AppDbContext _context;
         private readonly LimitService _limits;
-        private readonly IConfiguration _configuration;
+        private readonly SiteSettings _settings;
 
-        public HomeController(AppDbContext context, LimitService limits, IConfiguration configuration)
+        public HomeController(AppDbContext context, LimitService limits, SiteSettings settings)
         {
             _context = context;
             _limits = limits;
-            _configuration = configuration;
+            _settings = settings;
         }
 
         public IActionResult Index()
@@ -49,15 +49,31 @@ namespace FirmaRadar.Controllers
             return View();
         }
 
-        public IActionResult Privacy()
-        {
-            ViewBag.SupportEmail = _configuration["Site:DestekEposta"];
-            return View();
-        }
+        public IActionResult Privacy() => View(_settings);
+        public IActionResult Terms() => View(_settings);
+        public IActionResult Sales() => View(_settings);
 
         [IgnoreAntiforgeryToken]
-        public IActionResult Error(int? code)
+        public async Task<IActionResult> Error(int? code, [FromServices] ILogger<HomeController> logger)
         {
+            if (HttpContext.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerPathFeature>() is { } failure)
+            {
+                try
+                {
+                    // Hatayı doğuran yarım değişiklikler kaydedilmesin
+                    _context.ChangeTracker.Clear();
+                    _context.ErrorLogs.Add(new Models.ErrorLog
+                    {
+                        Path = Helpers.Text.Cut(failure.Path, 300)!,
+                        Message = Helpers.Text.Cut(failure.Error.Message, 500)!,
+                        Detail = failure.Error.ToString(),
+                        TenantId = HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.ISessionFeature>()?.Session.GetInt32("TenantId")
+                    });
+                    await _context.SaveChangesAsync();
+                }
+                catch (Exception ex) { logger.LogError(ex, "Hata kaydı yazılamadı"); }
+            }
+
             ViewBag.Code = code;
             return View();
         }

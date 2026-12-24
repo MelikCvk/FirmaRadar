@@ -1,0 +1,71 @@
+@model List<FirmaRadar.Controllers.BulkController.Row>
+
+@{
+    ViewData["Title"] = "Gönderimler";
+    var running = Model.Any(x => x.Status == BulkJob.Running);
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">📤 Gönderimler</div>
+        <div class="fr-topbar-subtitle">Toplu mail ve SMS gönderimlerinin durumu.</div>
+    </div>
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            Henüz toplu gönderim yok. <a asp-controller="Mail" asp-action="Index">Mail</a> ya da <a asp-controller="Sms" asp-action="Index">SMS</a> ekranından başlat.
+        </div>
+    </div>
+}
+
+@foreach (var x in Model)
+{
+    var done = x.Sent + x.Failed + x.Skipped;
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div>
+                    <strong>@x.Type · @(x.Subject ?? x.Message)</strong>
+                    <div class="text-muted small">@x.CreatedAt.ToString("dd.MM.yyyy HH:mm") · @x.Status</div>
+                </div>
+                <div class="d-flex gap-2 align-items-start">
+                    <a asp-action="Details" asp-route-id="@x.Id" class="btn btn-secondary btn-sm">Ayrıntı</a>
+                    @if (x.Status == BulkJob.Running)
+                    {
+                        <form method="post" asp-action="Cancel" asp-route-id="@x.Id">
+                            <button type="submit" class="btn btn-danger btn-sm">Durdur</button>
+                        </form>
+                    }
+                </div>
+            </div>
+            <div class="progress mt-3" style="height:8px" role="progressbar" aria-label="İlerleme" aria-valuenow="@done" aria-valuemin="0" aria-valuemax="@x.Total">
+                <div class="progress-bar" style="width:@(x.Total == 0 ? 0 : done * 100 / x.Total)%"></div>
+            </div>
+            <div class="small mt-2">@x.Total firma · @x.Sent gitti · @x.Failed gitmedi@(x.Skipped > 0 ? $" · {x.Skipped} atlandı" : "")</div>
+            @if (x.Error != null)
+            {
+                <div class="small text-danger mt-1">@x.Error</div>
+            }
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (running)
+    {
+        <script>setTimeout(function () { location.reload(); }, 5000);</script>
+    }
+}

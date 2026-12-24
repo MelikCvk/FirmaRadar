@@ -1,0 +1,81 @@
+@model List<AuditLog>
+
+@{
+    ViewData["Title"] = "Ödemeler ve Kayıtlar";
+    var tenants = (Dictionary<int, string>)ViewBag.Tenants;
+    var orders = (List<PaymentOrder>)ViewBag.Orders;
+    var errors = (List<ErrorLog>)ViewBag.Errors;
+    string Name(int? id) => id is { } i ? tenants.GetValueOrDefault(i, "-") : "-";
+}
+
+<h2 class="page-title">Ödemeler ve Kayıtlar</h2>
+
+<h5>Son ödemeler</h5>
+@if (orders.Count == 0)
+{
+    <p class="text-muted">Henüz ödeme yok.</p>
+}
+else
+{
+    <div class="card mb-4">
+        <div class="card-body p-0">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Müşteri</th><th>Paket</th><th>Tutar</th><th>Durum</th><th>Tarih</th><th>Sipariş no</th></tr></thead>
+                <tbody>
+                    @foreach (var x in orders)
+                    {
+                        <tr>
+                            <td>@Name(x.TenantId)</td>
+                            <td>@x.PlanName</td>
+                            <td>@x.Amount.ToString("0.00") TL</td>
+                            <td>@x.Status<div class="text-muted small">@x.Error</div></td>
+                            <td class="small">@x.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="small">@x.OrderNo</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<h5>Son hatalar</h5>
+@if (errors.Count == 0)
+{
+    <p class="text-muted">Son 30 günde hata yok.</p>
+}
+@foreach (var x in errors)
+{
+    <details class="card mb-2">
+        <summary class="card-body py-2">@x.CreatedAt.ToString("dd.MM HH:mm") · @x.Path · @x.Message</summary>
+        <pre class="px-3 small" style="white-space:pre-wrap">@x.Detail</pre>
+    </details>
+}
+
+<h5 class="mt-4">Son işlemler</h5>
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Henüz kayıt yok.</p>
+}
+else
+{
+    <div class="card mb-4">
+        <div class="card-body p-0">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>İşlem</th><th>Kim</th><th>Müşteri</th><th>IP</th><th>Tarih</th></tr></thead>
+                <tbody>
+                    @foreach (var x in Model)
+                    {
+                        <tr>
+                            <td>@x.Description</td>
+                            <td class="small">@x.UserEmail</td>
+                            <td class="small">@Name(x.TenantId)</td>
+                            <td class="small">@x.IpAddress</td>
+                            <td class="small">@x.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

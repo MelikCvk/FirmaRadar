@@ -69,8 +69,28 @@
         </a>
     </div>
 
+    <div class="col-md-6 col-xl-4">
+        <a asp-controller="SmsTemplates" asp-action="Index" class="fr-settings-card">
+            <div class="fr-settings-icon">📝</div>
+            <div>
+                <h5>SMS Şablonları</h5>
+                <p>Sık kullandığın SMS metinlerini kaydet.</p>
+            </div>
+        </a>
+    </div>
+
     @if (isSuperAdmin)
     {
+        <div class="col-md-6 col-xl-4">
+            <a asp-controller="SuperAdmin" asp-action="Settings" class="fr-settings-card">
+                <div class="fr-settings-icon">🌐</div>
+                <div>
+                    <h5>Site Ayarları</h5>
+                    <p>Firma bilgileri, Google anahtarı, sistem maili, PayTR ve bakım modu.</p>
+                </div>
+            </a>
+        </div>
+
         <div class="col-md-6 col-xl-4">
             <a asp-controller="SectorOptions" asp-action="Index" class="fr-settings-card">
                 <div class="fr-settings-icon">🏷️</div>

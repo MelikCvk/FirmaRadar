@@ -1,0 +1,45 @@
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FirmaRadar — Yeni şifre</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="login-wrap">
+        <div class="login-left">
+            <div class="login-form-box">
+                <div class="login-title">Yeni şifre</div>
+                <div class="login-subtitle">En az 8 karakterlik yeni bir şifre belirleyin.</div>
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert-danger-custom">@ViewBag.Error</div>
+                }
+                @if (ViewBag.Valid == true)
+                {
+                    <form method="post" asp-antiforgery="true">
+                        <input type="hidden" name="t" value="@ViewBag.Token" />
+                        <div class="mb-3">
+                            <label class="login-label" for="password">Yeni şifre</label>
+                            <input id="password" name="password" type="password" class="login-input" minlength="8" autocomplete="new-password" required />
+                        </div>
+                        <button type="submit" class="login-btn">Şifreyi Kaydet</button>
+                    </form>
+                }
+                else
+                {
+                    <div class="alert-danger-custom">Bağlantı geçersiz ya da süresi doldu.</div>
+                    <div class="login-footer"><a href="/Account/Forgot">Yeni bağlantı iste</a></div>
+                }
+            </div>
+        </div>
+    </div>
+</body>
+</html>

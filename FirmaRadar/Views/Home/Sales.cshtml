@@ -1,0 +1,60 @@
+@model FirmaRadar.Services.SiteSettings
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FirmaRadar — Mesafeli satış ve iade</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="login-wrap">
+        <div class="login-left">
+            <div class="login-form-box" style="max-width:46rem">
+                <div class="login-title">Mesafeli satış ve iade</div>
+                <div class="login-subtitle">Online paket alımlarında geçerlidir</div>
+
+                <h2 class="h6 mt-4">Satıcı</h2>
+                <p>
+                    @(Model["Unvan"] == "" ? "FirmaRadar" : Model["Unvan"])
+                    @if (Model["Adres"] != "")
+                    {
+                        <br />
+                        @Model["Adres"]
+                    }
+                    @if (Model["Vergi"] != "")
+                    {
+                        <br />
+                        @Model["Vergi"]
+                    }
+                    @if (Model["Telefon"] != "")
+                    {
+                        <br />
+                        @Model["Telefon"]
+                    }
+                    @if (Model.SupportEmail != "")
+                    {
+                        <br />
+                        <a href="mailto:@Model.SupportEmail">@Model.SupportEmail</a>
+                    }
+                </p>
+                <h2 class="h6 mt-4">Ürün ve teslim</h2>
+                <p>Seçtiğiniz FirmaRadar paketinin 1 aylık kullanım hakkıdır. Fiyat ödeme sayfasında yazar. Paket, ödeme onaylanınca elektronik ortamda hemen açılır; fiziki teslimat yoktur.</p>
+                <h2 class="h6 mt-4">Yenileme</h2>
+                <p>Paket kendiliğinden yenilenmez ve kartınız saklanmaz. Devam etmek için yeniden satın alırsınız.</p>
+                <h2 class="h6 mt-4">Cayma ve iade</h2>
+                <p>Elektronik ortamda anında ifa edilen hizmetlerde, Mesafeli Sözleşmeler Yönetmeliği'nin 15. maddesi uyarınca cayma hakkı sınırlıdır. Paketi satın alırken hizmetin hemen başlamasını onaylarsınız.</p>
+                <p>Ödeme alındığı halde paket açılmadıysa ya da çift çekim olduysa bize yazın; tutar aynı karta iade edilir.</p>
+                <h2 class="h6 mt-4">Uyuşmazlık</h2>
+                <p>Tüketici Hakem Heyetleri ve Tüketici Mahkemeleri yetkilidir.</p>
+                <div class="login-footer"><a href="/">Ana sayfa</a> · <a href="/Home/Privacy">Gizlilik ve KVKK</a> · <a href="/Home/Terms">Kullanım şartları</a> · <a href="/Home/Sales">Satış ve iade</a></div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

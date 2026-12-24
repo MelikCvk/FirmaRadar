@@ -59,7 +59,11 @@
                     {
                         <div>Hesabınız yok mu? <a href="/Account/Register">Ücretsiz kayıt ol →</a></div>
                     }
-                    @if (!string.IsNullOrWhiteSpace((string?)ViewBag.SupportEmail))
+                    @if (ViewBag.CanReset == true)
+                    {
+                        <div><a href="/Account/Forgot">Şifremi unuttum</a></div>
+                    }
+                    else if (!string.IsNullOrWhiteSpace((string?)ViewBag.SupportEmail))
                     {
                         <div>Şifrenizi mi unuttunuz? <a href="mailto:@ViewBag.SupportEmail">@ViewBag.SupportEmail</a></div>
                     }

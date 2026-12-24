@@ -51,6 +51,12 @@
     </div>
 </div>
 
+<div class="d-flex flex-wrap gap-2 mt-4">
+    <a asp-action="Settings" class="btn btn-dark">Site Ayarları</a>
+    <a asp-action="Demos" class="btn btn-secondary">Demo Talepleri@(ViewBag.NewDemos > 0 ? $" ({ViewBag.NewDemos} yeni)" : "")</a>
+    <a asp-action="Logs" class="btn btn-secondary">Ödemeler ve Kayıtlar</a>
+</div>
+
 <h5 class="mt-4">Müşteriler</h5>
 <p class="text-muted">Bitiş tarihi boşsa süresizdir. Süre dolunca müşteri yalnızca "süreniz doldu" sayfasını görür, verisi silinmez.</p>
 

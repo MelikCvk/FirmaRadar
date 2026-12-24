@@ -30,6 +30,7 @@ public class Ortam : WebApplicationFactory<Program>
         b.UseEnvironment("Production");
         b.UseSetting("VeriKlasoru", Klasor);
         b.UseSetting("GoogleApi:ApiKey", "test-anahtari");
+        b.UseSetting("TopluGonderim:BeklemeMs", "5");
         b.ConfigureTestServices(s =>
         {
             s.ConfigureHttpClientDefaults(h => h.ConfigurePrimaryHttpMessageHandler(() => Ag));
@@ -73,7 +74,7 @@ public class Ortam : WebApplicationFactory<Program>
         await YoneticiAsync();
         Services.GetRequiredService<AttemptLimiter>().Reset("kayit:-");
         var eposta = $"{Guid.NewGuid():N}@test.co";
-        var y = await Ac().Gonder("/Account/Register", ("companyName", "Müşteri & Ortakları"), ("fullName", "Ayşe Işık"), ("email", eposta), ("password", Sifre));
+        var y = await Ac().Gonder("/Account/Register", ("companyName", "Müşteri & Ortakları"), ("fullName", "Ayşe Işık"), ("email", eposta), ("password", Sifre), ("terms", "true"));
         Assert.Equal("/Account/Login", y.Headers.Location?.OriginalString);
         return (await GirisAsync(eposta), Db(d => d.AppUsers.Single(x => x.Email == eposta).TenantId!.Value), eposta);
     }
@@ -100,7 +101,7 @@ public class SahtePosta(Ortam o) : EmailService
     public override Task SendAsync(TenantMailSetting setting, MimeMessage message)
     {
         if (o.MailHatasi != null) throw new InvalidOperationException(o.MailHatasi);
-        o.Mailler.Add(message);
+        lock (o.Mailler) o.Mailler.Add(message);
         return Task.CompletedTask;
     }
 }

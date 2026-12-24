@@ -1,0 +1,68 @@
+@model FirmaRadar.Services.SiteSettings
+@using FirmaRadar.Services
+
+@{
+    ViewData["Title"] = "Site Ayarları";
+}
+
+<h2 class="page-title">Site Ayarları</h2>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<form method="post" asp-action="Settings" autocomplete="off">
+    @foreach (var group in SiteSettings.Fields.GroupBy(x => x.Group))
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="mb-3">@group.Key</h5>
+
+                @foreach (var f in group)
+                {
+                    if (f.Flag)
+                    {
+                        <div class="form-check mb-3">
+                            <input type="checkbox" class="form-check-input" id="@f.Key" name="@f.Key" value="1" checked="@(Model[f.Key] == "1")" />
+                            <label class="form-check-label" for="@f.Key">@f.Label</label>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mb-3">
+                            <label class="form-label" for="@f.Key">@f.Label</label>
+                            <input id="@f.Key" name="@f.Key" class="form-control" autocomplete="off"
+                                   type="@(f.Secret ? "password" : "text")"
+                                   value="@(f.Secret ? "" : Model[f.Key])"
+                                   placeholder="@(f.Secret && Model[f.Key] != "" ? "Kayıtlı · değiştirmek için yazın" : "")" />
+                            @if (f.Help != null)
+                            {
+                                <div class="form-text">@f.Help</div>
+                            }
+                        </div>
+                    }
+                }
+
+                @if (group.Key == "PayTR ödeme")
+                {
+                    <div class="text-muted small">Bildirim URL: <code>@ViewBag.CallbackUrl</code></div>
+                }
+            </div>
+        </div>
+    }
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+</form>
+
+@if (Model.SystemMail != null)
+{
+    <form method="post" asp-action="TestMail" class="mt-3">
+        <button type="submit" class="btn btn-secondary">Kendime deneme maili gönder</button>
+    </form>
+}

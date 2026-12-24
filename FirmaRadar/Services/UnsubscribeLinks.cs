@@ -15,10 +15,11 @@ namespace FirmaRadar.Services
             _siteUrl = (configuration["Site:Adres"] ?? "").TrimEnd('/');
         }
 
-        public string Create(HttpRequest request, int leadId)
+        public string SiteUrl(HttpRequest request) => _siteUrl.Length > 0 ? _siteUrl : $"{request.Scheme}://{request.Host}";
+
+        public string Create(string siteUrl, int leadId)
         {
-            var root = _siteUrl.Length > 0 ? _siteUrl : $"{request.Scheme}://{request.Host}";
-            return $"{root}/Unsubscribe/Index?t={_protector.Protect(leadId.ToString())}";
+            return $"{siteUrl}/Unsubscribe/Index?t={_protector.Protect(leadId.ToString())}";
         }
 
         public int? Read(string? token)

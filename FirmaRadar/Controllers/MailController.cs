@@ -10,18 +10,14 @@ namespace FirmaRadar.Controllers
     public class MailController : Controller
     {
         private readonly AppDbContext _context;
-        private readonly EmailService _emailService;
-        private readonly LimitService _limits;
+        private readonly MessageSender _sender;
         private readonly UnsubscribeLinks _links;
-        private readonly ILogger<MailController> _logger;
 
-        public MailController(AppDbContext context, EmailService emailService, LimitService limits, UnsubscribeLinks links, ILogger<MailController> logger)
+        public MailController(AppDbContext context, MessageSender sender, UnsubscribeLinks links)
         {
             _context = context;
-            _emailService = emailService;
-            _limits = limits;
+            _sender = sender;
             _links = links;
-            _logger = logger;
         }
 
         private bool IsSuperAdmin() => HttpContext.Session.GetString("Role") == "SuperAdmin";
@@ -64,6 +60,7 @@ namespace FirmaRadar.Controllers
                 .OrderByDescending(x => x.CreatedAt)
                 .ToList();
 
+            ViewBag.Statuses = LeadStatuses.All;
             ViewBag.Templates = GetAuthorizedTemplates().AsNoTracking()
                 .OrderByDescending(x => x.IsSystemTemplate)
                 .ThenByDescending(x => x.CreatedAt)
@@ -94,68 +91,17 @@ namespace FirmaRadar.Controllers
 
             var lead = await GetAuthorizedLeads().FirstOrDefaultAsync(x => x.Id == leadId);
 
-            if (lead == null || string.IsNullOrEmpty(lead.Email))
-                return Fail("Firma bulunamadı veya e-posta adresi yok.");
+            if (lead == null)
+                return Fail("Firma bulunamadı.");
 
-            if (lead.UnsubscribedAt != null)
-                return Fail("Bu firma ileti almak istemiyor (listeden çıktı).");
+            if (await _sender.MailSettingAsync(tenantId) is not { } setting)
+                return Fail(MessageSender.NoMailSetting);
 
-            var mailSetting = await _context.TenantMailSettings.FirstOrDefaultAsync(x => x.TenantId == tenantId);
+            if (await _sender.MailAsync(tenantId, setting, lead, subject, body, templateId, _links.SiteUrl(Request)) is { } error)
+                return Fail("Mail gönderilemedi: " + error);
 
-            if (mailSetting == null || string.IsNullOrWhiteSpace(mailSetting.SmtpHost) || string.IsNullOrEmpty(mailSetting.MailPassword))
-                return Fail("Mail ayarları eksik. Önce Ayarlar → Mail Ayarları ekranından SMTP bilgilerini girin.");
-
-            subject = ReplaceVariables(subject, lead);
-            body = ReplaceVariables(body, lead);
-
-            MimeKit.MimeMessage message;
-            try { message = EmailService.BuildMessage(mailSetting, lead.Email, subject, body, _links.Create(Request, lead.Id)); }
-            catch (MimeKit.ParseException) { return Fail("Firmanın e-posta adresi geçersiz: " + lead.Email); }
-
-            if (!await _limits.TryConsumeAsync(tenantId, UsageKind.Mail))
-                return Fail("Bu ayki mail hakkınız doldu.");
-
-            string? error = null;
-            try
-            {
-                await _emailService.SendAsync(mailSetting, message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Mail gönderilemedi (müşteri {TenantId})", tenantId);
-                error = ex is MailKit.Security.AuthenticationException ? "Mail adresi veya şifresi kabul edilmedi." : ex.Message;
-            }
-
-            _context.EmailLogs.Add(new EmailLog { LeadId = lead.Id, Email = lead.Email, Subject = subject, IsSuccess = error == null });
-
-            if (error == null)
-            {
-                if (templateId.HasValue)
-                {
-                    var template = await GetAuthorizedTemplates().FirstOrDefaultAsync(x => x.Id == templateId.Value);
-                    if (template != null)
-                        template.UsageCount++;
-                }
-
-                LeadStatuses.MarkContacted(lead, "Mail Atıldı");
-                TempData["Success"] = "Mail başarıyla gönderildi.";
-            }
-            else
-            {
-                await _limits.RefundAsync(tenantId, UsageKind.Mail);
-                TempData["Error"] = "Mail gönderilemedi: " + Text.Cut(error, 300);
-            }
-
-            await _context.SaveChangesAsync();
+            TempData["Success"] = "Mail başarıyla gönderildi.";
             return RedirectToAction("Index");
         }
-
-        private static string ReplaceVariables(string text, Lead lead) => text
-            .Replace("{FirmaAdi}", lead.CompanyName)
-            .Replace("{Telefon}", lead.Phone ?? "")
-            .Replace("{Email}", lead.Email ?? "")
-            .Replace("{Adres}", lead.Address ?? "")
-            .Replace("{Il}", lead.City ?? "")
-            .Replace("{Ilce}", lead.District ?? "");
     }
 }

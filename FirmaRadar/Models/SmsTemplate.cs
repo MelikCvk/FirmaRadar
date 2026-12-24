@@ -1,10 +1,14 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace FirmaRadar.Models
 {
     public class SmsTemplate
     {
         public int Id { get; set; }
+
+        public int? TenantId { get; set; }
+
+        public Tenant? Tenant { get; set; }
 
         [Required]
         [StringLength(150)]

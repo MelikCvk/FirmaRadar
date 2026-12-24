@@ -1,0 +1,94 @@
+using FirmaRadar.Data;
+using FirmaRadar.Helpers;
+using FirmaRadar.Models;
+using FirmaRadar.Services.Sms;
+using Microsoft.EntityFrameworkCore;
+
+namespace FirmaRadar.Services
+{
+    /// <summary>Tek bir firmaya mail/SMS gönderir. Tekil ve toplu gönderim aynı kuralları kullanır.</summary>
+    public class MessageSender(AppDbContext db, EmailService email, SmsProviderFactory sms, LimitService limits, UnsubscribeLinks links, ILogger<MessageSender> logger)
+    {
+        public const string QuotaMail = "Bu ayki mail hakkınız doldu.", QuotaSms = "Bu ayki SMS hakkınız doldu.";
+        public const string NoMailSetting = "Mail ayarları eksik. Önce Ayarlar → Mail Ayarları ekranından SMTP bilgilerini girin.";
+        public const string NoSmsSetting = "SMS ayarları bulunamadı. Ayarlar bölümünden SMS sağlayıcı bilgilerini girin.";
+
+        public async Task<TenantMailSetting?> MailSettingAsync(int? tenantId)
+        {
+            var s = await db.TenantMailSettings.AsNoTracking().FirstOrDefaultAsync(x => x.TenantId == tenantId);
+            return s == null || string.IsNullOrWhiteSpace(s.SmtpHost) || string.IsNullOrEmpty(s.MailPassword) ? null : s;
+        }
+
+        public Task<TenantSmsSetting?> SmsSettingAsync(int? tenantId) =>
+            db.TenantSmsSettings.AsNoTracking().FirstOrDefaultAsync(x => x.TenantId == tenantId && x.IsActive);
+
+        /// <summary>Hata metni; gönderildiyse null.</summary>
+        public async Task<string?> MailAsync(int? tenantId, TenantMailSetting setting, Lead lead, string subject, string body, int? templateId, string siteUrl)
+        {
+            if (string.IsNullOrEmpty(lead.Email)) return "Firmanın e-posta adresi yok.";
+            if (lead.UnsubscribedAt != null) return "Bu firma ileti almak istemiyor (listeden çıktı).";
+
+            subject = Fill(subject, lead);
+            MimeKit.MimeMessage message;
+            try { message = EmailService.BuildMessage(setting, lead.Email, subject, Fill(body, lead), links.Create(siteUrl, lead.Id)); }
+            catch (MimeKit.ParseException) { return "Firmanın e-posta adresi geçersiz: " + lead.Email; }
+
+            if (!await limits.TryConsumeAsync(tenantId, UsageKind.Mail)) return QuotaMail;
+
+            string? error = null;
+            try { await email.SendAsync(setting, message); }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Mail gönderilemedi (müşteri {TenantId})", tenantId);
+                error = ex is MailKit.Security.AuthenticationException ? "Mail adresi veya şifresi kabul edilmedi." : Text.Cut(ex.Message, 300);
+            }
+
+            db.EmailLogs.Add(new EmailLog { LeadId = lead.Id, Email = lead.Email, Subject = subject, IsSuccess = error == null });
+
+            if (error == null) LeadStatuses.MarkContacted(lead, "Mail Atıldı");
+            else await limits.RefundAsync(tenantId, UsageKind.Mail);
+
+            await db.SaveChangesAsync();
+
+            if (error == null && templateId != null)
+                await db.MailTemplates.Where(x => x.Id == templateId && (x.IsSystemTemplate || x.TenantId == tenantId))
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsageCount, x => x.UsageCount + 1));
+
+            return error;
+        }
+
+        /// <summary>Hata metni; gönderildiyse null.</summary>
+        public async Task<string?> SmsAsync(int? tenantId, TenantSmsSetting setting, Lead lead, string text)
+        {
+            var phone = Phone.ToMobile(lead.Phone);
+            if (phone == null) return "Firmanın cep telefonu numarası yok.";
+            if (lead.UnsubscribedAt != null) return "Bu firma ileti almak istemiyor (listeden çıktı).";
+
+            text = Fill(text, lead);
+            if (text.Length > 160) return $"Firma bilgileri yazılınca mesaj {text.Length} karakter oldu; en fazla 160 olabilir.";
+            if (!await limits.TryConsumeAsync(tenantId, UsageKind.Sms)) return QuotaSms;
+
+            var result = await sms.Create(setting.ProviderName).SendAsync(setting, phone, text);
+
+            db.SmsLogs.Add(new SmsLog
+            {
+                LeadId = lead.Id, ToPhone = phone, Message = text, IsSuccess = result.IsSuccess,
+                ErrorMessage = result.IsSuccess ? null : Text.Cut(result.Message, 500)
+            });
+
+            if (result.IsSuccess) LeadStatuses.MarkContacted(lead, "SMS Gönderildi");
+            else await limits.RefundAsync(tenantId, UsageKind.Sms);
+
+            await db.SaveChangesAsync();
+            return result.IsSuccess ? null : Text.Cut(result.Message, 300) ?? "SMS gönderilemedi.";
+        }
+
+        private static string Fill(string text, Lead lead) => text
+            .Replace("{FirmaAdi}", lead.CompanyName)
+            .Replace("{Telefon}", lead.Phone ?? "")
+            .Replace("{Email}", lead.Email ?? "")
+            .Replace("{Adres}", lead.Address ?? "")
+            .Replace("{Il}", lead.City ?? "")
+            .Replace("{Ilce}", lead.District ?? "");
+    }
+}

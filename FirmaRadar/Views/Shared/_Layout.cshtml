@@ -39,6 +39,11 @@
                 <a asp-controller="Mail" asp-action="Index" class="fr-menu-item">📧 Mail Gönder</a>
                 <a asp-controller="Sms" asp-action="Index" class="fr-menu-item">💬 SMS Gönder</a>
                 <a asp-controller="MailTemplates" asp-action="Index" class="fr-menu-item">📄 Mail Şablonları</a>
+                <a asp-controller="Bulk" asp-action="Index" class="fr-menu-item">📤 Gönderimler</a>
+                @if (Context.Session.GetString("Role") != "SuperAdmin")
+                {
+                    <a asp-controller="Billing" asp-action="Index" class="fr-menu-item">💳 Paketim</a>
+                }
                 <a asp-controller="Settings" asp-action="Index" class="fr-menu-item">⚙️ Ayarlar</a>
             </nav>
 

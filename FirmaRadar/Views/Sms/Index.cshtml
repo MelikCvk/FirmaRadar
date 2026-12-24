@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "SMS Gönder";
     var leads = ViewBag.Leads as List<FirmaRadar.Models.Lead> ?? new List<FirmaRadar.Models.Lead>();
+    var templates = (List<SmsTemplate>)ViewBag.Templates;
     var statuses = ViewBag.Statuses as List<string> ?? new List<string>();
 }
 
@@ -30,8 +31,8 @@
         @leads.Count cep telefonlu firma@(ViewBag.LandlineCount > 0 ? $" · {ViewBag.LandlineCount} sabit hat SMS alamadığı için listede yok" : "")
     </div>
 
-    <a asp-controller="Leads" asp-action="Index" class="btn btn-secondary">
-        Firmalara Git
+    <a asp-controller="SmsTemplates" asp-action="Index" class="btn btn-secondary">
+        Şablonlar
     </a>
 </div>
 
@@ -72,6 +73,16 @@ else
 
                         <div class="mb-3">
                             <label class="form-label">SMS Mesajı</label>
+                            @if (templates.Count > 0)
+                            {
+                                <select class="form-select mb-2 sms-template" aria-label="SMS şablonu">
+                                    <option value="">Şablon seç</option>
+                                    @foreach (var t in templates)
+                                    {
+                                        <option value="@t.Message">@t.TemplateName</option>
+                                    }
+                                </select>
+                            }
                             <textarea name="message"
                                       id="smsMessageSingle"
                                       class="form-control sms-message"
@@ -80,7 +91,7 @@ else
                                       placeholder="Merhaba, firmanız için özel çözümümüz hakkında bilgi vermek isteriz."></textarea>
 
                             <div class="d-flex justify-content-between mt-2">
-                                <div class="text-muted small">Maksimum 160 karakter</div>
+                                <div class="text-muted small">En fazla 160 karakter · {FirmaAdi} yazabilirsin</div>
                                 <div class="text-muted small">
                                     <span class="sms-counter">0</span>/160
                                 </div>
@@ -99,10 +110,10 @@ else
             <div class="card h-100">
                 <div class="card-body">
                     <h5 class="mb-1">Toplu SMS</h5>
-                    <p class="text-muted mb-3">Seçilen gruba tek seferde en çok 100 SMS gider. Aynı mesajı almış firmaya tekrar gönderilmez.</p>
+                    <p class="text-muted mb-3">Arka planda gönderilir, sayfadan ayrılabilirsin. Aynı mesajı almış firmaya tekrar gönderilmez.</p>
 
-                    <form method="post" asp-controller="Sms" asp-action="SendBulk" id="smsFormBulk">
-                        @Html.AntiForgeryToken()
+                    <form method="post" asp-controller="Bulk" asp-action="Create" id="smsFormBulk">
+                        <input type="hidden" name="type" value="SMS" />
 
                         <div class="mb-3">
                             <label class="form-label">Hedef Grup</label>
@@ -126,6 +137,16 @@ else
 
                         <div class="mb-3">
                             <label class="form-label">SMS Mesajı</label>
+                            @if (templates.Count > 0)
+                            {
+                                <select class="form-select mb-2 sms-template" aria-label="SMS şablonu">
+                                    <option value="">Şablon seç</option>
+                                    @foreach (var t in templates)
+                                    {
+                                        <option value="@t.Message">@t.TemplateName</option>
+                                    }
+                                </select>
+                            }
                             <textarea name="message"
                                       id="smsMessageBulk"
                                       class="form-control sms-message"
@@ -134,12 +155,17 @@ else
                                       placeholder="Merhaba, firmanız için özel çözümümüz hakkında bilgi vermek isteriz."></textarea>
 
                             <div class="d-flex justify-content-between mt-2">
-                                <div class="text-muted small">Maksimum 160 karakter</div>
+                                <div class="text-muted small">En fazla 160 karakter · {FirmaAdi} yazabilirsin</div>
                                 <div class="text-muted small">
                                     <span class="sms-counter">0</span>/160
                                 </div>
                             </div>
                         </div>
+
+                        <label class="d-flex gap-2 small mb-3">
+                            <input type="checkbox" name="consent" value="true" required />
+                            <span>Bu firmalara ticari ileti gönderme iznim var (İYS ve KVKK sorumluluğu bana aittir).</span>
+                        </label>
 
                         <button class="btn btn-dark"
                                 type="submit"
@@ -219,6 +245,14 @@ else
                 if (counter) {
                     counter.textContent = textarea.value.length;
                 }
+            });
+        });
+
+        document.querySelectorAll(".sms-template").forEach(function (select) {
+            select.addEventListener("change", function () {
+                const textarea = select.parentElement.querySelector(".sms-message");
+                textarea.value = select.value;
+                textarea.dispatchEvent(new Event("input"));
             });
         });
 

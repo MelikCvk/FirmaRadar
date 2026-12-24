@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Mail Gönder";
     var leads = ViewBag.Leads as List<FirmaRadar.Models.Lead> ?? new List<FirmaRadar.Models.Lead>();
+    var statuses = (List<string>)ViewBag.Statuses;
     var templates = ViewBag.Templates as List<FirmaRadar.Models.MailTemplate> ?? new List<FirmaRadar.Models.MailTemplate>();
 }
 
@@ -124,6 +125,66 @@ else
             </form>
         </div>
     </div>
+
+    <details class="card mb-4">
+        <summary class="card-body"><strong>Toplu mail gönder</strong> <span class="text-muted">· seçtiğin gruptaki bütün firmalara</span></summary>
+        <div class="card-body pt-0">
+            <p class="text-muted">Arka planda, mail kutun engellenmesin diye aralıklarla gönderilir. Aynı maili almış firmaya tekrar gönderilmez. Gmail günde yaklaşık 500 mail gönderir.</p>
+
+            <form method="post" asp-controller="Bulk" asp-action="Create" id="bulkMailForm">
+                <input type="hidden" name="type" value="Mail" />
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="bulkTarget">Hedef Grup</label>
+                        <select name="targetGroup" id="bulkTarget" class="form-select">
+                            <option value="new">Yeni firmalar</option>
+                            <option value="all">E-postası olan tüm firmalar</option>
+                            <option value="customers">Müşteri olanlar</option>
+                            <option value="status">Duruma göre seç</option>
+                        </select>
+                        <select name="targetStatus" id="bulkStatus" class="form-select mt-2" aria-label="Durum" hidden>
+                            @foreach (var status in statuses)
+                            {
+                                <option value="@status">@status</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="bulkTemplate">Şablon Seç</label>
+                        <select name="templateId" id="bulkTemplate" class="form-select">
+                            <option value="">Şablon seçmeden devam et</option>
+                            @foreach (var template in templates)
+                            {
+                                <option value="@template.Id" data-subject="@template.Subject" data-body="@template.Body">@template.TemplateName</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label" for="bulkSubject">Konu</label>
+                        <input name="subject" id="bulkSubject" class="form-control" maxlength="300" required />
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label" for="bulkBody">Mesaj</label>
+                        <textarea name="message" id="bulkBody" class="form-control" rows="8" required></textarea>
+                        <div class="form-text">{FirmaAdi}, {Il}, {Ilce} yerine her firmanın kendi bilgisi yazılır.</div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="d-flex gap-2 small mb-3">
+                            <input type="checkbox" name="consent" value="true" required />
+                            <span>Bu firmalara ticari ileti gönderme iznim var (İYS ve KVKK sorumluluğu bana aittir).</span>
+                        </label>
+
+                        <button class="btn btn-dark" type="submit">Toplu Mail Gönder</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </details>
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -223,6 +284,16 @@ else
 
         document.getElementById("templateSelect")?.addEventListener("change", applyTemplate);
         document.getElementById("leadSelect")?.addEventListener("change", applyTemplate);
+
+        document.getElementById("bulkTarget")?.addEventListener("change", function (e) {
+            document.getElementById("bulkStatus").hidden = e.target.value !== "status";
+        });
+
+        document.getElementById("bulkTemplate")?.addEventListener("change", function (e) {
+            const selected = e.target.selectedOptions[0];
+            document.getElementById("bulkSubject").value = selected.dataset.subject || "";
+            document.getElementById("bulkBody").value = selected.dataset.body || "";
+        });
 
         document.getElementById("mailForm")?.addEventListener("submit", function () {
             const btn = document.getElementById("mailBtn");

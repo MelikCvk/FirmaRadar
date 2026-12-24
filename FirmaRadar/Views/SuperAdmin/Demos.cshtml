@@ -1,0 +1,45 @@
+@model List<DemoRequest>
+
+@{
+    ViewData["Title"] = "Demo Talepleri";
+}
+
+<h2 class="page-title">Demo Talepleri</h2>
+
+@if (Model.Count == 0)
+{
+    <div class="card"><div class="card-body text-muted">Henüz talep yok.</div></div>
+}
+else
+{
+    <div class="card mb-4">
+        <div class="card-body p-0">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Kişi</th><th>İletişim</th><th>Not</th><th>Tarih</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var x in Model)
+                    {
+                        <tr>
+                            <td><strong>@x.FullName</strong><div class="text-muted small">@x.CompanyName</div></td>
+                            <td><a href="tel:@x.Phone">@x.Phone</a><div class="small"><a href="mailto:@x.Email">@x.Email</a></div></td>
+                            <td class="small">@x.Note</td>
+                            <td class="small">@x.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>
+                                @if (x.IsHandled)
+                                {
+                                    <span class="text-muted small">Arandı</span>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-action="DemoHandled" asp-route-id="@x.Id">
+                                        <button type="submit" class="btn btn-primary btn-sm">Arandı</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

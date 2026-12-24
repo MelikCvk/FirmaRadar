@@ -23,19 +23,23 @@ namespace FirmaRadar.Controllers
         private readonly AuthService _auth;
         private readonly AttemptLimiter _limiter;
         private readonly AppPaths _paths;
-        private readonly IConfiguration _configuration;
+        private readonly SiteSettings _settings;
+        private readonly AuditService _audit;
+        private readonly SystemMailer _mailer;
 
-        public AccountController(AppDbContext context, AuthService auth, AttemptLimiter limiter, AppPaths paths, IConfiguration configuration)
+        public AccountController(AppDbContext context, AuthService auth, AttemptLimiter limiter, AppPaths paths, SiteSettings settings, AuditService audit, SystemMailer mailer)
         {
             _context = context;
             _auth = auth;
             _limiter = limiter;
             _paths = paths;
-            _configuration = configuration;
+            _settings = settings;
+            _audit = audit;
+            _mailer = mailer;
         }
 
         private string ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "-";
-        private bool RegistrationOpen => _configuration.GetValue("Site:KayitAcik", true);
+        private bool RegistrationOpen => _settings.RegistrationOpen;
 
         [HttpGet]
         public async Task<IActionResult> Login()
@@ -50,7 +54,8 @@ namespace FirmaRadar.Controllers
         {
             ViewBag.Error = error;
             ViewBag.RegistrationOpen = RegistrationOpen;
-            ViewBag.SupportEmail = _configuration["Site:DestekEposta"];
+            ViewBag.CanReset = _mailer.IsConfigured;
+            ViewBag.SupportEmail = _settings.SupportEmail;
             return View("Login");
         }
 
@@ -100,7 +105,7 @@ namespace FirmaRadar.Controllers
         public IActionResult Register() => RegistrationOpen ? View() : RedirectToAction("Login");
 
         [HttpPost]
-        public async Task<IActionResult> Register(string companyName, string fullName, string email, string password)
+        public async Task<IActionResult> Register(string companyName, string fullName, string email, string password, bool terms)
         {
             if (!RegistrationOpen)
                 return RedirectToAction("Login");
@@ -119,6 +124,9 @@ namespace FirmaRadar.Controllers
 
             if (companyName.Trim().Length > 200 || fullName.Trim().Length > 150)
                 return Fail("Firma adı veya ad soyad çok uzun.");
+
+            if (!terms)
+                return Fail("Kayıt için kullanım şartlarını kabul edin.");
 
             var error = ValidateCredentials(ref email, password);
             if (error != null)
@@ -141,7 +149,9 @@ namespace FirmaRadar.Controllers
                 FullName = fullName.Trim(),
                 Email = email,
                 PasswordHash = PasswordHelper.Hash(password),
-                Role = "Admin"
+                Role = "Admin",
+                TermsAcceptedAt = DateTime.Now,
+                TermsIpAddress = ClientIp
             });
             _context.TenantSubscriptions.Add(new TenantSubscription
             {
@@ -154,6 +164,7 @@ namespace FirmaRadar.Controllers
             catch (DbUpdateException) { return Fail("Bu e-posta zaten kayıtlı."); }
 
             _limiter.Hit(key, TimeSpan.FromHours(1));
+            await _audit.WriteAsync($"Yeni kayıt: {tenant.CompanyName}", email, tenant.Id);
 
             TempData["Success"] = "Hesabınız oluşturuldu. Giriş yapabilirsiniz.";
             return RedirectToAction("Login");
@@ -255,9 +266,88 @@ namespace FirmaRadar.Controllers
             return RedirectToAction("Password");
         }
 
+        [HttpGet]
+        public IActionResult Forgot() => _mailer.IsConfigured ? View() : RedirectToAction("Login");
+
+        [HttpPost]
+        public async Task<IActionResult> Forgot(string email, [FromServices] UnsubscribeLinks links)
+        {
+            if (!_mailer.IsConfigured)
+                return RedirectToAction("Login");
+
+            email = (email ?? "").Trim().ToLowerInvariant();
+            string ipKey = $"sifirla-ip:{ClientIp}", mailKey = $"sifirla:{email}";
+
+            if (!_limiter.IsBlocked(ipKey, 10) && !_limiter.IsBlocked(mailKey, 3))
+            {
+                _limiter.Hit(ipKey, TimeSpan.FromHours(1));
+                _limiter.Hit(mailKey, TimeSpan.FromHours(1));
+
+                var user = await _context.AppUsers.Include(x => x.Tenant).FirstOrDefaultAsync(x => x.Email == email);
+
+                if (user != null && AuthService.CanSignIn(user))
+                {
+                    var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+                    _context.PasswordResetTokens.Add(new PasswordResetToken { AppUserId = user.Id, TokenHash = TokenHash(token), ExpiresAt = DateTime.Now.AddHours(1) });
+                    await _context.SaveChangesAsync();
+
+                    _mailer.Queue(email, "FirmaRadar şifre sıfırlama",
+                        $"Merhaba {user.FullName},\n\nYeni şifre belirlemek için bağlantıyı açın (1 saat geçerlidir):\n{links.SiteUrl(Request)}/Account/Reset?t={token}\n\nBu isteği siz yapmadıysanız bu maili dikkate almayın.");
+                }
+            }
+
+            // Hesap olsa da olmasa da aynı yanıt
+            TempData["Success"] = "Bu e-posta kayıtlıysa şifre sıfırlama bağlantısı gönderildi. Gelen kutunuzu ve istenmeyen klasörünü kontrol edin.";
+            return RedirectToAction("Login");
+        }
+
+        private static string TokenHash(string? token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token ?? "")));
+
+        private Task<PasswordResetToken?> FindTokenAsync(string? token)
+        {
+            var hash = TokenHash(token);
+            var now = DateTime.Now;
+            return _context.PasswordResetTokens.Include(x => x.AppUser).FirstOrDefaultAsync(x => x.TokenHash == hash && x.UsedAt == null && x.ExpiresAt > now);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Reset(string? t)
+        {
+            ViewBag.Token = t;
+            ViewBag.Valid = await FindTokenAsync(t) != null;
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Reset(string? t, string password)
+        {
+            var row = await FindTokenAsync(t);
+            ViewBag.Token = t;
+            ViewBag.Valid = row != null;
+
+            if (row == null)
+                return View();
+
+            if (ValidatePassword(password) is { } error)
+            {
+                ViewBag.Error = error;
+                return View();
+            }
+
+            row.UsedAt = DateTime.Now;
+            row.AppUser!.PasswordHash = PasswordHelper.Hash(password);
+            await _context.SaveChangesAsync();
+            await _context.PasswordResetTokens.Where(x => x.AppUserId == row.AppUserId && x.UsedAt == null).ExecuteDeleteAsync();
+            await _audit.WriteAsync("Şifre e-posta bağlantısıyla sıfırlandı.", row.AppUser.Email, row.AppUser.TenantId);
+
+            TempData["Success"] = "Şifreniz değişti. Giriş yapabilirsiniz.";
+            return RedirectToAction("Login");
+        }
+
         public IActionResult Expired()
         {
-            ViewBag.SupportEmail = _configuration["Site:DestekEposta"];
+            ViewBag.CanBuy = _settings.PaytrReady;
+            ViewBag.SupportEmail = _settings.SupportEmail;
             return View();
         }
 

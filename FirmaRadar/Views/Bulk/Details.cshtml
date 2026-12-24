@@ -1,0 +1,43 @@
+@model BulkJob
+
+@{
+    ViewData["Title"] = "Gönderim";
+    var items = (List<BulkJobItem>)ViewBag.Items;
+}
+
+<h2 class="page-title">@Model.Type gönderimi</h2>
+<p class="text-muted">@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm") · @Model.Status @Model.Error</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        @if (Model.Subject != null)
+        {
+            <strong>@Model.Subject</strong>
+        }
+        <div style="white-space:pre-wrap">@Model.Message</div>
+    </div>
+</div>
+
+    <div class="card mb-4">
+        <div class="card-body p-0">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Firma</th><th>Durum</th></tr></thead>
+                <tbody>
+                    @foreach (var x in items)
+                    {
+                        <tr>
+                            <td>@x.Lead!.CompanyName</td>
+                            <td>@x.Status<div class="text-muted small">@x.Error</div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+@if (items.Count == 500)
+{
+    <p class="text-muted">İlk 500 firma gösteriliyor.</p>
+}
+
+<a asp-action="Index" class="btn btn-secondary">Geri Dön</a>

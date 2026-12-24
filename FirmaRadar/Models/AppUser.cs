@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace FirmaRadar.Models
 {
@@ -22,6 +22,12 @@ namespace FirmaRadar.Models
         [Required]
         [StringLength(50)]
         public string Role { get; set; } = "User";
+
+        /// <summary>Kullanım şartlarını kabul ettiği an ve adres.</summary>
+        public DateTime? TermsAcceptedAt { get; set; }
+
+        [StringLength(60)]
+        public string? TermsIpAddress { get; set; }
 
         public bool IsActive { get; set; } = true;
 

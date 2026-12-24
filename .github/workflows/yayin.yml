@@ -139,7 +139,8 @@ jobs:
           sed -i '1s/^\xEF\xBB\xBF//' mevcut.json
           jq -e 'type == "object"' mevcut.json > /dev/null 2>&1 || { echo "::error::Sunucudaki App_Data/ayarlar.json geçerli JSON değil. Düzeltin; sunucuya dokunulmadı."; exit 1; }
           jq '(if env.GOOGLE_API_KEY != "" then .GoogleApi.ApiKey = env.GOOGLE_API_KEY else . end)
-            | (if env.DESTEK_EPOSTA != "" then .Site.DestekEposta = env.DESTEK_EPOSTA else . end)' mevcut.json > ayarlar.json
+            | (if env.DESTEK_EPOSTA != "" then .Site.DestekEposta = env.DESTEK_EPOSTA else . end)
+            | .Site.Adres = "https://" + env.SITE_HOST' mevcut.json > ayarlar.json
           jq -r '"Google anahtarı: " + (if (.GoogleApi.ApiKey // "") != "" then "girildi" else "BOŞ (firma arama çalışmaz)" end)' ayarlar.json
           AYAR_DEGISTI=0; [ "$(jq -S . mevcut.json)" = "$(jq -S . ayarlar.json)" ] || AYAR_DEGISTI=1
 
