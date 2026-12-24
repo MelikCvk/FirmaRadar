@@ -40,6 +40,7 @@ namespace FirmaRadar.Services
             if (lead.UnsubscribedAt != null) return "Bu firma ileti almak istemiyor (listeden çıktı).";
 
             subject = Fill(subject, lead);
+            body = MailDesign.FillWhatsApp(body, tenantId == null ? settings.WhatsAppAdresi : null);
             var design = templateId == null ? null : await db.MailTemplates.AsNoTracking()
                 .FirstOrDefaultAsync(x => x.Id == templateId && x.IsDesigned && (x.IsSystemTemplate || x.TenantId == tenantId));
             MimeKit.MimeMessage message;

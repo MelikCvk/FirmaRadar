@@ -29,3 +29,15 @@ document.addEventListener("click", async e => {
     catch { d.textContent = "Kopyalanamadı"; }
     setTimeout(() => d.textContent = eski, 1600);
 });
+
+// Mail metnine buton satırı ekler; adres kısmı seçili gelir, üzerine yazılır
+document.addEventListener("click", e => {
+    const d = e.target.closest("[data-buton-ekle]");
+    if (!d) return;
+    const m = document.querySelector(d.dataset.butonEkle), yer = m.selectionStart ?? m.value.length;
+    const bas = m.value.slice(0, yer).trimEnd(), son = m.value.slice(yer).trimStart(), adres = "https://";
+    const once = (bas ? bas + "\n\n" : "") + "Butonun yazısı: ";
+    m.value = once + adres + (son ? "\n\n" + son : "");
+    m.focus(); m.setSelectionRange(once.length - 16, once.length + adres.length);
+    m.dispatchEvent(new Event("input", { bubbles: true }));
+});

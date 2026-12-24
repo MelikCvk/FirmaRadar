@@ -74,10 +74,8 @@ namespace FirmaRadar.Helpers
         }
 
         /// <summary>Düz metin yazılmış maili, satır başları korunacak şekilde HTML'e çevirir. HTML yazılmışsa dokunmaz.</summary>
-        public static string ToHtml(string body) =>
-            Regex.IsMatch(body, @"</?(p|br|div|table|a|b|strong|ul|ol|li|h[1-6]|span|img|html|body)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
-                ? body
-                : WebUtility.HtmlEncode(body).Replace("\r\n", "\n").Replace("\n", "<br>\n");
+        public static bool IsHtml(string body) =>
+            Regex.IsMatch(body, @"</?(p|br|div|table|a|b|strong|ul|ol|li|h[1-6]|span|img|html|body)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
 
     public static class Phone

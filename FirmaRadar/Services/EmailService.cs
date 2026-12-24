@@ -42,7 +42,7 @@ namespace FirmaRadar.Services
                 return message;
             }
 
-            message.Body = new TextPart("html") { ContentTransferEncoding = ContentEncoding.QuotedPrintable, Text = Text.ToHtml(body) + "\n" + footer };
+            message.Body = new TextPart("html") { ContentTransferEncoding = ContentEncoding.QuotedPrintable, Text = MailDesign.Plain(body) + "\n" + footer };
 
             return message;
         }

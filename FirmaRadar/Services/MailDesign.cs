@@ -14,6 +14,48 @@ namespace FirmaRadar.Services
     {
         private const string Font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
+        /// <summary>Tek başına duran "Yazı: https://adres" satırı maile düğme olarak girer.</summary>
+        private static readonly Regex ButtonLine = new(@"^(?!- )(?<yazi>[^\n:|]{2,60}?)[ \t]*[:|][ \t]*(?<adres>https?://\S+)[ \t]*$", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+        private static readonly Regex Address = new(@"https?://[^\s<]+", RegexOptions.CultureInvariant);
+
+        private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
+
+        /// <summary>Metni güvenli HTML'e çevirir; içindeki adresler tıklanır.</summary>
+        private static string Linked(string text, string color) => Address.Replace(E(text), m =>
+        {
+            var url = m.Value.TrimEnd('.', ',', ')', ';', '!', '?');
+            return $"""<a href="{url}" target="_blank" style="color:{color}">{url}</a>{m.Value[url.Length..]}""";
+        }).Replace("\n", "<br>\n");
+
+        private static string ButtonHtml(string text, string url, string color, bool filled)
+        {
+            var whatsApp = url.StartsWith("https://wa.me/", StringComparison.Ordinal);
+            if (whatsApp) (color, filled) = ("#0F7A43", true);
+            var (back, fore) = filled ? (color, "#ffffff") : ("#ffffff", color);
+            return $"""<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px"><tr><td bgcolor="{back}" style="border-radius:10px;background:{back};border:2px solid {color}"><a href="{E(url)}" target="_blank" style="display:inline-block;padding:13px 26px;{Font};font-size:16px;font-weight:700;color:{fore};text-decoration:none">{E(text)}</a></td></tr></table>""";
+        }
+
+        /// <summary>{WhatsApp} yerine site ayarındaki numaranın bağlantısı yazılır; numara yoksa o satır maile hiç girmez.</summary>
+        public static string FillWhatsApp(string body, string? link) => !body.Contains("{WhatsApp}", StringComparison.Ordinal) ? body
+            : link != null ? body.Replace("{WhatsApp}", link)
+            : Regex.Replace(body, @"^.*\{WhatsApp\}.*(\r?\n){0,2}", "", RegexOptions.Multiline);
+
+        /// <summary>Tasarımsız mail: düz metin, tıklanır adresler ve düğmeler. HTML yazılmışsa olduğu gibi kalır.</summary>
+        public static string Plain(string body)
+        {
+            if (Text.IsHtml(body)) return body;
+            var html = new StringBuilder();
+            var last = 0;
+            body = body.Replace("\r\n", "\n");
+            foreach (Match m in ButtonLine.Matches(body))
+            {
+                html.Append(Linked(body[last..m.Index].TrimEnd('\n'), "#0F6E56")).Append(m.Index > 0 ? "<br><br>" : "");
+                html.Append(ButtonHtml(m.Groups["yazi"].Value.Trim(), m.Groups["adres"].Value, "#0F6E56", true));
+                last = Math.Min(body.Length, m.Index + m.Length + 1);
+            }
+            return html.Append(Linked(body[last..].TrimStart(last > 0 ? '\n' : '\0'), "#0F6E56")).ToString();
+        }
+
         public static string Color(string? color) => Regex.IsMatch(color ?? "", "^#[0-9a-fA-F]{6}$") ? color! : "#0F6E56";
 
         /// <summary>Site içindeki görsel ("/mail/x.png") tam adrese çevrilir; https olmayan adres kullanılmaz.</summary>
@@ -24,7 +66,6 @@ namespace FirmaRadar.Services
 
         public static string Render(MailTemplate t, string heading, string body, string sender, string siteUrl)
         {
-            static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
             var color = Color(t.Color);
             var html = new StringBuilder();
 
@@ -56,11 +97,12 @@ namespace FirmaRadar.Services
                 if (buttonDone) return;
                 buttonDone = true;
                 if (!string.IsNullOrWhiteSpace(t.ButtonText) && Text.SafeUrl(t.ButtonUrl) is var link and not "#")
-                    html.Append($"""<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 26px"><tr><td bgcolor="{color}" style="border-radius:10px;background:{color}"><a href="{E(link)}" target="_blank" style="display:inline-block;padding:15px 28px;{Font};font-size:16px;font-weight:700;color:#ffffff;text-decoration:none">{E(t.ButtonText)}</a></td></tr></table>""");
+                    html.Append(ButtonHtml(t.ButtonText, link, color, filled: true));
             }
 
+            body = ButtonLine.Replace(body.Replace("\r\n", "\n"), "\n\n$0\n\n");
             var list = false;
-            foreach (var block in Regex.Split(body.Replace("\r\n", "\n").Trim(), "\n(?=- )|(?<=\n- [^\n]*)\n(?!- )|\n{2,}"))
+            foreach (var block in Regex.Split(body.Trim(), "\n(?=- )|(?<=\n- [^\n]*)\n(?!- )|\n{2,}"))
             {
                 var text = block.Trim();
                 if (text == "") continue;
@@ -80,7 +122,14 @@ namespace FirmaRadar.Services
                 }
 
                 list = false;
-                html.Append($"""<p style="margin:0 0 16px;{Font};font-size:16px;line-height:1.6;color:#36414d">{E(text).Replace("\n", "<br>")}</p>""");
+                if (ButtonLine.Match(text) is { Success: true } b && b.Length == text.Length)
+                {
+                    Button(); // asıl düğme hep önce
+                    html.Append(ButtonHtml(b.Groups["yazi"].Value.Trim(), b.Groups["adres"].Value, color, filled: false));
+                    continue;
+                }
+
+                html.Append($"""<p style="margin:12px 0 16px;{Font};font-size:16px;line-height:1.6;color:#36414d">{Linked(text, color)}</p>""");
             }
 
             if (list) html.Append("</table>");

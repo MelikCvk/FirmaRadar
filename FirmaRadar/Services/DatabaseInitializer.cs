@@ -127,6 +127,17 @@ namespace FirmaRadar.Services
                 db.SystemSettings.Add(new SystemSetting { Key = ProductMailTemplates.ImageKey, Value = "1" });
             }
 
+            // WhatsApp düğmesi yalnızca metni hiç değiştirilmemiş ürün tasarımlarına bir kez eklenir
+            if (!await db.SystemSettings.AnyAsync(x => x.Key == ProductMailTemplates.WhatsAppKey))
+            {
+                foreach (var x in ProductMailTemplates.All())
+                {
+                    var old = x.Body.Replace(ProductMailTemplates.WhatsAppLine, "");
+                    await db.MailTemplates.Where(t => t.IsDesigned && t.LogoUrl == x.LogoUrl && t.Body == old).ExecuteUpdateAsync(s => s.SetProperty(t => t.Body, x.Body));
+                }
+                db.SystemSettings.Add(new SystemSetting { Key = ProductMailTemplates.WhatsAppKey, Value = "1" });
+            }
+
             // Eski sürümün herkesçe bilinen varsayılan şifresiyle duran yöneticiler kapatılır
             foreach (var admin in await db.AppUsers.Where(x => x.Role == "SuperAdmin" && x.IsActive).ToListAsync())
             {

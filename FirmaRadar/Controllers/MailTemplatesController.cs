@@ -194,21 +194,21 @@ namespace FirmaRadar.Controllers
 
         /// <summary>Yazılmakta olan şablonun önizlemesi. templateId verilirse tasarım kayıtlı şablondan, metin formdan gelir (Mail ekranı).</summary>
         [HttpPost]
-        public IActionResult Preview(MailTemplate template, int? templateId, [FromServices] UnsubscribeLinks links)
+        public IActionResult Preview(MailTemplate template, int? templateId, [FromServices] UnsubscribeLinks links, [FromServices] SiteSettings settings)
         {
             ModelState.Clear();
-            var body = MessageSender.Fill(template.Body ?? "", Sample);
+            var body = MessageSender.Fill(MailDesign.FillWhatsApp(template.Body ?? "", CurrentTenantId() == null ? settings.WhatsAppAdresi : null), Sample);
             if (templateId != null) template = GetAuthorizedTemplates().FirstOrDefault(x => x.Id == templateId) ?? template;
 
             var html = template.IsDesigned
                 ? MailDesign.Render(template, MessageSender.Fill(template.Heading ?? "", Sample), body, "Gönderen adınız", links.SiteUrl(Request))
-                : "<div style=\"padding:24px;background:#fff;font:16px/1.6 system-ui,sans-serif\">" + Helpers.Text.ToHtml(body) + "</div>";
+                : "<div style=\"padding:24px;background:#fff;font:16px/1.6 system-ui,sans-serif\">" + MailDesign.Plain(body) + "</div>";
             return Content(MailDesign.Page(html, "<p style=\"font-size:12px;color:#6b7480\">Bu e-postayı … gönderdi. Bir daha almak istemiyorsanız listeden çıkabilirsiniz.</p>"), "text/html; charset=utf-8");
         }
 
         /// <summary>Şablonun örneğini, mail ayarındaki hesaptan seçilen adrese gönderir.</summary>
         [HttpPost]
-        public async Task<IActionResult> Test(int id, string? to, [FromServices] MessageSender sender, [FromServices] EmailService email, [FromServices] UnsubscribeLinks links, [FromServices] AttemptLimiter limiter)
+        public async Task<IActionResult> Test(int id, string? to, [FromServices] MessageSender sender, [FromServices] EmailService email, [FromServices] UnsubscribeLinks links, [FromServices] AttemptLimiter limiter, [FromServices] SiteSettings settings)
         {
             var template = GetAuthorizedTemplates().FirstOrDefault(x => x.Id == id);
             var tenantId = CurrentTenantId();
@@ -226,7 +226,7 @@ namespace FirmaRadar.Controllers
                 try
                 {
                     await email.SendAsync(setting, EmailService.BuildMessage(setting, recipient, "[Deneme] " + MessageSender.Fill(template.Subject, Sample),
-                        MessageSender.Fill(template.Body, Sample), site, template, MessageSender.Fill(template.Heading ?? "", Sample), site));
+                        MessageSender.Fill(MailDesign.FillWhatsApp(template.Body, tenantId == null ? settings.WhatsAppAdresi : null), Sample), site, template, MessageSender.Fill(template.Heading ?? "", Sample), site));
                     TempData["Success"] = $"{template.TemplateName}: {setting.MailAddress} adresinden {recipient} adresine gönderildi. Görünmüyorsa spam klasörüne bakın.";
                 }
                 catch (Exception ex) { TempData["Error"] = "Deneme maili gönderilemedi: " + EmailService.Explain(ex); }

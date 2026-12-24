@@ -21,6 +21,8 @@
             <div class="mb-3">
                 <label asp-for="Body" class="form-label">Mesaj</label>
                 <textarea asp-for="Body" class="form-control" rows="10" placeholder="Merhaba {FirmaAdi},"></textarea>
+                <button type="button" class="btn btn-secondary btn-sm mt-2" data-buton-ekle="#Body">Buton ekle</button>
+                <div class="form-text">Buton için ayrı bir satıra yazın: <b>Menüyü gör: https://adres.com</b></div>
                 <div class="form-text">{FirmaAdi}, {Il} ve {Ilce} her firmada kendi bilgisiyle dolar. Tasarımlı mailde "- " ile başlayan satırlar işaretli listeye dönüşür.</div>
                 <span asp-validation-for="Body" class="text-danger small"></span>
             </div>

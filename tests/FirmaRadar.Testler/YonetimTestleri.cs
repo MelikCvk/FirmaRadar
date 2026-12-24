@@ -235,6 +235,25 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
     [InlineData("&#98;ilgi&#64;firma.com <img src='logo@2x.png'>")]
     public void Gizlenmis_adresler_okunur(string html) => Assert.Equal("bilgi@firma.com", EmailFinder.Pick(html, "www.firma.com"));
 
+    [Fact]
+    public void Baglanti_satiri_dugme_olur_metindeki_adres_tiklanir()
+    {
+        const string metin = "Merhaba,\r\nAyrıntı https://a.com/x?a=1&b=2.\r\nMenüyü gör: https://b.com/m\r\n- Madde\r\n\r\nWhatsApp'tan yazın: {WhatsApp}\r\n\r\nSaat: 10:30 <b";
+        var dolu = MailDesign.FillWhatsApp(metin, "https://wa.me/905320000000");
+        foreach (var h in new[] { MailDesign.Plain(dolu), MailDesign.Render(ProductMailTemplates.All()[0], "B", dolu, "G", "https://s.co") })
+        {
+            Assert.Contains("href=\"https://a.com/x?a=1&amp;b=2\"", h);
+            Assert.Matches("href=\"https://b.com/m\"[^>]*display:inline-block[^>]*>Men&#252;y&#252; g&#246;r</a>", h);
+            Assert.Contains("href=\"https://wa.me/905320000000\"", h);
+            Assert.Contains("Saat: 10:30 &lt;b", h);
+        }
+        var bos = MailDesign.FillWhatsApp(metin, null);
+        Assert.DoesNotContain("WhatsApp", bos);
+        Assert.Contains("- Madde", bos);
+        Assert.Contains("Saat", bos);
+        Assert.Equal("<p>https://x.co</p>", MailDesign.Plain("<p>https://x.co</p>"));
+    }
+
     [Theory]
     [InlineData("<a href='mailto:kuantumgüvenlik.tr@gmail.com'>", null)] // yarım adres alınmaz
     [InlineData("{\"t\":\"Adres\\ninfo@firma.com\"}", "info@firma.com")]

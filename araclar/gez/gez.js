@@ -127,11 +127,12 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
             await s.screenshot({ path: `${shot}/mail-${i}-${boy}.png`, fullPage: true }); await c.close();
         }
     }
+    await m.click("[data-buton-ekle]"); await m.keyboard.type("Fiyatları gör: https://ornek.com/fiyat"); await m.waitForFunction(() => /href="https:\/\/ornek\.com\/fiyat"[^>]*inline-block/.test(document.querySelector("#sablonOnizleme").srcdoc)); bekle("buton ekle önizlemede", true);
     await m.fill("#Heading", "Yeni başlık"); await m.waitForFunction(() => document.querySelector("#sablonOnizleme").srcdoc.includes("Yeni ba")); await m.screenshot({ path: shot + "/sablon-duzenle.png" });
     await m.setViewportSize({ width: 390, height: 780 }); await m.screenshot({ path: shot + "/sablon-duzenle-cep.png", fullPage: true }); bekle("şablon düzenleme cepte taşmıyor", await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await m.setViewportSize({ width: 1366, height: 850 });
     await m.click("#sablonForm button[type=submit]"); bekle("şablon kaydı", (await yazi(m)).includes("güncellendi"));
     await m.goto(B + "/mail"); await m.click("summary"); await m.selectOption("#bulkTemplate", { index: 1 }); await m.click("#bulkMailForm [data-mail-onizle]"); await m.waitForSelector("#mailOnizleModal.show"); bekle("toplu mail önizlemesi", (await m.getAttribute(".mail-onizle", "srcdoc")).length > 500); await m.waitForTimeout(400); await m.screenshot({ path: shot + "/mail-onizle.png" });
-    await m.goto(B + "/mail"); await m.click("summary"); await m.selectOption("#bulkTemplate", { index: 1 }); await m.check("#bulkMailForm [name=consent]"); await m.click("#bulkMailForm button"); bekle("toplu gönderim başladı", m.url().includes("/gonderimler"));
+    await m.goto(B + "/mail"); await m.click("summary"); await m.selectOption("#bulkTemplate", { index: 1 }); await m.check("#bulkMailForm [name=consent]"); await m.click("#bulkMailForm button[type=submit]"); bekle("toplu gönderim başladı", m.url().includes("/gonderimler"));
     await m.waitForTimeout(3500); sql("UPDATE EmailLogs SET IsSuccess=1");
     for (const [ad, u] of [["liste", "/firmalar"], ["mail", "/mail"]]) for (const [ek, w, h] of [["", 1366, 820], ["-cep", 390, 780]]) { await m.setViewportSize({ width: w, height: h }); await m.goto(B + u); if (ad === "mail") { await m.selectOption("#templateSelect", { index: 1 }); await m.evaluate(() => { const e = document.querySelector("#templateSelect"); scrollTo(0, e.getBoundingClientRect().top + scrollY - 260); }); } await m.waitForTimeout(250); await m.screenshot({ path: `${shot}/tanitim-${ad}${ek}.png` }); }
 

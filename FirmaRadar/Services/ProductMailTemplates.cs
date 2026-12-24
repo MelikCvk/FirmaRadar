@@ -5,7 +5,8 @@ namespace FirmaRadar.Services
     /// <summary>ÇevikPOS ürünlerinin tanıtım mailleri. Yalnızca yönetici görür; istediği müşteri hesabına kopyalar. Metinler panelden değişir.</summary>
     public static class ProductMailTemplates
     {
-        public const string SeedKey = "MailTasarimi", ImageKey = "MailGorseli";
+        public const string SeedKey = "MailTasarimi", ImageKey = "MailGorseli", WhatsAppKey = "MailWhatsApp";
+        public const string WhatsAppLine = "WhatsApp'tan yazın: {WhatsApp}\n\n";
 
         /// <summary>Bütün müşterilerin kullanabileceği ürünsüz tasarım.</summary>
         public static MailTemplate General() => new()
@@ -51,7 +52,7 @@ namespace FirmaRadar.Services
         {
             TemplateName = name + " Tanıtımı", BrandName = name, IsDesigned = true, Color = color, LogoUrl = $"/mail/{code}.png", ImageUrl = image,
             ButtonText = button, ButtonUrl = url, Subject = subject, Heading = heading,
-            Body = $"Merhaba {{FirmaAdi}},\n\n{text}\n\n- {string.Join("\n- ", features)}\n\n{closing}\n\nİyi çalışmalar,\nÇevikPOS"
+            Body = $"Merhaba {{FirmaAdi}},\n\n{text}\n\n- {string.Join("\n- ", features)}\n\n{WhatsAppLine}{closing}\n\nİyi çalışmalar,\nÇevikPOS"
         };
     }
 }
