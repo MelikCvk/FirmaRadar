@@ -7,14 +7,17 @@ using Microsoft.EntityFrameworkCore;
 namespace FirmaRadar.Services
 {
     /// <summary>Tek bir firmaya mail/SMS gönderir. Tekil ve toplu gönderim aynı kuralları kullanır.</summary>
-    public class MessageSender(AppDbContext db, EmailService email, SmsProviderFactory sms, LimitService limits, UnsubscribeLinks links, ILogger<MessageSender> logger)
+    public class MessageSender(AppDbContext db, EmailService email, SmsProviderFactory sms, LimitService limits, UnsubscribeLinks links, SiteSettings settings, ILogger<MessageSender> logger)
     {
         public const string QuotaMail = "Bu ayki mail hakkınız doldu.", QuotaSms = "Bu ayki SMS hakkınız doldu.";
-        public const string NoMailSetting = "Mail ayarları eksik. Önce Ayarlar → Mail Ayarları ekranından SMTP bilgilerini girin.";
+        public const string NoMailSetting = "Mail ayarları eksik. Önce Ayarlar → Mail Ayarları ekranından mail hesabınızı girin.";
         public const string NoSmsSetting = "SMS ayarları bulunamadı. Ayarlar bölümünden SMS sağlayıcı bilgilerini girin.";
 
         public async Task<TenantMailSetting?> MailSettingAsync(int? tenantId)
         {
+            // Yönetici, sistem mailinden gönderir
+            if (tenantId == null) return settings.SystemMail;
+
             var s = await db.TenantMailSettings.AsNoTracking().FirstOrDefaultAsync(x => x.TenantId == tenantId);
             return s == null || string.IsNullOrWhiteSpace(s.SmtpHost) || string.IsNullOrEmpty(s.MailPassword) ? null : s;
         }
@@ -42,7 +45,7 @@ namespace FirmaRadar.Services
             catch (Exception ex)
             {
                 logger.LogWarning(ex, "Mail gönderilemedi (müşteri {TenantId})", tenantId);
-                error = ex is MailKit.Security.AuthenticationException ? "Mail adresi veya şifresi kabul edilmedi." : Text.Cut(ex.Message, 300);
+                error = EmailService.Explain(ex);
             }
 
             db.EmailLogs.Add(new EmailLog { LeadId = lead.Id, Email = lead.Email, Subject = subject, IsSuccess = error == null });

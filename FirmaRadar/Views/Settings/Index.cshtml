@@ -29,13 +29,11 @@
         </div>
     </div>
 
-    @if (!isSuperAdmin)
-    {
         <div class="settings-section">
             <div class="settings-section-head">
                 <div>
                     <h2>Gönderim Ayarları</h2>
-                    <p>Mail ve SMS gönderimleri için gerekli bağlantı bilgilerini yönetin.</p>
+                    <p>@(isSuperAdmin ? "Firmalara göndereceğiniz maillerin hesabını tanımlayın." : "Mail ve SMS gönderimleri için gerekli bağlantı bilgilerini yönetin.")</p>
                 </div>
             </div>
 
@@ -47,12 +45,14 @@
                         </div>
                         <div>
                             <h5>Mail Ayarları</h5>
-                            <p>SMTP sunucu, gönderici maili ve mail şifresi bilgilerini yönetin.</p>
-                            <span>SMTP yapılandırması</span>
+                            <p>Maillerin gideceği adresi, şifresini ve gönderen adını girin, deneyin.</p>
+                            <span>Plesk, Gmail, Yandex, Microsoft 365</span>
                         </div>
                     </a>
                 </div>
 
+                @if (!isSuperAdmin)
+                {
                 <div class="col-md-6 col-xl-4">
                     <a asp-controller="SmsSettings" asp-action="Index" class="fr-settings-card settings-card-modern">
                         <div class="fr-settings-icon settings-icon-sms">
@@ -65,9 +65,9 @@
                         </div>
                     </a>
                 </div>
+                }
             </div>
         </div>
-    }
 
     <div class="settings-section">
         <div class="settings-section-head">

@@ -55,6 +55,17 @@ namespace FirmaRadar.Services
             return message;
         }
 
+        /// <summary>Gönderim hatasının kullanıcıya gösterilecek Türkçe nedeni.</summary>
+        public static string Explain(Exception ex) => ex switch
+        {
+            AuthenticationException => "Mail adresi veya şifresi kabul edilmedi.",
+            SslHandshakeException => "Sunucunun güvenlik sertifikası bu adla uyuşmuyor. Barındırma panelinizden mail için sertifika seçin ya da sunucu adını barındırma firmanızdan öğrenin.",
+            System.Net.Sockets.SocketException or TimeoutException or OperationCanceledException => "Mail sunucusuna bağlanılamadı. Sunucu adını ve portu denetleyin.",
+            NotSupportedException => "Sunucu bu portta güvenli bağlantı kabul etmiyor. 465 ya da 587'yi deneyin.",
+            IOException => "Mail sunucusu bağlantıyı kesti. Adresi, şifreyi ve portu denetleyin.",
+            _ => Text.Cut(ex.Message, 300) ?? "Bilinmeyen hata"
+        };
+
         public virtual async Task SendAsync(TenantMailSetting setting, MimeMessage message)
         {
             if (!AllowedPorts.Contains(setting.SmtpPort))

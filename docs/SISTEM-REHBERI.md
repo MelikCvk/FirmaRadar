@@ -26,7 +26,7 @@ Bir sorun olduğunda önce **Hızlı arıza tablosu**na bakın. Yollar `FirmaRad
 ## 2. Genel yapı
 
 - **Müşteri (Tenant):** her firma hesabı kendi listesini, şablonlarını, mail ve SMS bilgisini görür.
-- **Yönetici (SuperAdmin):** hiçbir müşteriye bağlı değildir, mail göndermez. Kendi ürünlerinizi tanıtmak için normal bir firma hesabı açılır.
+- **Yönetici (SuperAdmin):** hiçbir müşteriye bağlı değildir. Kendi eklediği firmalara, Ayarlar → Mail Ayarları'ndaki hesaptan mail gönderir; müşterilerin listelerine gönderemez.
 - **Veri:** `App_Data` klasörü. Git'e girmez, yayın dokunmaz.
 
 | `App_Data` içinde | Ne |
@@ -45,7 +45,7 @@ Tam liste `Helpers/Adresler.cs`. Başlıcaları: `/` tanıtım, `/giris`, `/kayi
 ## 4. Mail
 
 1. **Şablon:** `/mail-sablonlari`. "Tasarımlı gönder" açıksa logo, renkli başlık, görsel ve düğmeyle gider; kapalıysa düz yazı.
-2. **Ürün tasarımları:** ÇevikPOS ürünlerinin 6 maili yalnızca yöneticide görünür. Mail şablonları → "Ürün tasarımlarını hesaba kopyala" ile bir firma hesabına geçer. Metinleri `Services/ProductMailTemplates.cs` ilk kurulumda yazar, sonra panelden değişir.
+2. **Ürün tasarımları:** ÇevikPOS ürünlerinin 6 maili yöneticinin Mail kampanyaları ekranında hazırdır. İstenirse Mail şablonları → "Ürün tasarımlarını hesaba kopyala" ile bir müşteriye verilir. Metinleri `Services/ProductMailTemplates.cs` ilk kurulumda yazar, sonra panelden değişir.
 3. **Deneme:** "Kendime dene" mail ayarındaki adrese gönderir.
 4. **Gönderim:** tekil ya da toplu (`Services/BulkWorker.cs`). Aynı ileti aynı firmaya ikinci kez gitmez, listeden çıkan atlanır.
 5. **E-posta bulma:** `Services/EmailDiscoveryWorker.cs` sırayla siteleri okur; ana sayfa, iletişim, KVKK ve kurumsal sayfalar, gizlenmiş adresler.

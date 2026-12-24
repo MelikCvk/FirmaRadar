@@ -20,10 +20,11 @@ namespace FirmaRadar.Services
             new("Bakim", "Bakım modu (müşteriler panele giremez)", "Site", Flag: true),
             new("WhatsApp", "WhatsApp numarası", "Firma bilgileri", Help: "Örnek: 905321112233. Doluysa sitede ve pakette \"WhatsApp'tan yazın\" düğmesi çıkar; boşsa talep formu kullanılır."),
             new("GoogleKey", "Google Places anahtarı", "Firma arama", Secret: true),
-            new("SmtpHost", "SMTP sunucusu", "Sistem maili", Help: "Şifre sıfırlama ve demo bildirimi için. Müşterilerin mail ayarından bağımsızdır."),
+            new("SmtpHost", "SMTP sunucusu", "Sistem maili", Help: "Yönetici olarak gönderdiğiniz tanıtım mailleri, şifre sıfırlama ve bildirimler bu hesaptan gider. Müşteriler kendi hesabını kullanır."),
             new("SmtpPort", "SMTP portu", "Sistem maili", Help: "587 veya 465"),
             new("SmtpAdres", "Gönderen e-posta", "Sistem maili"),
             new("SmtpSifre", "Mail şifresi", "Sistem maili", Secret: true),
+            new("SmtpGonderen", "Gönderen adı", "Sistem maili", Help: "Boşsa marka adı yazılır."),
             new("HavaleBanka", "Banka", "Havale / EFT", Help: "IBAN ve alıcı adı girilince müşteri Paketim ekranından havale ile sipariş verebilir; siz Yönetim'de tek tıkla onaylarsınız."),
             new("HavaleAlici", "Alıcı adı", "Havale / EFT"),
             new("HavaleIban", "IBAN", "Havale / EFT"),
@@ -133,14 +134,27 @@ namespace FirmaRadar.Services
             SmtpPort = int.TryParse(this["SmtpPort"], out var p) ? p : 587,
             MailAddress = this["SmtpAdres"],
             MailPassword = this["SmtpSifre"],
-            SenderName = this["MarkaAdi"]
+            SenderName = this["SmtpGonderen"] != "" ? this["SmtpGonderen"] : this["MarkaAdi"]
         };
 
-        public async Task SaveAsync(AppDbContext db, IReadOnlyDictionary<string, string> input, string page = "ayarlar")
+        /// <summary>Yöneticinin mail ayarı ekranı için; eksik alanlar boş gelir.</summary>
+        public TenantMailSetting MailForm => new()
+        {
+            SmtpHost = this["SmtpHost"],
+            SmtpPort = int.TryParse(this["SmtpPort"], out var p) ? p : 587,
+            MailAddress = this["SmtpAdres"],
+            MailPassword = this["SmtpSifre"],
+            SenderName = this["SmtpGonderen"]
+        };
+
+        public Task SaveMailAsync(AppDbContext db, string host, int port, string address, string password, string name) =>
+            SaveAsync(db, new Dictionary<string, string> { ["SmtpHost"] = host, ["SmtpPort"] = $"{port}", ["SmtpAdres"] = address, ["SmtpSifre"] = password, ["SmtpGonderen"] = name }, prefix: "Smtp");
+
+        public async Task SaveAsync(AppDbContext db, IReadOnlyDictionary<string, string> input, string page = "ayarlar", string prefix = "")
         {
             var rows = await db.SystemSettings.ToDictionaryAsync(x => x.Key);
 
-            foreach (var field in Fields.Where(x => x.Page == page))
+            foreach (var field in Fields.Where(x => x.Page == page && x.Key.StartsWith(prefix, StringComparison.Ordinal)))
             {
                 var value = field.Flag ? (input.ContainsKey(field.Key) ? "1" : "0") : Helpers.Text.Cut(input.GetValueOrDefault(field.Key, "").Trim().Replace("\r", ""), field.Max) ?? "";
 

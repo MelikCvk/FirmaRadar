@@ -247,4 +247,33 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
             : adres.EndsWith("/kvkk-metni") ? (HttpStatusCode.OK, "Başvuru: info@firma.com") : (HttpStatusCode.OK, "<a href='/kvkk-metni'>KVKK</a>");
         Assert.Equal("info@firma.com", await o.Services.GetRequiredService<EmailFinder>().FindAsync("https://www.firma.com", default));
     }
+
+    [Fact]
+    public async Task Yonetici_kendi_mailinden_yalniz_kendi_firmalarina_gonderir()
+    {
+        await using var o = new Ortam();
+        var y = await o.YoneticiAsync();
+        var (_, id, _) = await o.MusteriAsync();
+        o.Firma(id, "Müşterinin Firması", eposta: "baskasinin@ornek.com");
+        o.Db(d => { d.Leads.Add(new Lead { CompanyName = "Benim Firmam", Email = "benim@ornek.com" }); return d.SaveChanges(); });
+
+        await y.Gonder("/ayarlar/mail", ("SmtpHost", "mail.test.co"), ("SmtpPort", "465"), ("MailAddress", "tanitim@test.co"), ("MailPassword", "gizli-1"), ("SenderName", "Tanıtım"), ("dene", "1"));
+        Assert.Equal("tanitim@test.co", o.Mailler.Single().To.Mailboxes.Single().Address);
+        // Şifre sayfaya yazılmaz, veritabanında açık durmaz; boş bırakınca silinmez
+        await y.Gonder("/ayarlar/mail", ("SmtpHost", "mail.test.co"), ("SmtpPort", "465"), ("MailAddress", "tanitim@test.co"), ("MailPassword", ""), ("SenderName", "Tanıtım"));
+        Assert.DoesNotContain("gizli-1", await y.Oku("/ayarlar/mail"));
+        Assert.DoesNotContain("gizli-1", o.Db(d => d.SystemSettings.Single(x => x.Key == "SmtpSifre").Value));
+
+        var sayfa = WebUtility.HtmlDecode(await y.Oku("/mail"));
+        Assert.Contains("Benim Firmam", sayfa);
+        Assert.DoesNotContain("Müşterinin Firması", sayfa);
+        var sablon = o.Db(d => d.MailTemplates.Single(x => x.TemplateName == "QR Menü Tanıtımı" && x.TenantId == null));
+        await y.GonderSayfadan("/mail", "/gonderimler/baslat", ("type", "Mail"), ("targetGroup", "all"), ("templateId", $"{sablon.Id}"), ("subject", sablon.Subject), ("message", sablon.Body), ("consent", "true"));
+        for (var i = 0; i < 100 && o.Mailler.Count < 2; i++) await Task.Delay(100);
+        await Task.Delay(500);
+        var m = Assert.Single(o.Mailler.Skip(1));
+        Assert.Equal("benim@ornek.com", m.To.Mailboxes.Single().Address);
+        Assert.Equal(("Tanıtım", "tanitim@test.co"), (m.From.Mailboxes.Single().Name, m.From.Mailboxes.Single().Address));
+        Assert.Contains("/mail/qrmenu.png", m.HtmlBody);
+    }
 }

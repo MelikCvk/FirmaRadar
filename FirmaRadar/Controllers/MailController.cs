@@ -20,20 +20,13 @@ namespace FirmaRadar.Controllers
             _links = links;
         }
 
-        private bool IsSuperAdmin() => HttpContext.Session.GetString("Role") == "SuperAdmin";
         private int? CurrentTenantId() => HttpContext.Session.GetInt32("TenantId");
 
         private IQueryable<Lead> GetAuthorizedLeads()
         {
-            var leads = _context.Leads.AsQueryable();
-
-            if (!IsSuperAdmin())
-            {
-                var tenantId = CurrentTenantId();
-                leads = leads.Where(x => x.TenantId == tenantId);
-            }
-
-            return leads;
+            // Yönetici yalnızca kendi eklediği firmalara yazar; müşterilerin listelerine asla
+            var tenantId = CurrentTenantId();
+            return _context.Leads.Where(x => x.TenantId == tenantId);
         }
 
         private IQueryable<MailTemplate> GetAuthorizedTemplates()
@@ -41,14 +34,9 @@ namespace FirmaRadar.Controllers
             var tenantId = CurrentTenantId();
             var templates = _context.MailTemplates.Where(x => x.IsActive);
 
-            if (!IsSuperAdmin())
-            {
-                templates = templates.Where(x =>
-                    (x.IsSystemTemplate && !_context.TenantMailTemplatePreferences.Any(p => p.TenantId == tenantId && p.MailTemplateId == x.Id && p.IsHidden)) ||
-                    x.TenantId == tenantId);
-            }
-
-            return templates;
+            return templates.Where(x =>
+                (x.IsSystemTemplate && !_context.TenantMailTemplatePreferences.Any(p => p.TenantId == tenantId && p.MailTemplateId == x.Id && p.IsHidden)) ||
+                x.TenantId == tenantId);
         }
 
         public IActionResult Index(int? firma = null)

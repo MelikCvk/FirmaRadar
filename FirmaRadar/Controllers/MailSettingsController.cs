@@ -2,94 +2,77 @@ using FirmaRadar.Data;
 using FirmaRadar.Models;
 using FirmaRadar.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FirmaRadar.Controllers
 {
-    public class MailSettingsController : Controller
+    /// <summary>Gönderim yapılacak mail hesabı. Müşteride kendi kaydına, yöneticide sistem maili ayarına yazılır.</summary>
+    public class MailSettingsController(AppDbContext db, SiteSettings settings, EmailService email, MessageSender sender, AttemptLimiter limiter) : Controller
     {
-        private readonly AppDbContext _context;
-
-        public MailSettingsController(AppDbContext context)
-        {
-            _context = context;
-        }
-
-        private int? CurrentTenantId()
-        {
-            return HttpContext.Session.GetInt32("TenantId");
-        }
+        private int? TenantId => HttpContext.Session.GetInt32("TenantId");
 
         [HttpGet]
-        public IActionResult Index()
-        {
-            var tenantId = CurrentTenantId();
-
-            if (tenantId == null)
-            {
-                TempData["Error"] = "Mail ayarları sadece müşteri hesapları için kullanılabilir.";
-                return RedirectToAction("Index", "Home");
-            }
-
-            var setting = _context.TenantMailSettings
-                .FirstOrDefault(x => x.TenantId == tenantId);
-
-            if (setting == null)
-            {
-                setting = new TenantMailSetting
-                {
-                    TenantId = tenantId.Value,
-                    SmtpHost = "smtp.gmail.com",
-                    SmtpPort = 587
-                };
-            }
-
-            return View(setting);
-        }
+        public async Task<IActionResult> Index() => View(TenantId is { } id
+            ? await db.TenantMailSettings.AsNoTracking().FirstOrDefaultAsync(x => x.TenantId == id) ?? new TenantMailSetting { SmtpPort = 465 }
+            : settings.MailForm);
 
         [HttpPost]
-        public IActionResult Index(TenantMailSetting model)
+        public async Task<IActionResult> Index(TenantMailSetting model, string? dene)
         {
-            var tenantId = CurrentTenantId();
+            var tenantId = TenantId;
+            var host = (model.SmtpHost ?? "").Trim();
+            var address = (model.MailAddress ?? "").Trim();
+            var name = (model.SenderName ?? "").Trim();
 
-            if (tenantId == null)
+            var problem = !EmailService.AllowedPorts.Contains(model.SmtpPort) ? "SMTP portu 587, 465, 2525 veya 25 olmalı."
+                : host.Length > 150 || address.Length > 150 || name.Length > 150 ? "Alanlar en fazla 150 karakter olabilir." : null;
+            if (problem != null)
             {
-                TempData["Error"] = "Müşteri hesabı bulunamadı.";
-                return RedirectToAction("Index", "Home");
-            }
-
-            var setting = _context.TenantMailSettings
-                .FirstOrDefault(x => x.TenantId == tenantId);
-
-            if (setting == null)
-            {
-                setting = new TenantMailSetting
-                {
-                    TenantId = tenantId.Value
-                };
-
-                _context.TenantMailSettings.Add(setting);
-            }
-
-            if (!EmailService.AllowedPorts.Contains(model.SmtpPort))
-            {
-                TempData["Error"] = "SMTP portu 587, 465, 2525 veya 25 olmalı.";
+                TempData["Error"] = problem;
                 return RedirectToAction("Index");
             }
 
-            setting.SmtpHost = (model.SmtpHost ?? string.Empty).Trim();
-            setting.SmtpPort = model.SmtpPort;
-            setting.MailAddress = (model.MailAddress ?? string.Empty).Trim();
+            if (tenantId is { } id)
+            {
+                var setting = await db.TenantMailSettings.FirstOrDefaultAsync(x => x.TenantId == id);
+                if (setting == null) db.TenantMailSettings.Add(setting = new TenantMailSetting { TenantId = id });
 
-            // Boş bırakılan şifre kayıtlı olanı silmez
-            if (!string.IsNullOrEmpty(model.MailPassword))
-                setting.MailPassword = model.MailPassword;
-
-            setting.SenderName = (model.SenderName ?? string.Empty).Trim();
-
-            _context.SaveChanges();
+                setting.SmtpHost = host;
+                setting.SmtpPort = model.SmtpPort;
+                setting.MailAddress = address;
+                setting.SenderName = name;
+                // Boş bırakılan şifre kayıtlı olanı silmez
+                if (!string.IsNullOrEmpty(model.MailPassword)) setting.MailPassword = model.MailPassword;
+                await db.SaveChangesAsync();
+            }
+            else
+                await settings.SaveMailAsync(db, host, model.SmtpPort, address, model.MailPassword ?? "", name);
 
             TempData["Success"] = "Mail ayarları kaydedildi.";
+            if (dene != null) await TestAsync(tenantId);
             return RedirectToAction("Index");
+        }
+
+        private async Task TestAsync(int? tenantId)
+        {
+            var key = $"deneme-mail:{tenantId}";
+            string? error;
+
+            if (await sender.MailSettingAsync(tenantId) is not { } mail) error = "Sunucu, adres ve şifre dolu olmalı.";
+            else if (limiter.IsBlocked(key, 20)) error = "Bir saat içinde en çok 20 deneme gönderebilirsiniz.";
+            else
+            {
+                limiter.Hit(key, TimeSpan.FromHours(1));
+                try
+                {
+                    await email.SendAsync(mail, EmailService.BuildSystemMessage(mail, mail.MailAddress, "Deneme maili", "Mail ayarlarınız çalışıyor. Firmalara gönderime başlayabilirsiniz."));
+                    TempData["Success"] = $"Kaydedildi. Deneme maili {mail.MailAddress} adresine gönderildi, gelen kutunuza bakın.";
+                    return;
+                }
+                catch (Exception ex) { error = EmailService.Explain(ex); }
+            }
+
+            TempData["Error"] = "Deneme maili gönderilemedi: " + error;
         }
     }
 }

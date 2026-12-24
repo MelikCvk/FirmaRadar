@@ -111,6 +111,10 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     // Dolu ekranlar için örnek durumlar
     sql("UPDATE Leads SET Email='info'||Id||'@ornek.com', EmailStatus='Bulundu' WHERE Id%4<>0; UPDATE Leads SET Status=CASE Id%7 WHEN 0 THEN 'Müşteri Oldu' WHEN 1 THEN 'Aranacak' WHEN 2 THEN 'Teklif Gönderildi' WHEN 3 THEN 'Görüşüldü' ELSE Status END");
     await m.goto(B + "/ayarlar/mail"); await doldur(m, { SmtpHost: "127.0.0.1", MailAddress: "a@ornek.com", MailPassword: "x", SenderName: "Çınar" }); await m.click(".fr-content form button[type=submit]");
+    // Yöneticinin mail ayarı: Plesk seçilince sunucu adresten dolar
+    await y.goto(B + "/ayarlar"); await y.click("a[href='/ayarlar/mail']"); await y.selectOption("#saglayici", { index: 1 }); await y.fill("[name=MailAddress]", "tanitim@ornek.com"); await y.press("[name=MailAddress]", "Tab");
+    bekle("Plesk sunucusu kendiliğinden doldu", await y.inputValue("[name=SmtpHost]") === "mail.ornek.com" && await y.inputValue("[name=SmtpPort]") === "465"); await y.fill("[name=MailPassword]", "x"); await y.screenshot({ path: shot + "/mail-ayar.png" });
+    await y.click("text=Kaydet >> nth=0"); bekle("yönetici mail ayarı kaydı", (await yazi(y)).includes("Mail ayarları kaydedildi"));
     // Tasarımlı ürün mailleri: yönetici hesaba kopyalar, müşteri düzenler, önizler, kendine dener
     await y.goto(B + "/mail-sablonlari"); await y.selectOption("[name=tenantId]", { index: 1 }); await y.click("text=Ürün tasarımlarını kopyala >> nth=-1"); bekle("ürün tasarımları kopyalandı", (await yazi(y)).includes("6 şablon kopyalandı"));
     await m.goto(B + "/mail-sablonlari"); const duzenler = await m.locator("a[href*='/mail-sablonlari/duzenle/']").evaluateAll(x => x.map(a => a.getAttribute("href"))); bekle("6 ürün maili", duzenler.length === 6);
@@ -135,7 +139,7 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     const L = {
         z: ["", "iletisim", "konu/firma-bulma-programi", "gizlilik", "kullanim-sartlari", "satis-ve-iade", "giris", "kayit", "sifremi-unuttum", "sifre-yenile?t=x", "odeme/sonuc", "odeme/sonuc?hata=1", "yok"],
         m: ["panel", "firmalar", "firmalar?search=yokboyle", "firmalar/ekle", "firmalar/detay/2", "firmalar/duzenle/2", "firmalar/cop-kutusu", "firma-ara", "mail", "sms", "gonderimler", "gonderimler/detay/1", "mail-sablonlari", "mail-sablonlari/ekle", "sms-sablonlari", "paketim", "ayarlar", "ayarlar/mail", "ayarlar/sms", "sifre-degistir"],
-        p: ["yonetim", "yonetim/icerik", "yonetim/marka", "yonetim/ayarlar", "yonetim/talepler", "yonetim/kayitlar", "yonetim/sektorler", "yonetim/sektorler/ekle"]
+        p: ["ayarlar", "ayarlar/mail", "mail", "mail-sablonlari", "yonetim", "yonetim/icerik", "yonetim/marka", "yonetim/ayarlar", "yonetim/talepler", "yonetim/kayitlar", "yonetim/sektorler", "yonetim/sektorler/ekle"]
     };
     const durum = { z: undefined, m: await m.context().storageState(), p: await y.context().storageState() };
     await Promise.all(Object.keys(BOYUTLAR).map(async boy => {

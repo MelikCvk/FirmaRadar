@@ -53,7 +53,7 @@ namespace FirmaRadar.Controllers
                     .ToList();
             }
 
-            ViewBag.CanTest = tenantId != null;
+            ViewBag.CanTest = true;
             if (IsSuperAdmin()) ViewBag.Tenants = _context.Tenants.AsNoTracking().OrderBy(x => x.CompanyName).ToList();
             ViewBag.HiddenTemplateIds = hiddenTemplateIds;
             return View(templates);
@@ -226,7 +226,7 @@ namespace FirmaRadar.Controllers
                         MessageSender.Fill(template.Body, Sample), site, template, MessageSender.Fill(template.Heading ?? "", Sample), site));
                     TempData["Success"] = $"Deneme maili {setting.MailAddress} adresine gönderildi.";
                 }
-                catch (Exception ex) { TempData["Error"] = "Deneme maili gönderilemedi: " + Helpers.Text.Cut(ex.Message, 200); }
+                catch (Exception ex) { TempData["Error"] = "Deneme maili gönderilemedi: " + EmailService.Explain(ex); }
             }
 
             return RedirectToAction("Index");

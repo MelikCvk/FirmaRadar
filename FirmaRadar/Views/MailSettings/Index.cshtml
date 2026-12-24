@@ -1,76 +1,89 @@
 @model FirmaRadar.Models.TenantMailSetting
-
 @{
     ViewData["Title"] = "Mail Ayarları";
+    var yonetici = Context.Session.GetString("Role") == "SuperAdmin";
+    var kayitli = !string.IsNullOrEmpty(Model.MailPassword);
 }
 
 @section PageHeader {
     <div>
         <div class="fr-topbar-title">Mail Ayarları</div>
-        <div class="fr-topbar-subtitle">
-            Kendi mail hesabın üzerinden gönderim yapmak için SMTP bilgilerini yönet.
-        </div>
+        <div class="fr-topbar-subtitle">Mailleriniz burada tanımladığınız adresten gider. Dilediğiniz zaman değiştirebilirsiniz.</div>
     </div>
 }
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
+<partial name="_Mesaj" />
 
 <div class="card">
     <div class="card-body">
-        <form method="post" asp-controller="MailSettings" asp-action="Index">
-            @Html.AntiForgeryToken()
-
-
+        <form method="post" asp-controller="MailSettings" asp-action="Index" id="mailAyar">
             <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label">SMTP Host</label>
-                    <input asp-for="SmtpHost" class="form-control" placeholder="smtp.gmail.com" />
-                    <span asp-validation-for="SmtpHost" class="text-danger small"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label">SMTP Port</label>
-                    <input asp-for="SmtpPort" class="form-control" placeholder="587" />
-                    <span asp-validation-for="SmtpPort" class="text-danger small"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label">Mail Adresi</label>
-                    <input asp-for="MailAddress" class="form-control" placeholder="info@firma.com" />
-                    <span asp-validation-for="MailAddress" class="text-danger small"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label">Mail Şifresi / Uygulama Şifresi</label>
-                    <input asp-for="MailPassword" type="password" class="form-control" autocomplete="off" required="@(string.IsNullOrEmpty(Model.MailPassword))" placeholder="@(string.IsNullOrEmpty(Model.MailPassword) ? "" : "Kayıtlı · değiştirmek için yazın")" />
-                    <div class="form-text">Gmail için normal şifreniz çalışmaz; Google hesabınızdan "uygulama şifresi" oluşturun.</div>
-                    <span asp-validation-for="MailPassword" class="text-danger small"></span>
-                </div>
-
                 <div class="col-12">
-                    <label class="form-label">Gönderici Adı</label>
-                    <input asp-for="SenderName" class="form-control" placeholder="Firma Adı" />
-                    <span asp-validation-for="SenderName" class="text-danger small"></span>
+                    <label class="form-label" for="saglayici">Mail hesabınız nerede?</label>
+                    <select id="saglayici" class="form-select">
+                        <option value="">Diğer, bilgileri kendim yazacağım</option>
+                        <option value="mail.*|465" data-not="E-posta hesabını Plesk ya da cPanel'de açın; adresi ve o hesabın şifresini girin. Sunucu adı genellikle mail.alanadiniz.com olur.">Kendi alan adım (Plesk, cPanel)</option>
+                        <option value="smtp.gmail.com|587" data-not="Normal Gmail şifreniz çalışmaz; Google hesabınızda uygulama şifresi oluşturun.">Gmail, Google Workspace</option>
+                        <option value="smtp.yandex.com|465" data-not="Yandex hesabınızda mail için uygulama şifresi oluşturun.">Yandex</option>
+                        <option value="smtp.office365.com|587" data-not="Kurumunuzun yöneticisi bu hesap için SMTP ile girişi açmış olmalı.">Microsoft 365</option>
+                    </select>
+                    <div class="form-text" id="saglayiciNot"></div>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MailAddress" class="form-label">Mail adresi</label>
+                    <input asp-for="MailAddress" type="email" class="form-control" required placeholder="info@firma.com" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MailPassword" class="form-label">Mail şifresi</label>
+                    <input asp-for="MailPassword" type="password" value="" class="form-control" autocomplete="new-password" required="@(!kayitli)" placeholder="@(kayitli ? "Kayıtlı, değiştirmek için yazın" : "")" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="SmtpHost" class="form-label">Giden sunucu (SMTP)</label>
+                    <input asp-for="SmtpHost" class="form-control" required placeholder="mail.firma.com" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="SmtpPort" class="form-label">Port</label>
+                    <select asp-for="SmtpPort" class="form-select">
+                        <option value="465">465 (SSL)</option>
+                        <option value="587">587 (STARTTLS)</option>
+                        <option value="2525">2525</option>
+                        <option value="25">25</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label asp-for="SenderName" class="form-label">Gönderen adı</label>
+                    <input asp-for="SenderName" class="form-control" placeholder="Alıcının göreceği ad" />
                 </div>
             </div>
-
-            <div class="d-flex gap-2 mt-4">
-                <button type="submit" class="btn btn-primary">
-                    Ayarları Kaydet
-                </button>
-
-                <a asp-controller="Settings" asp-action="Index" class="btn btn-secondary">
-                    Geri Dön
-                </a>
+            @if (yonetici)
+            {
+                <p class="form-text mt-3 mb-0">Bu adres hem firmalara gönderdiğiniz tanıtım maillerinde hem de şifre sıfırlama gibi sistem maillerinde kullanılır.</p>
+            }
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+                <button type="submit" name="dene" value="1" class="btn btn-dark">Kaydet ve deneme maili gönder</button>
+                <a asp-controller="Settings" asp-action="Index" class="btn btn-secondary">Geri dön</a>
             </div>
         </form>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const f = document.getElementById("mailAyar"), s = document.getElementById("saglayici"), n = document.getElementById("saglayiciNot");
+            const sunucu = f.SmtpHost, adres = f.MailAddress;
+            const uygula = () => {
+                const o = s.selectedOptions[0]; n.textContent = o.dataset.not || "";
+                if (!o.value) return;
+                const [h, p] = o.value.split("|"); f.SmtpPort.value = p;
+                const alan = adres.value.split("@@")[1];
+                sunucu.value = h.includes("*") ? (alan ? h.replace("*", alan.trim()) : "") : h;
+            };
+            const secili = [...s.options].find(o => o.value.split("|")[0] === sunucu.value && sunucu.value) || (sunucu.value.startsWith("mail.") ? s.options[1] : null);
+            if (secili) { s.value = secili.value; n.textContent = secili.dataset.not; }
+            s.addEventListener("change", uygula);
+            adres.addEventListener("change", () => { if (s.value.includes("*")) uygula(); });
+        })();
+    </script>
+}

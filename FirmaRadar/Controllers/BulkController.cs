@@ -73,12 +73,9 @@ namespace FirmaRadar.Controllers
             if (await db.BulkJobs.CountAsync(x => x.TenantId == TenantId && x.Status == BulkJob.Running) >= 5)
                 return Fail("Süren 5 toplu gönderiminiz var. Önce onların bitmesini bekleyin.");
 
-            var leads = db.Leads.AsNoTracking().Where(x => x.UnsubscribedAt == null);
-            if (!IsSuperAdmin)
-            {
-                var tenantId = TenantId;
-                leads = leads.Where(x => x.TenantId == tenantId);
-            }
+            // Yönetici yalnızca kendi eklediği firmalara gönderir; müşterilerin listelerine asla
+            var tenantId = TenantId;
+            var leads = db.Leads.AsNoTracking().Where(x => x.UnsubscribedAt == null && x.TenantId == tenantId);
 
             switch (targetGroup)
             {
