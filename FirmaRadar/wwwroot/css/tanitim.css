@@ -62,7 +62,7 @@ main > .sayilar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32p
 .sayilar b { font-size: clamp(2.2rem, 1.4rem + 2vw, 3.4rem); line-height: 1; letter-spacing: -.03em; }
 .sayilar span { max-width: 13em; font-size: 16px; line-height: 1.35; }
 
-.ekran-secim { display: flex; gap: 4px; width: fit-content; max-width: 100%; margin: 28px 0 24px; padding: 4px; border-radius: 12px; background: var(--zemin); overflow-x: auto; }
+.ekran-secim { display: flex; gap: 4px; width: fit-content; max-width: 100%; margin: 28px 0 24px; padding: 4px; border-radius: 12px; background: var(--zemin); flex-wrap: wrap; }
 .ekran-secim button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 9px; background: none; color: var(--soluk); font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .ekran-secim [aria-selected=true] { background: var(--koyu); color: #fff; }
 .ekranlar figure:not([hidden]) { position: relative; display: block; padding: 0 7% 44px 0; }
@@ -147,9 +147,8 @@ main > .koyu { background: var(--koyu); color: #fff; }
     .kahraman-yazi { padding: 44px 20px 36px; }
     .radar { min-height: 0; display: grid; }
     .radar canvas { position: static; height: clamp(300px, 62vw, 500px); }
-    .radar-secim { position: static; order: -1; flex-wrap: nowrap; overflow-x: auto; padding: 0 20px 16px; background: var(--koyu); scrollbar-width: none; }
-    .radar-secim::-webkit-scrollbar { display: none; }
-    .radar-secim button { flex: none; }
+    .radar-secim { position: static; order: -1; padding: 0 20px 16px; background: var(--koyu); }
+    .radar-secim button { flex: 1 1 auto; }
     .radar-sonuc { position: static; width: auto; border-radius: 0; padding: 16px 20px 8px; }
     .ozellik, .sss, .iletisim { grid-template-columns: 1fr; }
 }

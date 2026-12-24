@@ -360,6 +360,18 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         Assert.Contains(beklenen, WebUtility.HtmlDecode(await (await y.Gonder("/firma-ara", Arama("Kafe"))).Content.ReadAsStringAsync()));
     }
 
+    [Theory]
+    [InlineData("{\"error\":{\"message\":\"Denied for api_key:AIzaGizli_1-x now\",\"details\":[{\"reason\":\"NEW_REASON\"}]}}", "Denied for api_key:AIza… now [NEW_REASON]")]
+    [InlineData("{\"error\":{\"message\":\"x\",\"details\":[{\"reason\":\"CONSUMER_SUSPENDED\"}]}}", "askıya almış")]
+    [InlineData("<html><style>a{}</style><b>403.</b> Forbidden</html>", "403. Forbidden")]
+    [InlineData("[]", "kod 403")]
+    public void Bilinmeyen_google_hatasi_aciklamasiyla_gorunur(string govde, string beklenen)
+    {
+        var neden = System.Text.RegularExpressions.Regex.Replace(new GoogleSearchException(403, govde).Reason, @"\s+", " ");
+        Assert.Contains(beklenen, neden);
+        Assert.DoesNotContain("Gizli", neden);
+    }
+
     [Fact]
     public async Task Paket_firma_siniri_asilamaz()
     {

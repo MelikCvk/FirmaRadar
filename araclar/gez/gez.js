@@ -143,8 +143,9 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
         p: ["ayarlar", "ayarlar/mail", "mail", "mail-sablonlari", "yonetim", "yonetim/icerik", "yonetim/marka", "yonetim/ayarlar", "yonetim/talepler", "yonetim/kayitlar", "yonetim/sektorler", "yonetim/sektorler/ekle"]
     };
     const durum = { z: undefined, m: await m.context().storageState(), p: await y.context().storageState() };
-    await Promise.all(Object.keys(BOYUTLAR).map(async boy => {
-        for (const n of Object.keys(L)) {
+    // Masaüstü altı genişlikte bakıldığı için bölümleri aynı anda gezilir
+    await Promise.all(Object.keys(BOYUTLAR).flatMap(boy => boy === "masa" ? Object.keys(L).map(n => [boy, [n]]) : [[boy, Object.keys(L)]]).map(async ([boy, bolumler]) => {
+        for (const n of bolumler) {
             const s = await ac(boy, durum[n]);
             for (const u of L[n]) {
                 const r = await s.goto(B + "/" + u); if (u === "") await s.waitForTimeout(2900);
@@ -153,6 +154,15 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
                     (document.body.innerText.match(/@[A-Za-z(][\w.]*[("]/) || document.body.innerText.match(/\{\{|undefined|System\.\w+/) || "") + "",
                     [...document.querySelectorAll("a.btn,button,.dugme,.fr-sekmeler a")].filter(e => { const k = e.getBoundingClientRect(); return innerWidth < 500 && k.width > 0 && k.height < 30; }).map(e => e.className || e.textContent.trim()).slice(0, 3).join("|")]);
                 if (r.status() !== (u === "yok" ? 404 : 200) || tasma > 1 || eksik || ham || kucuk) sorun(boy, "/" + u, r.status(), "taşma", tasma, eksik, ham, "küçük:", kucuk);
+                // Kutu içinde yana kaydırma ve kutudan taşan içerik; masaüstünde yaygın ekran genişliklerinin hepsinde
+                for (const g of boy === "masa" ? [1024, 1280, 1366, 1536, 1920, 2560] : [0]) {
+                    if (g) { await s.setViewportSize({ width: g, height: 900 }); await s.waitForTimeout(60); }
+                    const kutu = await s.evaluate(() => [...document.querySelectorAll("body *")].filter(e => { const c = getComputedStyle(e); return e.clientWidth > 40 && e.scrollWidth - e.clientWidth > 2 && c.overflowX !== "visible" && c.textOverflow !== "ellipsis" && !["INPUT", "TEXTAREA", "SELECT", "IFRAME"].includes(e.tagName) && !e.closest("[data-kayar],[aria-hidden=true],pre"); })
+                        .map(e => `${e.tagName}.${e.className} +${e.scrollWidth - e.clientWidth}`).slice(0, 3).concat(document.documentElement.scrollWidth - innerWidth > 1 ? ["SAYFA"] : []).join(" | "));
+                    if (kutu) sorun(boy, g || "", "/" + u, "yana kayıyor:", kutu);
+                    if (g === 1920) await s.screenshot({ path: `${shot}/${n}_${u.replace(/[\/?=]/g, "-") || "ana"}_1920.png` });
+                }
+                if (boy === "masa") await s.setViewportSize({ width: 1366, height: 850 });
                 await s.screenshot({ path: `${shot}/${n}_${u.replace(/[\/?=]/g, "-") || "ana"}_${boy}.png`, fullPage: true });
             }
             await s.context().close();

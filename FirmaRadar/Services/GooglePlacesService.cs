@@ -19,7 +19,31 @@ namespace FirmaRadar.Services
             if (Has("API_KEY_IP_ADDRESS_BLOCKED")) return "Anahtarın IP kısıtlaması bu sunucuya izin vermiyor. Google Cloud > Kimlik Bilgileri'nde sunucunun IP adresini ekleyin.";
             if (Has("API_KEY_HTTP_REFERRER_BLOCKED") || Has("referer")) return "Anahtar yalnızca web sitesi (HTTP yönlendiren) için kısıtlanmış. Arama sunucudan yapılır; uygulama kısıtlamasını \"Yok\" ya da \"IP adresleri\" yapın.";
             if (status == 429 || Has("RESOURCE_EXHAUSTED")) return "Google arama kotası doldu. Google Cloud > Kotalar bölümüne bakın.";
-            return $"Google isteği geri çevirdi (kod {status}).";
+            if (Has("CONSUMER_SUSPENDED") || Has("has been suspended")) return "Google bu anahtarı ya da projeyi askıya almış. Google Cloud'daki uyarıya bakın; yeni bir anahtar oluşturup Yönetim > Ayarlar'a girin." + Detail(body);
+            if (Has("CONSUMER_INVALID")) return "Anahtarın bağlı olduğu Google Cloud projesi silinmiş ya da kapalı. Etkin bir projeden yeni anahtar alın." + Detail(body);
+            return $"Google isteği geri çevirdi (kod {status})." + Detail(body);
+        }
+
+        /// <summary>Google'ın kendi açıklaması ve neden kodu; içinde anahtar geçerse gizlenir.</summary>
+        private static string Detail(string body)
+        {
+            var text = "";
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                var error = doc.RootElement.GetProperty("error");
+                text = error.TryGetProperty("message", out var m) ? m.GetString() ?? "" : "";
+                if (error.TryGetProperty("details", out var details))
+                    foreach (var d in details.EnumerateArray())
+                        if (d.TryGetProperty("reason", out var r)) { text += $" [{r.GetString()}]"; break; }
+            }
+            catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
+            {
+                text = System.Text.RegularExpressions.Regex.Replace(body, @"<(style|script)[\s\S]*?</\1>|<[^>]+>|\s+", " ").Trim();
+            }
+
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"AIza[\w-]+", "AIza…");
+            return text == "" ? "" : " Google'ın açıklaması: " + Helpers.Text.Cut(text, 400);
         }
     }
 

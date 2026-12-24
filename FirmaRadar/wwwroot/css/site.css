@@ -1833,7 +1833,7 @@ a:hover {
 }
 
 .leads-table {
-    min-width: 980px;
+    min-width: 0;
 }
 
 .leads-table thead th {
@@ -2873,8 +2873,8 @@ a:hover {
     .btn-sm { min-height: 38px; padding: 7px 12px; font-size: 13px; }
 }
 
-/* ── Telefonda tablolar: her satır bir kart ── */
-@media (max-width: 720px) {
+/* ── Telefon, tablet ve dar pencerede tablolar: her satır bir kart ── */
+@media (max-width: 1199.98px) {
     .fr-kartli, .fr-kartli tbody { display: block; }
     .fr-kartli thead { display: none; }
     .fr-kartli tr { display: block; padding: 12px 16px; border-bottom: 1px solid var(--fr-border); }
@@ -2938,11 +2938,16 @@ a:hover {
 }
 
 /* ── Yönetim sekmeleri, marka, havale ── */
-.yonetim-sekmeler { display: flex; gap: 6px; margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
-.yonetim-sekmeler::-webkit-scrollbar { display: none; }
+.yonetim-sekmeler { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
 .yonetim-sekmeler a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 10px; color: #4A5461; font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; }
 .yonetim-sekmeler a:hover { background: #E9ECF0; }
 .yonetim-sekmeler a.active { background: #161B22; color: #fff; }
+@media (max-width: 767px) { .yonetim-sekmeler a { flex: 1 1 auto; justify-content: center; padding: 0 10px; font-size: 13.5px; background: #fff; border: 1px solid var(--fr-border); } }
+@media (min-width: 721px) and (max-width: 1199.98px) {
+    .fr-kartli tbody { display: grid; grid-template-columns: 1fr 1fr; }
+    .fr-kartli tr:has(> td[colspan]) { grid-column: 1 / -1; }
+    .fr-kartli tr:nth-child(odd) { border-right: 1px solid var(--fr-border); }
+}
 .fr-kaydet { position: sticky; bottom: calc(12px + var(--alt-bosluk, 0px)); z-index: 5; display: flex; align-items: center; gap: 12px; width: fit-content; margin-left: auto; }
 .fr-kaydet .btn { box-shadow: 0 6px 18px rgba(16, 21, 28, .22); }
 .marka-logo { display: flex; gap: 20px; align-items: center; }
@@ -2973,7 +2978,7 @@ a:hover {
     .havale-onay { grid-template-columns: 1fr; justify-items: start; }
 }
 img.fr-brand-icon, img.auth-brand-icon { background: none; box-shadow: none; object-fit: contain; }
-.leads-table td:nth-child(2) { white-space: nowrap; }
+@media (min-width: 1200px) { .leads-table td:nth-child(2) { white-space: nowrap; } }
 #markaDurum:not(:empty) { order: -1; padding: 8px 12px; border-radius: 8px; background: #fff; }
 
 /* ── Mail şablonu düzenleme ── */
