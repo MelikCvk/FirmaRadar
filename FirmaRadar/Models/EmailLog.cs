@@ -1,4 +1,4 @@
-﻿namespace FirmaRadar.Models
+namespace FirmaRadar.Models
 {
     public class EmailLog
     {
@@ -11,6 +11,10 @@
         public string Subject { get; set; } = string.Empty;
 
         public bool IsSuccess { get; set; }
+
+        /// <summary>Gönderilemediyse nedeni.</summary>
+        [System.ComponentModel.DataAnnotations.StringLength(500)]
+        public string? ErrorMessage { get; set; }
 
         public DateTime SentAt { get; set; } = DateTime.Now;
 

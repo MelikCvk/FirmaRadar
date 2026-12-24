@@ -53,7 +53,8 @@ namespace FirmaRadar.Controllers
                     .ToList();
             }
 
-            ViewBag.CanTest = true;
+            var userId = HttpContext.Session.GetInt32("UserId");
+            ViewBag.TestTo = TempData["DenemeAdres"] as string ?? _context.AppUsers.Where(x => x.Id == userId).Select(x => x.Email).FirstOrDefault();
             if (IsSuperAdmin()) ViewBag.Tenants = _context.Tenants.AsNoTracking().OrderBy(x => x.CompanyName).ToList();
             ViewBag.HiddenTemplateIds = hiddenTemplateIds;
             return View(templates);
@@ -205,9 +206,9 @@ namespace FirmaRadar.Controllers
             return Content(MailDesign.Page(html, "<p style=\"font-size:12px;color:#6b7480\">Bu e-postayı … gönderdi. Bir daha almak istemiyorsanız listeden çıkabilirsiniz.</p>"), "text/html; charset=utf-8");
         }
 
-        /// <summary>Şablonu kullanıcının kendi mail adresine gönderir.</summary>
+        /// <summary>Şablonun örneğini, mail ayarındaki hesaptan seçilen adrese gönderir.</summary>
         [HttpPost]
-        public async Task<IActionResult> Test(int id, [FromServices] MessageSender sender, [FromServices] EmailService email, [FromServices] UnsubscribeLinks links, [FromServices] AttemptLimiter limiter)
+        public async Task<IActionResult> Test(int id, string? to, [FromServices] MessageSender sender, [FromServices] EmailService email, [FromServices] UnsubscribeLinks links, [FromServices] AttemptLimiter limiter)
         {
             var template = GetAuthorizedTemplates().FirstOrDefault(x => x.Id == id);
             var tenantId = CurrentTenantId();
@@ -216,15 +217,17 @@ namespace FirmaRadar.Controllers
             if (template == null) TempData["Error"] = "Şablon bulunamadı.";
             else if (await sender.MailSettingAsync(tenantId) is not { } setting) TempData["Error"] = MessageSender.NoMailSetting;
             else if (limiter.IsBlocked(key, 20)) TempData["Error"] = "Bir saat içinde en çok 20 deneme gönderebilirsiniz.";
+            else if (await sender.TestRecipientAsync(HttpContext.Session.GetInt32("UserId"), tenantId, to) is not { } recipient) TempData["Error"] = "Deneme için geçerli bir e-posta adresi yazın.";
             else
             {
+                TempData["DenemeAdres"] = recipient;
                 limiter.Hit(key, TimeSpan.FromHours(1));
                 var site = links.SiteUrl(Request);
                 try
                 {
-                    await email.SendAsync(setting, EmailService.BuildMessage(setting, setting.MailAddress, "[Deneme] " + MessageSender.Fill(template.Subject, Sample),
+                    await email.SendAsync(setting, EmailService.BuildMessage(setting, recipient, "[Deneme] " + MessageSender.Fill(template.Subject, Sample),
                         MessageSender.Fill(template.Body, Sample), site, template, MessageSender.Fill(template.Heading ?? "", Sample), site));
-                    TempData["Success"] = $"Deneme maili {setting.MailAddress} adresine gönderildi.";
+                    TempData["Success"] = $"{template.TemplateName}: {setting.MailAddress} adresinden {recipient} adresine gönderildi. Görünmüyorsa spam klasörüne bakın.";
                 }
                 catch (Exception ex) { TempData["Error"] = "Deneme maili gönderilemedi: " + EmailService.Explain(ex); }
             }

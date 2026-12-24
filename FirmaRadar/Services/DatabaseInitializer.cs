@@ -119,6 +119,14 @@ namespace FirmaRadar.Services
                 db.SystemSettings.Add(new SystemSetting { Key = ProductMailTemplates.SeedKey, Value = "1" });
             }
 
+            // Görselsiz eklenmiş ürün tasarımlarına görseli bir kez eklenir; metinlere dokunulmaz
+            if (!await db.SystemSettings.AnyAsync(x => x.Key == ProductMailTemplates.ImageKey))
+            {
+                foreach (var x in ProductMailTemplates.All().Where(x => x.ImageUrl != null))
+                    await db.MailTemplates.Where(t => t.IsDesigned && t.LogoUrl == x.LogoUrl && t.ImageUrl == null).ExecuteUpdateAsync(s => s.SetProperty(t => t.ImageUrl, x.ImageUrl));
+                db.SystemSettings.Add(new SystemSetting { Key = ProductMailTemplates.ImageKey, Value = "1" });
+            }
+
             // Eski sürümün herkesçe bilinen varsayılan şifresiyle duran yöneticiler kapatılır
             foreach (var admin in await db.AppUsers.Where(x => x.Role == "SuperAdmin" && x.IsActive).ToListAsync())
             {

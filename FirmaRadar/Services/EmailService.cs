@@ -20,6 +20,9 @@ namespace FirmaRadar.Services
             message.To.Add(MailboxAddress.Parse(toEmail));
             message.Subject = subject;
             message.Headers.Add("List-Unsubscribe", $"<{unsubscribeUrl}>");
+            // Gmail ve Yahoo toplu gönderenden tek tıkla çıkış ister
+            message.Headers.Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+            Identify(message, setting);
 
             var sender = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(setting.SenderName) ? setting.MailAddress : setting.SenderName);
 
@@ -33,15 +36,25 @@ namespace FirmaRadar.Services
                 // Düz yazı kopyası: görsel açmayan programlar ve istenmeyen posta denetimleri için
                 message.Body = new MultipartAlternative
                 {
-                    new TextPart("plain") { Text = $"{heading}\n\n{body}\n\n{(link == "#" ? "" : $"{design.ButtonText}: {link}\n\n")}Listeden çıkmak için: {unsubscribeUrl}" },
-                    new TextPart("html") { Text = MailDesign.Page(MailDesign.Render(design, heading ?? "", body, senderName, siteUrl), footer) }
+                    new TextPart("plain") { ContentTransferEncoding = ContentEncoding.QuotedPrintable, Text = $"{heading}\n\n{body}\n\n{(link == "#" ? "" : $"{design.ButtonText}: {link}\n\n")}Listeden çıkmak için: {unsubscribeUrl}" },
+                    new TextPart("html") { ContentTransferEncoding = ContentEncoding.QuotedPrintable, Text = MailDesign.Page(MailDesign.Render(design, heading ?? "", body, senderName, siteUrl), footer) }
                 };
                 return message;
             }
 
-            message.Body = new TextPart("html") { Text = Text.ToHtml(body) + "\n" + footer };
+            message.Body = new TextPart("html") { ContentTransferEncoding = ContentEncoding.QuotedPrintable, Text = Text.ToHtml(body) + "\n" + footer };
 
             return message;
+        }
+
+        /// <summary>
+        /// İleti kimliği sunucu bilgisayarının adını değil gönderenin alan adını taşısın. Metinler de her sunucudan bozulmadan geçecek
+        /// biçimde kodlanır: yolda yeniden kodlanan mailin DKIM imzası bozulur ve mail spam'e düşer.
+        /// </summary>
+        private static void Identify(MimeMessage message, TenantMailSetting setting)
+        {
+            var domain = setting.MailAddress.Split('@')[^1];
+            if (Uri.CheckHostName(domain) == UriHostNameType.Dns) message.MessageId = MimeKit.Utils.MimeUtils.GenerateMessageId(domain);
         }
 
         /// <summary>FirmaRadar'ın kendi maili (şifre sıfırlama, demo talebi bildirimi).</summary>
@@ -51,7 +64,8 @@ namespace FirmaRadar.Services
             message.From.Add(new MailboxAddress(setting.SenderName, setting.MailAddress));
             message.To.Add(MailboxAddress.Parse(toEmail));
             message.Subject = subject;
-            message.Body = new TextPart("plain") { Text = text };
+            message.Body = new TextPart("plain") { ContentTransferEncoding = ContentEncoding.QuotedPrintable, Text = text };
+            Identify(message, setting);
             return message;
         }
 

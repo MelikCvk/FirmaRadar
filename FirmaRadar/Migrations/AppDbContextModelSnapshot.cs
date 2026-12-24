@@ -233,6 +233,10 @@ namespace FirmaRadar.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsSuccess")
                         .HasColumnType("INTEGER");
 

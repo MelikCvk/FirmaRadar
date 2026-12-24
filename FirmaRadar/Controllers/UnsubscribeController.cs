@@ -25,7 +25,8 @@ namespace FirmaRadar.Controllers
             return View();
         }
 
-        [HttpPost]
+        // Mail programları tek tıkla çıkışı doğrudan gönderir; yetki, bağlantıdaki şifreli koddadır
+        [HttpPost, IgnoreAntiforgeryToken]
         [ActionName("Index")]
         public IActionResult Confirm(string? t)
         {

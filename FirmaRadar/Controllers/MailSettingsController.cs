@@ -17,7 +17,7 @@ namespace FirmaRadar.Controllers
             : settings.MailForm);
 
         [HttpPost]
-        public async Task<IActionResult> Index(TenantMailSetting model, string? dene)
+        public async Task<IActionResult> Index(TenantMailSetting model, string? dene, string? to)
         {
             var tenantId = TenantId;
             var host = (model.SmtpHost ?? "").Trim();
@@ -49,24 +49,25 @@ namespace FirmaRadar.Controllers
                 await settings.SaveMailAsync(db, host, model.SmtpPort, address, model.MailPassword ?? "", name);
 
             TempData["Success"] = "Mail ayarları kaydedildi.";
-            if (dene != null) await TestAsync(tenantId);
+            if (dene != null) await TestAsync(tenantId, to);
             return RedirectToAction("Index");
         }
 
-        private async Task TestAsync(int? tenantId)
+        private async Task TestAsync(int? tenantId, string? to)
         {
             var key = $"deneme-mail:{tenantId}";
             string? error;
 
             if (await sender.MailSettingAsync(tenantId) is not { } mail) error = "Sunucu, adres ve şifre dolu olmalı.";
             else if (limiter.IsBlocked(key, 20)) error = "Bir saat içinde en çok 20 deneme gönderebilirsiniz.";
+            else if (await sender.TestRecipientAsync(HttpContext.Session.GetInt32("UserId"), tenantId, to) is not { } recipient) error = "Geçerli bir e-posta adresi yazın.";
             else
             {
                 limiter.Hit(key, TimeSpan.FromHours(1));
                 try
                 {
-                    await email.SendAsync(mail, EmailService.BuildSystemMessage(mail, mail.MailAddress, "Deneme maili", "Mail ayarlarınız çalışıyor. Firmalara gönderime başlayabilirsiniz."));
-                    TempData["Success"] = $"Kaydedildi. Deneme maili {mail.MailAddress} adresine gönderildi, gelen kutunuza bakın.";
+                    await email.SendAsync(mail, EmailService.BuildSystemMessage(mail, recipient, "Deneme maili", "Mail ayarlarınız çalışıyor. Firmalara gönderime başlayabilirsiniz."));
+                    TempData["Success"] = $"Kaydedildi. Deneme maili {mail.MailAddress} adresinden {recipient} adresine gönderildi. Görünmüyorsa spam klasörüne bakın.";
                     return;
                 }
                 catch (Exception ex) { error = EmailService.Explain(ex); }

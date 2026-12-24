@@ -222,8 +222,8 @@
                         <div class="col-md-6">
                             <label class="form-label" for="bulkTarget">Hedef Grup</label>
                             <select name="targetGroup" id="bulkTarget" class="form-select">
-                                <option value="new">Yeni firmalar</option>
                                 <option value="all">E-postası olan tüm firmalar</option>
+                                <option value="new">Henüz ulaşılmamış firmalar (durumu Yeni)</option>
                                 <option value="customers">Müşteri olanlar</option>
                                 <option value="status">Duruma göre seç</option>
                             </select>
@@ -316,6 +316,7 @@
                                         else
                                         {
                                             <span class="fr-status fr-status-lost">Başarısız</span>
+                                            <div class="small text-muted">@item.ErrorMessage</div>
                                         }
                                     </td>
                                     <td class="small">@item.SentAt.ToString("dd.MM.yyyy HH:mm")</td>

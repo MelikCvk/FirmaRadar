@@ -18,6 +18,19 @@
 
 <partial name="_Mesaj" />
 
+<div class="card mb-3">
+    <div class="card-body">
+        <form id="denemeForm" method="post" asp-action="Test">
+            @if (isSuperAdmin)
+            {
+                <label class="form-label" for="denemeAdres">Deneme maili hangi adrese gitsin?</label>
+                <input id="denemeAdres" name="to" type="email" class="form-control" required value="@ViewBag.TestTo" />
+            }
+        </form>
+        <p class="form-text mb-0">@(isSuperAdmin ? "Örneğin kendi Gmail adresiniz. Aşağıda bir şablonun \"Deneme gönder\" düğmesine basın." : $"\"Deneme gönder\" düğmesi şablonu {ViewBag.TestTo} adresinize yollar.")</p>
+    </div>
+</div>
+
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div class="text-muted">@Model.Count şablon listeleniyor.</div>
     <a asp-action="Create" class="btn btn-primary"><i class="ti ti-plus me-1"></i> Yeni Şablon</a>
@@ -123,10 +136,7 @@ else
 
                             <td>
                                 <div class="d-flex gap-1 flex-wrap">
-                                    @if (ViewBag.CanTest)
-                                    {
-                                        <form asp-action="Test" asp-route-id="@item.Id" method="post"><button class="btn btn-secondary btn-sm">Kendime dene</button></form>
-                                    }
+                                    <button form="denemeForm" name="id" value="@item.Id" class="btn btn-secondary btn-sm">Deneme gönder</button>
                                     @if (item.IsSystemTemplate && !isSuperAdmin)
                                     {
                                         <form asp-action="Copy" asp-route-id="@item.Id" method="post"><button class="btn btn-primary btn-sm">Kopyala ve düzenle</button></form>

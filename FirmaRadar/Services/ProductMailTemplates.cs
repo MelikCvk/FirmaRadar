@@ -5,7 +5,7 @@ namespace FirmaRadar.Services
     /// <summary>ÇevikPOS ürünlerinin tanıtım mailleri. Yalnızca yönetici görür; istediği müşteri hesabına kopyalar. Metinler panelden değişir.</summary>
     public static class ProductMailTemplates
     {
-        public const string SeedKey = "MailTasarimi";
+        public const string SeedKey = "MailTasarimi", ImageKey = "MailGorseli";
 
         /// <summary>Bütün müşterilerin kullanabileceği ürünsüz tasarım.</summary>
         public static MailTemplate General() => new()
@@ -21,11 +21,11 @@ namespace FirmaRadar.Services
             Product("QR Menü", "qrmenu", "#B4400D", "https://qrmenu.cevikpos.com", "QR Menü'yü incele",
                 "{FirmaAdi} menüsü telefonda açılsın", "Fiyat değişince menü yeniden basılmasın",
                 "Misafiriniz masadaki QR kodu okutur, menünüz telefonunda açılır. Fiyatı ya da ürünü değiştirdiğiniz an masalarda da değişir.",
-                ["Fotoğraflı, kategorili menü", "Fiyatları anında güncelleme", "Uygulama indirmeden açılır"]),
+                ["Fotoğraflı, kategorili menü", "Fiyatları anında güncelleme", "Uygulama indirmeden açılır"], "/mail/qrmenu-ekran.jpg"),
             Product("Online Davetiye", "davetiye", "#7A5A2B", "https://onlinedavetiye.cevikpos.com", "Örnekleri gör",
                 "{FirmaAdi} müşterilerine dijital davetiye", "Davetiye tek bağlantı, yanıtlar tek ekranda",
                 "Düğün, nişan ve özel günler için şık bir davetiye sayfası hazırlanır, WhatsApp'tan paylaşılır. Kimin geleceği tek ekranda toplanır.",
-                ["Kişiye özel tasarım ve fotoğraf", "Konum, tarih ve geri sayım", "Katılım (LCV) takibi"]),
+                ["Kişiye özel tasarım ve fotoğraf", "Konum, tarih ve geri sayım", "Katılım (LCV) takibi"], "/mail/davetiye-ekran.jpg"),
             Product("İadeGo", "iadego", "#047857", "https://iadego.cevikpos.com", "İadeGo'yu incele",
                 "{FirmaAdi} için iade takibi", "Tedarikçide unutulan alacak kalmasın",
                 "Tedarikçiye dönecek ürünleri saniyeler içinde kaydedin, firma firma takip edin, teslim tutanağıyla kapatın.",
@@ -39,7 +39,7 @@ namespace FirmaRadar.Services
             Product("Rendy", "rendy", "#0F766E", "https://rendy.com.tr", "Rendy'yi incele",
                 "{FirmaAdi} randevuları kendi kendine dolsun", "Telefona yetişemediğiniz randevu kaçmasın",
                 "Müşteriniz boş saatleri görür, uygulama indirmeden randevusunu kendisi alır. Takvim, kasa ve personel tek panelde.",
-                ["7/24 açık online randevu sayfası", "Randevu hatırlatmaları", "Kasa, müşteri ve personel yönetimi"]),
+                ["7/24 açık online randevu sayfası", "Randevu hatırlatmaları", "Kasa, müşteri ve personel yönetimi"], "/mail/rendy-ekran.jpg"),
             Product("FirmaRadar", "firmaradar", "#0F6E56", "https://firmaradar.cevikpos.com", "FirmaRadar'ı incele",
                 "{FirmaAdi} için yeni müşteri listesi", "Yeni müşterin radarında",
                 "Sektör ve ilçe seçin; firmalar telefonu, sitesi ve bulunabilen e-postasıyla listenize gelsin. Mail ve SMS'i aynı panelden gönderin.",

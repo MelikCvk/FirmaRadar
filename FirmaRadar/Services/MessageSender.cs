@@ -22,6 +22,14 @@ namespace FirmaRadar.Services
             return s == null || string.IsNullOrWhiteSpace(s.SmtpHost) || string.IsNullOrEmpty(s.MailPassword) ? null : s;
         }
 
+        /// <summary>Deneme mailinin gideceği adres. Yönetici istediği adresi yazar; müşteride giriş e-postasıdır (paket sınırı dolanılmasın). Geçersizse null.</summary>
+        public async Task<string?> TestRecipientAsync(int? userId, int? tenantId, string? to)
+        {
+            if (tenantId != null || string.IsNullOrWhiteSpace(to))
+                return await db.AppUsers.Where(x => x.Id == userId).Select(x => x.Email).FirstOrDefaultAsync();
+            return to.Length <= 150 && System.Net.Mail.MailAddress.TryCreate(to.Trim(), out var a) && a.Address == to.Trim() ? a.Address : null;
+        }
+
         public Task<TenantSmsSetting?> SmsSettingAsync(int? tenantId) =>
             db.TenantSmsSettings.AsNoTracking().FirstOrDefaultAsync(x => x.TenantId == tenantId && x.IsActive);
 
@@ -48,7 +56,7 @@ namespace FirmaRadar.Services
                 error = EmailService.Explain(ex);
             }
 
-            db.EmailLogs.Add(new EmailLog { LeadId = lead.Id, Email = lead.Email, Subject = subject, IsSuccess = error == null });
+            db.EmailLogs.Add(new EmailLog { LeadId = lead.Id, Email = lead.Email, Subject = subject, IsSuccess = error == null, ErrorMessage = Text.Cut(error, 500) });
 
             if (error == null) LeadStatuses.MarkContacted(lead, "Mail Atıldı");
             else await limits.RefundAsync(tenantId, UsageKind.Mail);

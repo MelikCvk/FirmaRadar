@@ -170,7 +170,7 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
     public async Task Tasarimli_mail_logo_liste_ve_dugmeyle_gider_duz_kopyasi_da_olur()
     {
         await using var o = new Ortam();
-        var (t, id, _) = await o.MusteriAsync();
+        var (t, id, eposta) = await o.MusteriAsync();
         await t.Gonder("/ayarlar/mail", ("SmtpHost", "smtp.test.co"), ("SmtpPort", "587"), ("MailAddress", "satis@test.co"), ("MailPassword", "x"), ("SenderName", "Test Satış"));
         await t.Gonder("/mail-sablonlari/ekle", Tasarim("Soluk", "#FFEE88"));
         Assert.False(o.Db(d => d.MailTemplates.Any(x => x.TemplateName == "Soluk"))); // okunmayan renk
@@ -198,7 +198,10 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         Assert.DoesNotContain("qrmenu", o.Mailler[1].HtmlBody);
 
         await t.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/deneme", ("id", $"{s.Id}"));
-        Assert.Equal("satis@test.co", o.Mailler[2].To.Mailboxes.Single().Address);
+        Assert.Equal(eposta, o.Mailler[2].To.Mailboxes.Single().Address);
+        Assert.Equal("satis@test.co", o.Mailler[2].From.Mailboxes.Single().Address);
+        await t.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/deneme", ("id", $"{s.Id}"), ("to", "yabanci@ornek.com"));
+        Assert.Equal(eposta, o.Mailler[3].To.Mailboxes.Single().Address); // müşteri başkasına deneme yollayamaz
         Assert.Contains("Birinci", await (await t.GonderSayfadan("/mail", "/mail-sablonlari/onizle", ("templateId", $"{s.Id}"), ("body", s.Body))).Content.ReadAsStringAsync());
     }
 
@@ -257,8 +260,15 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         o.Firma(id, "Müşterinin Firması", eposta: "baskasinin@ornek.com");
         o.Db(d => { d.Leads.Add(new Lead { CompanyName = "Benim Firmam", Email = "benim@ornek.com" }); return d.SaveChanges(); });
 
-        await y.Gonder("/ayarlar/mail", ("SmtpHost", "mail.test.co"), ("SmtpPort", "465"), ("MailAddress", "tanitim@test.co"), ("MailPassword", "gizli-1"), ("SenderName", "Tanıtım"), ("dene", "1"));
-        Assert.Equal("tanitim@test.co", o.Mailler.Single().To.Mailboxes.Single().Address);
+        await y.Gonder("/ayarlar/mail", ("SmtpHost", "mail.test.co"), ("SmtpPort", "465"), ("MailAddress", "tanitim@test.co"), ("MailPassword", "gizli-1"), ("SenderName", "Tanıtım"), ("dene", "1"), ("to", "ben@gmail.com"));
+        Assert.Equal(("ben@gmail.com", "tanitim@test.co"), (o.Mailler.Single().To.Mailboxes.Single().Address, o.Mailler.Single().From.Mailboxes.Single().Address));
+        var ilk = o.Db(d => d.MailTemplates.First(x => x.TemplateName == "QR Menü Tanıtımı").Id);
+        await y.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/deneme", ("id", $"{ilk}"), ("to", "bozuk adres"));
+        Assert.Single(o.Mailler);
+        await y.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/deneme", ("id", $"{ilk}"), ("to", "ben@gmail.com"));
+        Assert.Equal("ben@gmail.com", o.Mailler[1].To.Mailboxes.Single().Address);
+        Assert.Contains("ben@gmail.com", await y.Oku("/mail-sablonlari"));
+        o.Mailler.RemoveAt(1);
         // Şifre sayfaya yazılmaz, veritabanında açık durmaz; boş bırakınca silinmez
         await y.Gonder("/ayarlar/mail", ("SmtpHost", "mail.test.co"), ("SmtpPort", "465"), ("MailAddress", "tanitim@test.co"), ("MailPassword", ""), ("SenderName", "Tanıtım"));
         Assert.DoesNotContain("gizli-1", await y.Oku("/ayarlar/mail"));
@@ -275,5 +285,17 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         Assert.Equal("benim@ornek.com", m.To.Mailboxes.Single().Address);
         Assert.Equal(("Tanıtım", "tanitim@test.co"), (m.From.Mailboxes.Single().Name, m.From.Mailboxes.Single().Address));
         Assert.Contains("/mail/qrmenu.png", m.HtmlBody);
+        Assert.EndsWith("@test.co", m.MessageId);
+        using (var ham = new MemoryStream()) { m.WriteTo(ham); Assert.All(ham.ToArray(), b => Assert.True(b < 128)); }
+        // Mail programının tek tıkla çıkışı: çerezsiz ve formsuz
+        var cikis = new Uri(m.Headers["List-Unsubscribe"].Trim('<', '>'));
+        using (var c = o.CreateClient()) Assert.Equal(HttpStatusCode.OK, (await c.PostAsync(cikis.PathAndQuery, new FormUrlEncodedContent([new("List-Unsubscribe", "One-Click")]))).StatusCode);
+        Assert.NotNull(o.Db(d => d.Leads.Single(x => x.CompanyName == "Benim Firmam").UnsubscribedAt));
+        o.Db(d => { d.Leads.Single(x => x.CompanyName == "Benim Firmam").UnsubscribedAt = null; return d.SaveChanges(); });
+
+        o.MailHatasi = "Kutu dolu"; // neden listede kalır
+        await y.GonderSayfadan("/mail", "/mail/gonder", ("leadId", $"{o.Db(d => d.Leads.Single(x => x.CompanyName == "Benim Firmam").Id)}"), ("subject", "k"), ("body", "b"));
+        await y.Oku("/mail");
+        Assert.Contains("Kutu dolu", await y.Oku("/mail"));
     }
 }

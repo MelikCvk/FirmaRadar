@@ -95,6 +95,9 @@ namespace FirmaRadar.Controllers
                 .Select(x => (x.Id, Address: isMail ? (string.IsNullOrWhiteSpace(x.Email) ? null : x.Email.Trim().ToLowerInvariant()) : Phone.ToMobile(x.Phone)))
                 .Where(x => x.Address != null).DistinctBy(x => x.Address).ToList();
 
+            if (targets.Count == 0 && isMail && targetGroup != "all")
+                return Fail("Seçtiğiniz grupta bu maili almamış, e-postası olan firma yok. Mail attığınız firmanın durumu \"Mail Atıldı\" olur ve \"Yeni\" grubundan çıkar; hedef olarak \"E-postası olan tüm firmalar\"ı seçin.");
+
             if (targets.Count == 0)
                 return Fail(isMail ? "Bu maili almamış, e-posta adresi olan firma bulunamadı." : "Bu mesajı almamış, cep telefonu olan firma bulunamadı.");
 
