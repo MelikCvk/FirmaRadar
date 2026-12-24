@@ -32,7 +32,7 @@
     @if (ViewBag.ApiError != null)
     {
         <div class="alert alert-danger">
-            <strong>Arama Hatası:</strong>
+            <strong>Arama yapılamadı</strong>
             <div class="mt-2">@ViewBag.ApiError</div>
         </div>
     }
@@ -92,7 +92,8 @@
 
                     <div class="search-field">
                         <label class="form-label">Mahalle</label>
-                        <input name="neighborhood" class="form-control" value="@ViewBag.Neighborhood" placeholder="Fenerbahçe, Atatürk, Mevlana..." />
+                        <input name="neighborhood" id="neighborhoodInput" class="form-control" value="@ViewBag.Neighborhood" placeholder="Fenerbahçe, Atatürk, Mevlana..." />
+                        <div class="form-text">Virgülle birden fazla yazın; her mahalle ayrı taranır.</div>
                     </div>
 
                     <div class="search-field">
@@ -137,7 +138,17 @@
                     </div>
                 </div>
 
-                <div class="text-muted small mt-3">Seçtiğiniz her ilçe × sektör bir arama hakkı kullanır; tek seferde en fazla 30 arama yapılır, her arama en çok @(ViewBag.Trial == true ? SearchController.TrialResults : 20) firma getirir.</div>
+                @if (ViewBag.Trial != true)
+                {
+                    <div class="search-field mt-3">
+                        <label class="form-label" for="depthSelect">Her ilçe ve sektör için</label>
+                        <select name="depth" id="depthSelect" class="form-select">
+                            <option value="3" selected="@(ViewBag.Depth == 3)">En çok 60 firma (en çok 3 arama hakkı)</option>
+                            <option value="1" selected="@(ViewBag.Depth == 1)">En çok 20 firma (1 arama hakkı)</option>
+                        </select>
+                    </div>
+                }
+                <div class="text-muted small mt-3">Listenizdeki firmalar sonuçta gösterilmez. Tek seferde en fazla @SearchController.MaxCallsPerSearch ilçe, mahalle ve sektör birleşimi taranır@(ViewBag.Trial == true ? $"; deneme hesabında her arama en çok {SearchController.TrialResults} firma getirir" : "").</div>
 
                 <div class="search-actions">
                     <button type="submit" class="btn btn-primary" id="searchBtn">
@@ -151,6 +162,26 @@
             </form>
         </div>
     </div>
+
+    @if (ViewBag.Hidden is int gizli && gizli > 0)
+    {
+        <div class="alert alert-info">@gizli firma zaten listenizde olduğu için gösterilmedi.@(Model.Count == 0 ? " Bu aramada yeni firma çıkmadı." : "")</div>
+    }
+
+    @if (ViewBag.Neighborhoods is List<string> { Count: > 1 } mahalleler && selectedDistricts.Count == 1)
+    {
+        <div class="card mb-4"><div class="card-body">
+            <strong>Daha fazla firma için mahalle mahalle tarayın</strong>
+            <p class="text-muted small mb-2">Google bir aramada en çok 60 firma verir. Mahalle seçip yeniden arayınca yeni firmalar gelir.</p>
+            <div class="fr-tag-list" id="mahalleler">
+                @foreach (var x in mahalleler)
+                {
+                    <button type="button" class="btn btn-secondary btn-sm" data-mahalle="@x" aria-pressed="false">@x</button>
+                }
+            </div>
+            <button type="submit" form="searchForm" class="btn btn-primary mt-3" id="mahalleAra" disabled>Seçilen mahalleleri tara</button>
+        </div></div>
+    }
 
     @if (Model != null && Model.Any())
     {
@@ -176,7 +207,7 @@
             <div class="search-results-head">
                 <div>
                     <h2>Bulunan Firmalar</h2>
-                    <p>@Model.Count firma listelendi.</p>
+                    <p>@Model.Count yeni firma.</p>
                 </div>
 
                 <div class="search-save-actions">
@@ -281,13 +312,13 @@
                 <div class="search-kilit-kutu">
                     <div class="search-lock-icon"><i class="ti ti-lock"></i></div>
                     <h3>Daha fazla firma için üyelik alın</h3>
-                    <p>Deneme hesabında her aramada en çok 10 firma gelir. Ücretli paketlerde bu sayı 20'dir.</p>
+                    <p>Deneme hesabında her aramada en çok 10 firma gelir. Ücretli paketlerde bu sayı 60'a çıkar.</p>
                     <a href="/paketim" class="btn btn-primary">Üyelik al</a>
                 </div>
             </div>
         }
     }
-    else
+    else if (ViewBag.ApiError == null && !(ViewBag.Hidden > 0) && TempData.Peek("Success") == null)
     {
         <div class="search-empty-card">
             <div class="search-empty-icon"><i class="ti ti-map-search"></i></div>
@@ -396,6 +427,20 @@
         });
 
         updateSectorCount();
+
+        // Önerilen mahalleler: seçilenler mahalle kutusunun yerine geçer
+        const mahalleler = document.getElementById("mahalleler");
+        mahalleler?.addEventListener("click", function (e) {
+            const d = e.target.closest("[data-mahalle]");
+            if (!d) return;
+            const secili = d.getAttribute("aria-pressed") !== "true";
+            d.setAttribute("aria-pressed", secili);
+            d.classList.toggle("btn-primary", secili);
+            d.classList.toggle("btn-secondary", !secili);
+            const liste = [...mahalleler.querySelectorAll("[aria-pressed=true]")].map(x => x.dataset.mahalle);
+            document.getElementById("neighborhoodInput").value = liste.join(", ");
+            document.getElementById("mahalleAra").disabled = !liste.length;
+        });
 
         // İkinci tıklama ikinci kez arama hakkı harcamasın; kutuya yazılıp eklenmemiş ilçe de aramaya katılır
         document.getElementById("searchForm")?.addEventListener("submit", function () {

@@ -201,7 +201,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
 
         o.Ag.Istekler.Clear();
         await t.Gonder("/firma-ara", ("country", "Türkiye"), ("countryPlaceId", "TR"), ("city", "Bursa"), ("selectedSectors", "Kafe"));
-        Assert.Contains("\"maxResultCount\":10", o.Ag.Istekler.Single(x => x.Adres.Contains("places")).Govde);
+        Assert.Contains("\"pageSize\":10", o.Ag.Istekler.Single(x => x.Adres.Contains("places")).Govde);
 
         o.Firma(id);
         foreach (var yol in new[] { "/mail", "/sms" })
@@ -301,11 +301,63 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         Assert.Contains("2 aramadan 1 tanesi yapılamadı", kismi);
         Assert.Contains("Kafe", kismi);
         Assert.DoesNotContain("gizli ayrinti", await Ara("Bozuk"));
+        Assert.Equal(1, o.Db(d => d.TenantUsages.Single(x => x.TenantId == id).SearchCount)); // yapılamayan arama haktan düşmez
 
         o.Sql($"UPDATE TenantUsages SET SearchCount = 99 WHERE TenantId = {id}");
         o.Ag.Istekler.Clear();
         Assert.Contains("hakkınız yetmiyor", await Ara("Kafe", "Berber"));
         Assert.Empty(o.Ag.Istekler);
+    }
+
+    [Fact]
+    public async Task Derin_arama_sayfalari_gezer_listedekini_gostermez_mahalleleri_ayri_tarar()
+    {
+        o.Ag.Yanit = (_, govde) =>
+        {
+            var g = JsonDocument.Parse(govde).RootElement;
+            var sayfa = g.TryGetProperty("pageToken", out var j) ? int.Parse(j.GetString()!) : 1;
+            var sorgu = g.GetProperty("textQuery").GetString()!;
+            var son = sorgu.Contains("Fatih") ? 1 : sorgu.StartsWith("Az") ? 2 : 3;
+            var yer = Enumerable.Range(0, 20).Select(i => new { id = $"{sorgu}-{sayfa}-{i}", displayName = new { text = $"Firma {sayfa}-{i}" }, formattedAddress = i % 2 == 0 ? "Fatih, Ana Cd. No:1, 34885 Sancaktepe/İstanbul" : "Eyüp Sultan Mah., Işık Sk. No:2, 34885 Sancaktepe/İstanbul" });
+            return (HttpStatusCode.OK, sayfa < son ? JsonSerializer.Serialize(new { places = yer, nextPageToken = $"{sayfa + 1}" }) : JsonSerializer.Serialize(new { places = yer }));
+        };
+        var (t, id, _) = await o.MusteriAsync();
+        int Hak() => o.Db(d => d.TenantUsages.Single(x => x.TenantId == id).SearchCount);
+        async Task<string> Ara(string sektor, string derinlik, string mahalle = "") => WebUtility.HtmlDecode(await (await t.Gonder("/firma-ara", [.. Arama(sektor), ("selectedDistricts", "Sancaktepe"), ("depth", derinlik), ("neighborhood", mahalle)])).Content.ReadAsStringAsync());
+
+        var html = await Ara("Kafe", "3");
+        Assert.Contains("60 yeni firma", html);
+        Assert.Contains("data-mahalle=\"Eyüp Sultan\"", html);
+        Assert.Contains("data-mahalle=\"Fatih\"", html);
+        Assert.Equal(3, Hak());
+        Assert.Contains("40 yeni firma", await Ara("Az", "9")); // iki sayfa çıktı, üçüncünün hakkı geri verildi
+        Assert.Equal(5, Hak());
+
+        // Kaydedilen firma bir daha gösterilmez
+        var alanlar = Regex.Matches(html, "<input type=\"hidden\" name=\"(places\\[[^\"]+)\" value=\"([^\"]*)\"").Select(m => (m.Groups[1].Value, m.Groups[2].Value)).ToArray();
+        var y = WebUtility.HtmlDecode(await (await t.GonderSayfadan("/firma-ara", "/firma-ara/kaydet", [.. alanlar, ("country", "Türkiye"), ("countryPlaceId", "TR"), ("saveMode", "selected"), ("selectedIndexes", "0"), ("selectedIndexes", "1")])).Content.ReadAsStringAsync());
+        Assert.Contains("2 firma kaydedildi", y);
+        Assert.Contains("58 yeni firma", y);
+        html = await Ara("Kafe", "3");
+        Assert.Contains("58 yeni firma", html);
+        Assert.Contains("2 firma zaten listenizde", html);
+
+        o.Ag.Istekler.Clear();
+        await Ara("Berber", "1", "Fatih, Merve");
+        Assert.Equal(2, o.Ag.Istekler.Count(x => x.Adres.Contains("places")));
+        Assert.Contains(o.Ag.Istekler, x => JsonDocument.Parse(x.Govde).RootElement.GetProperty("textQuery").GetString() == "Berber Merve Sancaktepe İstanbul Türkiye");
+    }
+
+    [Theory]
+    [InlineData("API_KEY_INVALID", "anahtarı geçersiz")]
+    [InlineData("BILLING_DISABLED", "faturalandırma")]
+    [InlineData("SERVICE_DISABLED", "Places API (New)")]
+    [InlineData("API_KEY_HTTP_REFERRER_BLOCKED", "web sitesi")]
+    public async Task Yonetici_google_hatasinin_nedenini_gorur(string kod, string beklenen)
+    {
+        o.Ag.Yanit = (_, _) => (HttpStatusCode.Forbidden, "{\"error\":{\"details\":[{\"reason\":\"" + kod + "\"}]}}");
+        var y = await o.YoneticiAsync();
+        Assert.Contains(beklenen, WebUtility.HtmlDecode(await (await y.Gonder("/firma-ara", Arama("Kafe"))).Content.ReadAsStringAsync()));
     }
 
     [Fact]

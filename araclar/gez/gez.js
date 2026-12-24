@@ -19,7 +19,7 @@ function sahteGoogle() {
         let g = ""; q.on("data", d => g += d).on("end", () => {
             const i = JSON.parse(g), ilce = /Üsküdar/.test(i.textQuery) ? "Üsküdar" : "Kadıköy";
             y.setHeader("content-type", "application/json");
-            y.end(JSON.stringify({ places: adlar.slice(0, i.maxResultCount).map((ad, n) => ({ id: ilce + n, displayName: { text: ad }, formattedAddress: `Örnek Mah. Deneme Sok. No:${n + 3}, ${ilce}/İstanbul`, nationalPhoneNumber: `(0216) 000 00 ${String(n + 1).padStart(2, "0")}`, websiteUri: n % 3 === 2 ? undefined : "https://ornek.invalid/", googleMapsUri: "https://maps.google.com/", rating: 4 + (n * 3 % 10) / 10, userRatingCount: 18 + n * 23 })) }));
+            y.end(JSON.stringify({ places: adlar.slice(0, i.pageSize).map((ad, n) => ({ id: ilce + n, displayName: { text: ad }, formattedAddress: `${n % 2 ? "Örnek" : "Numune"} Mah., Deneme Sok. No:${n + 3}, ${ilce}/İstanbul`, nationalPhoneNumber: `(0216) 000 00 ${String(n + 1).padStart(2, "0")}`, websiteUri: n % 3 === 2 ? undefined : "https://ornek.invalid/", googleMapsUri: "https://maps.google.com/", rating: 4 + (n * 3 % 10) / 10, userRatingCount: 18 + n * 23 })) }));
         });
     }).listen(0);
     // Uygulama Google'a bu vekil üzerinden gider; başka adrese çıkış yok

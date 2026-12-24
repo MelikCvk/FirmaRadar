@@ -104,14 +104,16 @@ namespace FirmaRadar.Services
             return updated == 1;
         }
 
-        /// <summary>Gönderilemeyen mail/SMS'in hakkını geri verir.</summary>
-        public async Task RefundAsync(int? tenantId, UsageKind kind)
+        /// <summary>Gönderilemeyen mail/SMS'in ve yapılmayan aramanın hakkını geri verir.</summary>
+        public async Task RefundAsync(int? tenantId, UsageKind kind, int amount = 1)
         {
             var period = Period;
             var row = _context.TenantUsages.Where(x => x.TenantId == tenantId && x.Period == period);
 
             if (kind == UsageKind.Mail)
                 await row.Where(x => x.MailCount > 0).ExecuteUpdateAsync(s => s.SetProperty(x => x.MailCount, x => x.MailCount - 1));
+            else if (kind == UsageKind.Search)
+                await row.ExecuteUpdateAsync(s => s.SetProperty(x => x.SearchCount, x => x.SearchCount > amount ? x.SearchCount - amount : 0));
             else if (kind == UsageKind.Sms)
                 await row.Where(x => x.SmsCount > 0).ExecuteUpdateAsync(s => s.SetProperty(x => x.SmsCount, x => x.SmsCount - 1));
         }

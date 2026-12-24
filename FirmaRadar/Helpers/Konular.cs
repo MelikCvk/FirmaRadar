@@ -20,7 +20,7 @@ namespace FirmaRadar.Helpers
                 "Google Haritalar'da arama yapmak kolay, sonucu bir listeye çevirmek zor. Burada sonuç doğrudan seçilebilir ve kaydedilebilir bir liste olarak gelir.",
                 [
                     ("Nasıl yapılır?", "Ülke, şehir ve ilçeleri girin, bir ya da birkaç sektör seçin. Gelen firmalardan istediklerinizi işaretleyip kaydedin. Aynı firma ikinci kez kaydedilmez."),
-                    ("Bir aramada kaç firma gelir?", "Google her aramada en çok 20 firma verir. Daha geniş liste için ilçe ve sektörleri ayrı ayrı taratın; tek seferde 30 aramaya kadar birlikte çalışır."),
+                    ("Bir aramada kaç firma gelir?", "Google her aramada en çok 60 firma verir. Daha geniş liste için ilçe, mahalle ve sektörleri ayrı ayrı taratın; listenizdeki firmalar yeniden gösterilmez, tek seferde 30 aramaya kadar birlikte çalışır."),
                     ("Listeyi dışarı alabilir miyim?", "Evet. Kayıtlı firmalarınız tek tıkla Excel'de açılan bir dosyaya iner.")
                 ]),
             new("toplu-mail-ve-sms-gonderme", "Toplu mail ve SMS", "Firmalara toplu mail ve SMS gönderme",
