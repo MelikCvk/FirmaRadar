@@ -1,32 +1,9 @@
 @{
-    Layout = null;
+    Layout = "_GirisDuzen";
+    ViewData["Title"] = ViewBag.Code == 404 ? "Sayfa bulunamadı" : "Bir sorun oluştu";
 }
 
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="robots" content="noindex" />
-    <title>FirmaRadar — @(ViewBag.Code == 404 ? "Sayfa bulunamadı" : "Bir sorun oluştu")</title>
-    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
-    <partial name="_UygulamaBas" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
-</head>
-<body>
-    <partial name="_UygulamaPerde" />
-    <div class="login-wrap">
-        <div class="login-left">
-            <div class="login-form-box">
-                <div class="login-title">@(ViewBag.Code == 404 ? "Sayfa bulunamadı" : "Bir sorun oluştu")</div>
-                <div class="login-subtitle">@(ViewBag.Code == 404 ? "Aradığınız sayfa taşınmış ya da kaldırılmış olabilir." : "İşleminiz tamamlanamadı. Biraz sonra tekrar deneyin.")</div>
+<h1 class="login-title">@(ViewBag.Code == 404 ? "Sayfa bulunamadı" : "Bir sorun oluştu")</h1>
+<div class="login-subtitle">@(ViewBag.Code == 404 ? "Aradığınız sayfa taşınmış ya da kaldırılmış olabilir." : "İşleminiz tamamlanamadı. Biraz sonra tekrar deneyin.")</div>
 
-                <a href="/" class="login-btn d-block text-center text-decoration-none">Ana sayfaya dön</a>
-
-                <div class="giris-imza"><partial name="_Imza" /></div>
-            </div>
-        </div>
-    </div>
-</body>
-</html>
+<a href="/" class="login-btn d-block text-center text-decoration-none">Ana sayfaya dön</a>

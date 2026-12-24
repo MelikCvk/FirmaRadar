@@ -26,7 +26,7 @@
                     @foreach (var x in items)
                     {
                         <tr>
-                            <td>@x.Lead!.CompanyName</td>
+                            <td>@(x.Lead?.CompanyName ?? "Silinen firma")</td>
                             <td>@x.Status<div class="text-muted small">@x.Error</div></td>
                         </tr>
                     }

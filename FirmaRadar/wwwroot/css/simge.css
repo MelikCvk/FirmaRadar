@@ -1,11 +1,13 @@
 /* Tabler Icons (MIT), yalnızca kullanılan simgeler */
-@font-face { font-family: "tabler-icons"; font-display: block; src: url(/fonts/simge.woff2?v=2) format("woff2"); }
+@font-face { font-family: "tabler-icons"; font-display: block; src: url(/fonts/simge.woff2?v=3) format("woff2"); }
 .ti { font-family: "tabler-icons" !important; font-style: normal; font-weight: 400; line-height: 1; speak: never; display: inline-block; -webkit-font-smoothing: antialiased; }
 .ti-alert-circle::before { content: "\ea05"; }
 .ti-alert-triangle::before { content: "\ea06"; }
 .ti-antenna-bars-5::before { content: "\eccb"; }
 .ti-arrow-left::before { content: "\ea19"; }
+.ti-brand-whatsapp::before { content: "\ec74"; }
 .ti-building::before { content: "\ea4f"; }
+.ti-building-bank::before { content: "\ebe2"; }
 .ti-building-off::before { content: "\fefd"; }
 .ti-building-plus::before { content: "\10060"; }
 .ti-building-skyscraper::before { content: "\ec39"; }
@@ -43,6 +45,7 @@
 .ti-message::before { content: "\eaef"; }
 .ti-message-cog::before { content: "\f983"; }
 .ti-message-off::before { content: "\ed41"; }
+.ti-palette::before { content: "\eb01"; }
 .ti-phone::before { content: "\eb09"; }
 .ti-plus::before { content: "\eb0b"; }
 .ti-search::before { content: "\eb1c"; }

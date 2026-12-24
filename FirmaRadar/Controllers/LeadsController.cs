@@ -84,6 +84,7 @@ namespace FirmaRadar.Controllers
             ViewBag.TodayLeads = mine.Count(x => x.CreatedAt >= today);
             ViewBag.ThisMonthLeads = mine.Count(x => x.CreatedAt >= month);
             ViewBag.MailSentLeads = mine.Count(l => _context.EmailLogs.Any(e => e.LeadId == l.Id && e.IsSuccess));
+            ViewBag.TrashCount = Trashed().Count();
             ViewBag.Sort = sort ?? "";
             ViewBag.Search = search;
             ViewBag.Status = status;
@@ -294,11 +295,49 @@ namespace FirmaRadar.Controllers
                 return RedirectToAction("Index");
             }
 
-            _context.Leads.Remove(existingLead);
+            existingLead.DeletedAt = DateTime.Now;
             _context.SaveChanges();
 
-            TempData["Success"] = "Firma silindi.";
+            TempData["Success"] = "Firma çöp kutusuna taşındı. 30 gün içinde geri alabilirsiniz.";
             return RedirectToAction("Index");
+        }
+
+        private IQueryable<Lead> Trashed()
+        {
+            var superAdmin = IsSuperAdmin();
+            var tenantId = CurrentTenantId();
+            return _context.Leads.IgnoreQueryFilters().Where(x => x.DeletedAt != null && (superAdmin || x.TenantId == tenantId));
+        }
+
+        public IActionResult Trash() => View(Trashed().AsNoTracking().OrderByDescending(x => x.DeletedAt).Take(500).ToList());
+
+        [HttpPost]
+        public IActionResult Restore(int id)
+        {
+            var lead = Trashed().FirstOrDefault(x => x.Id == id);
+
+            if (lead == null)
+                TempData["Error"] = "Firma çöp kutusunda bulunamadı.";
+            else if (lead.GooglePlaceId != null && _context.Leads.Any(x => x.TenantId == lead.TenantId && x.GooglePlaceId == lead.GooglePlaceId))
+                TempData["Error"] = "Bu firma listenizde zaten var.";
+            else if (!IsSuperAdmin() && !_limitService.CanAddLead(lead.TenantId, null))
+                TempData["Error"] = _limitService.GetLeadLimitMessage(lead.TenantId);
+            else
+            {
+                lead.DeletedAt = null;
+                _context.SaveChanges();
+                TempData["Success"] = $"{lead.CompanyName} geri alındı.";
+            }
+
+            return RedirectToAction("Trash");
+        }
+
+        [HttpPost]
+        public IActionResult Purge(int id)
+        {
+            var deleted = Trashed().Where(x => x.Id == id).ExecuteDelete();
+            TempData[deleted > 0 ? "Success" : "Error"] = deleted > 0 ? "Firma kalıcı olarak silindi." : "Firma çöp kutusunda bulunamadı.";
+            return RedirectToAction("Trash");
         }
     }
 }

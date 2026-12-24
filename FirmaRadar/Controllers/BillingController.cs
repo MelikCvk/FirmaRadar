@@ -20,14 +20,17 @@ namespace FirmaRadar.Controllers
 
             var active = await db.TenantSubscriptions.AsNoTracking().Where(x => x.TenantId == id && x.IsActive).ToListAsync();
 
-            ViewBag.Plan = limits.GetPlan(id);
+            var current = limits.GetPlan(id);
+            var planId = current?.Id;
+            ViewBag.Plan = current;
             ViewBag.EndsAt = HasEnd(active) ? active.Max(x => x.EndsAt) : null;
             ViewBag.CanBuy = settings.PaytrReady && HasEnd(active);
+            ViewBag.CanTransfer = settings.HavaleHazir && HasEnd(active);
             ViewBag.SupportEmail = settings.SupportEmail;
             ViewBag.Orders = await db.PaymentOrders.AsNoTracking().Where(x => x.TenantId == id && x.Status != PaymentOrder.Pending)
                 .OrderByDescending(x => x.Id).Take(20).ToListAsync();
 
-            return View(await db.SubscriptionPlans.AsNoTracking().Where(x => x.PlanName != SubscriptionPlan.Trial).OrderBy(x => x.MonthlyPrice).ToListAsync());
+            return View(await db.SubscriptionPlans.AsNoTracking().Where(x => x.PlanName != SubscriptionPlan.Trial).Where(x => x.IsVisible || x.Id == planId).OrderBy(x => x.SortOrder).ThenBy(x => x.MonthlyPrice).ToListAsync());
         }
 
         [HttpPost]
@@ -45,7 +48,7 @@ namespace FirmaRadar.Controllers
             if (!terms)
                 return Fail("Devam etmek için satış sözleşmesini onaylayın.");
 
-            var plan = await db.SubscriptionPlans.AsNoTracking().FirstOrDefaultAsync(x => x.Id == planId && x.MonthlyPrice > 0);
+            var plan = await SellablePlanAsync(planId);
 
             // Süresiz hesap ödeme yaparsa süreli hale gelirdi
             if (plan == null || !HasEnd(await db.TenantSubscriptions.AsNoTracking().Where(x => x.TenantId == id && x.IsActive).ToListAsync()))
@@ -66,6 +69,75 @@ namespace FirmaRadar.Controllers
 
             ViewBag.Token = token;
             return View("Pay", order);
+        }
+
+        private Task<SubscriptionPlan?> SellablePlanAsync(int planId) =>
+            db.SubscriptionPlans.AsNoTracking().FirstOrDefaultAsync(x => x.Id == planId && x.MonthlyPrice > 0 && x.PlanName != SubscriptionPlan.Trial);
+
+        /// <summary>Havale ile sipariş açar. Paket, yönetici ödemeyi onaylayınca başlar.</summary>
+        [HttpPost]
+        public async Task<IActionResult> Transfer(int planId, bool terms)
+        {
+            IActionResult Fail(string message)
+            {
+                TempData["Error"] = message;
+                return RedirectToAction("Index");
+            }
+
+            if (TenantId is not { } id || !settings.HavaleHazir)
+                return Fail("Havale ile satış şu an kapalı.");
+
+            if (!terms)
+                return Fail("Devam etmek için satış sözleşmesini onaylayın.");
+
+            var plan = await SellablePlanAsync(planId);
+
+            if (plan == null || !HasEnd(await db.TenantSubscriptions.AsNoTracking().Where(x => x.TenantId == id && x.IsActive).ToListAsync()))
+                return Fail("Bu paket satın alınamıyor.");
+
+            // Bekleyen sipariş varsa yenisi açılmaz, seçilen pakete göre güncellenir
+            var order = await db.PaymentOrders.FirstOrDefaultAsync(x => x.TenantId == id && x.Method == PaymentOrder.Transfer && x.Status == PaymentOrder.Pending);
+            if (order == null)
+            {
+                string no;
+                do no = "FR" + System.Security.Cryptography.RandomNumberGenerator.GetInt32(100_000, 1_000_000);
+                while (await db.PaymentOrders.AnyAsync(x => x.OrderNo == no));
+                db.PaymentOrders.Add(order = new PaymentOrder { TenantId = id, OrderNo = no, Method = PaymentOrder.Transfer });
+            }
+
+            order.SubscriptionPlanId = plan.Id;
+            order.PlanName = plan.PlanName;
+            order.Amount = Math.Round(plan.MonthlyPrice, 2);
+            order.CreatedAt = DateTime.Now;
+            await db.SaveChangesAsync();
+            return RedirectToAction("TransferOrder", new { id = order.OrderNo });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> TransferOrder(string id)
+        {
+            var tenantId = TenantId;
+            var order = await db.PaymentOrders.AsNoTracking().FirstOrDefaultAsync(x => x.OrderNo == id && x.TenantId == tenantId && x.Method == PaymentOrder.Transfer);
+            return order == null ? RedirectToAction("Index") : View(order);
+        }
+
+        /// <summary>Müşteri "ödemeyi yaptım" der; yönetim ekranında onaya düşer.</summary>
+        [HttpPost]
+        public async Task<IActionResult> TransferDone(string id, [FromServices] SystemMailer mailer)
+        {
+            var tenantId = TenantId;
+            var order = await db.PaymentOrders.Include(x => x.Tenant).FirstOrDefaultAsync(x => x.OrderNo == id && x.TenantId == tenantId && x.Method == PaymentOrder.Transfer && x.Status == PaymentOrder.Pending);
+
+            if (order != null)
+            {
+                order.Status = PaymentOrder.Reported;
+                await db.SaveChangesAsync();
+                if (settings.SupportEmail != "")
+                    mailer.Queue(settings.SupportEmail, "Havale bildirimi: " + order.OrderNo,
+                        $"{order.Tenant!.CompanyName}\n{order.PlanName} · {order.Amount:0.00} TL\nAçıklama kodu: {order.OrderNo}\n\nHesabınızı kontrol edip Yönetim ekranından onaylayın.");
+            }
+
+            return RedirectToAction("TransferOrder", new { id });
         }
 
         /// <summary>PayTR müşteriyi buraya döndürür. Yalnızca bilgi verir; paketi imzalı bildirim (Callback) açar.</summary>

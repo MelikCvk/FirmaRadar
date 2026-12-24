@@ -306,6 +306,9 @@ namespace FirmaRadar.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("District")
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
@@ -466,6 +469,13 @@ namespace FirmaRadar.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Kart");
+
                     b.Property<string>("OrderNo")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -594,8 +604,20 @@ namespace FirmaRadar.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Badge")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsPopular")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsUnlimited")
                         .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsVisible")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
 
                     b.Property<int>("LeadLimit")
                         .HasColumnType("INTEGER");
@@ -615,6 +637,9 @@ namespace FirmaRadar.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("SmsLimit")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SortOrder")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");

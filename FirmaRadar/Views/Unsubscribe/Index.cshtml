@@ -1,45 +1,24 @@
 @{
-    Layout = null;
+    Layout = "_GirisDuzen";
+    ViewData["Title"] = "Listeden çıkma";
 }
 
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="robots" content="noindex" />
-    <title>FirmaRadar — Listeden çıkma</title>
-    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
-</head>
-<body>
-    <div class="login-wrap">
-        <div class="login-left">
-            <div class="login-form-box">
-                <div class="login-title">Listeden çıkma</div>
-                <div class="login-subtitle">E-posta ve SMS tercihiniz</div>
+<h1 class="login-title">Listeden çıkma</h1>
+<div class="login-subtitle">E-posta ve SMS tercihiniz</div>
 
-                @if (ViewBag.Done == true)
-                {
-                    <div class="alert-success-custom">Listeden çıktınız. Bu gönderici size artık FirmaRadar üzerinden mail veya SMS gönderemez.</div>
-                }
-                else if (ViewBag.Valid == true)
-                {
-                    <p>Bu göndericiden bir daha mail ve SMS almak istemiyorsanız onaylayın.</p>
-                    <form method="post" asp-controller="Unsubscribe" asp-action="Index">
-                        <input type="hidden" name="t" value="@ViewBag.Token" />
-                        <button type="submit" class="login-btn">Listeden Çık</button>
-                    </form>
-                }
-                else
-                {
-                    <div class="alert-danger-custom">Bağlantı geçersiz. Maildeki bağlantıyı eksiksiz açtığınızdan emin olun.</div>
-                }
-
-                <div class="giris-imza"><partial name="_Imza" /></div>
-            </div>
-        </div>
-    </div>
-</body>
-</html>
+@if (ViewBag.Done == true)
+{
+    <div class="alert-success-custom">Listeden çıktınız. Bu gönderici size artık @Marka.Ad üzerinden mail veya SMS gönderemez.</div>
+}
+else if (ViewBag.Valid == true)
+{
+    <p>Bu göndericiden bir daha mail ve SMS almak istemiyorsanız onaylayın.</p>
+    <form method="post" asp-controller="Unsubscribe" asp-action="Index">
+        <input type="hidden" name="t" value="@ViewBag.Token" />
+        <button type="submit" class="login-btn">Listeden Çık</button>
+    </form>
+}
+else
+{
+    <div class="alert-danger-custom">Bağlantı geçersiz. Maildeki bağlantıyı eksiksiz açtığınızdan emin olun.</div>
+}

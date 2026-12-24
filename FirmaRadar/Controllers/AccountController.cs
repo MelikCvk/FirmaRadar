@@ -294,7 +294,7 @@ namespace FirmaRadar.Controllers
                     _context.PasswordResetTokens.Add(new PasswordResetToken { AppUserId = user.Id, TokenHash = TokenHash(token), ExpiresAt = DateTime.Now.AddHours(1) });
                     await _context.SaveChangesAsync();
 
-                    _mailer.Queue(email, "FirmaRadar şifre sıfırlama",
+                    _mailer.Queue(email, _settings["MarkaAdi"] + " şifre sıfırlama",
                         $"Merhaba {user.FullName},\n\nYeni şifre belirlemek için bağlantıyı açın (1 saat geçerlidir):\n{links.SiteUrl(Request)}/sifre-yenile?t={token}\n\nBu isteği siz yapmadıysanız bu maili dikkate almayın.");
                 }
             }
@@ -349,7 +349,7 @@ namespace FirmaRadar.Controllers
 
         public IActionResult Expired()
         {
-            ViewBag.CanBuy = _settings.PaytrReady;
+            ViewBag.CanBuy = _settings.SatisAcik;
             ViewBag.SupportEmail = _settings.SupportEmail;
             return View();
         }

@@ -1,31 +1,12 @@
 @{
-    Layout = null;
+    Layout = "_GirisDuzen";
+    ViewData["Title"] = ViewBag.Failed ? "Ödeme tamamlanmadı" : "Ödemeniz alındı";
 }
 
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>FirmaRadar — @(ViewBag.Failed ? "Ödeme tamamlanmadı" : "Ödemeniz alındı")</title>
-    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
-</head>
-<body>
-    <div class="login-wrap">
-        <div class="login-left">
-            <div class="login-form-box">
-                <div class="login-title">@(ViewBag.Failed ? "Ödeme tamamlanmadı" : "Ödemeniz alındı")</div>
-                <div class="login-subtitle">@(ViewBag.Failed ? "Kartınızdan çekim yapılmadı. Yeniden deneyebilirsiniz." : "Paketiniz birkaç saniye içinde açılır.")</div>
+<h1 class="login-title">@(ViewBag.Failed ? "Ödeme tamamlanmadı" : "Ödemeniz alındı")</h1>
+<div class="login-subtitle">@(ViewBag.Failed ? "Kartınızdan çekim yapılmadı. Yeniden deneyebilirsiniz." : "Paketiniz birkaç saniye içinde açılır.")</div>
 
-                <a href="/paketim" target="_top" class="login-btn d-block text-center text-decoration-none">Paketime git</a>
-                <script>
-                    if (window.top !== window.self) window.top.location.href = window.location.href;
-                </script>
-                <div class="giris-imza"><partial name="_Imza" /></div>
-            </div>
-        </div>
-    </div>
-</body>
-</html>
+<a href="/paketim" target="_top" class="login-btn d-block text-center text-decoration-none">Paketime git</a>
+<script>
+    if (window.top !== window.self) window.top.location.href = window.location.href;
+</script>

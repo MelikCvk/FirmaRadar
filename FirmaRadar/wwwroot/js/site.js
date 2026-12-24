@@ -19,3 +19,13 @@ document.querySelectorAll(".fr-content table").forEach((tablo) => {
 const daha = document.getElementById("daha");
 document.querySelectorAll("[data-daha-ac]").forEach((d) => d.addEventListener("click", () => daha.showModal()));
 daha?.addEventListener("click", (e) => { if (e.target === daha || e.target.closest("[data-daha-kapat]")) daha.close(); });
+
+// Havale bilgileri gibi alanlarda tek dokunuşla kopyalama
+document.addEventListener("click", async e => {
+    const d = e.target.closest("[data-kopyala]");
+    if (!d) return;
+    const eski = d.textContent;
+    try { await navigator.clipboard.writeText(d.dataset.kopyala); d.textContent = "Kopyalandı"; }
+    catch { d.textContent = "Kopyalanamadı"; }
+    setTimeout(() => d.textContent = eski, 1600);
+});

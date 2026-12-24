@@ -1,0 +1,21 @@
+@model bool
+@* "Beni arayın" formu. Model: iletişim sayfasında mı? *@
+@if (TempData["Success"] != null)
+{
+    <div class="mesaj" role="status">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="mesaj hata" role="alert">@TempData["Error"]</div>
+}
+<form method="post" asp-controller="Landing" asp-action="Demo" class="talep">
+    <input type="hidden" name="contact" value="@(Model ? "true" : "false")" />
+    <label>Ad soyad<input name="fullName" maxlength="150" autocomplete="name" required /></label>
+    <label>Firma<input name="companyName" maxlength="200" autocomplete="organization" /></label>
+    <label>Telefon<input name="phone" type="tel" maxlength="50" autocomplete="tel" required /></label>
+    <label>E-posta<input name="email" type="email" maxlength="150" autocomplete="email" required /></label>
+    <label class="genis">Not<textarea name="note" rows="3" maxlength="1000" placeholder="Hangi sektörde müşteri arıyorsun?"></textarea></label>
+    <div class="gizli" aria-hidden="true"><label>Web sitesi<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+    <button type="submit" class="dugme">Beni arayın</button>
+    <p class="kucuk">Bilgilerin yalnızca seni aramak için kullanılır. <a href="/gizlilik">KVKK metni</a></p>
+</form>

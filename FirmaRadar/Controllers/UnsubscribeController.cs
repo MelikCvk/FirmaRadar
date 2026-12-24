@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using FirmaRadar.Data;
 using FirmaRadar.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -29,9 +30,9 @@ namespace FirmaRadar.Controllers
         public IActionResult Confirm(string? t)
         {
             var id = _links.Read(t);
-            var lead = id == null ? null : _context.Leads.FirstOrDefault(x => x.Id == id);
+            var lead = id == null ? null : _context.Leads.IgnoreQueryFilters().FirstOrDefault(x => x.Id == id);
 
-            // Firma silinmiş olsa da sonuç aynıdır: artık ileti almaz
+            // Çöp kutusundaki firma geri alınırsa da ileti almasın; tamamen silinmişse sonuç aynıdır: artık ileti almaz
             if (lead != null && lead.UnsubscribedAt == null)
             {
                 lead.UnsubscribedAt = DateTime.Now;

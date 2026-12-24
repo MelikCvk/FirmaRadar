@@ -52,6 +52,10 @@ namespace FirmaRadar.Data
 
             modelBuilder.HasDbFunction(typeof(Text).GetMethod(nameof(Text.Fold))!).HasName("katla");
 
+            // Çöp kutusundaki firma hiçbir listede, sayımda ve gönderimde yer almaz (gerekirse IgnoreQueryFilters)
+            modelBuilder.Entity<Lead>().HasQueryFilter(x => x.DeletedAt == null);
+            modelBuilder.Entity<SubscriptionPlan>().Property(x => x.IsVisible).HasDefaultValue(true).HasSentinel(true);
+            modelBuilder.Entity<PaymentOrder>().Property(x => x.Method).HasDefaultValue("Kart");
             modelBuilder.Entity<Lead>().HasIndex(l => l.EmailStatus);
             modelBuilder.Entity<PaymentOrder>().HasIndex(x => x.OrderNo).IsUnique();
             modelBuilder.Entity<PasswordResetToken>().HasIndex(x => x.TokenHash).IsUnique();

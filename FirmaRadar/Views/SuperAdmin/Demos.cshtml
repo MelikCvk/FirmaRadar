@@ -1,10 +1,18 @@
 @model List<DemoRequest>
 
 @{
-    ViewData["Title"] = "Demo Talepleri";
+    ViewData["Title"] = "Talepler";
 }
 
-<h2 class="page-title">Demo Talepleri</h2>
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">Talepler</div>
+        <div class="fr-topbar-subtitle">Siteden "beni arayın" diyenler.</div>
+    </div>
+}
+
+<partial name="_Mesaj" />
+<partial name="_YonetimSekmeleri" model="@("talepler")" />
 
 @if (Model.Count == 0)
 {
@@ -21,7 +29,7 @@ else
                     {
                         <tr>
                             <td><strong>@x.FullName</strong><div class="text-muted small">@x.CompanyName</div></td>
-                            <td><a href="tel:@x.Phone">@x.Phone</a><div class="small"><a href="mailto:@x.Email">@x.Email</a></div></td>
+                            <td><a href="tel:@x.Phone">@x.Phone</a> <a href="@FirmaRadar.Helpers.Text.WhatsApp(x.Phone)" target="_blank" rel="noopener" class="wa-tus" aria-label="@x.FullName ile WhatsApp'tan yazış"><i class="ti ti-brand-whatsapp"></i></a><div class="small"><a href="mailto:@x.Email">@x.Email</a></div></td>
                             <td class="small">@x.Note</td>
                             <td class="small">@x.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
                             <td>

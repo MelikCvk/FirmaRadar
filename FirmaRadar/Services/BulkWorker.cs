@@ -103,7 +103,11 @@ namespace FirmaRadar.Services
             await db.BulkJobItems.Where(x => x.Id == item.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, BulkJobItem.Sending));
 
             var lead = await db.Leads.FirstOrDefaultAsync(x => x.Id == item.LeadId);
-            if (lead == null) return; // firma bu arada silindi, sıradaki kaydı da onunla gitti
+            if (lead == null) // firma bu arada silindi
+            {
+                await db.BulkJobItems.Where(x => x.Id == item.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, BulkJobItem.Skipped).SetProperty(x => x.Error, "Firma silindi."));
+                return;
+            }
 
             string? error;
             try

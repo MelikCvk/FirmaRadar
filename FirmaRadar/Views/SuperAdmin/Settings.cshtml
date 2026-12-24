@@ -5,20 +5,18 @@
     ViewData["Title"] = "Site Ayarları";
 }
 
-<h2 class="page-title">Site Ayarları</h2>
-
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">Site Ayarları</div>
+        <div class="fr-topbar-subtitle">Firma bilgileri, mail, ödeme ve servis anahtarları.</div>
+    </div>
 }
 
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
+<partial name="_Mesaj" />
+<partial name="_YonetimSekmeleri" model="@("ayarlar")" />
 
 <form method="post" asp-action="Settings" autocomplete="off">
-    @foreach (var group in SiteSettings.Fields.GroupBy(x => x.Group))
+    @foreach (var group in SiteSettings.Fields.Where(x => x.Page == "ayarlar").GroupBy(x => x.Group))
     {
         <div class="card mb-3">
             <div class="card-body">
@@ -26,27 +24,7 @@
 
                 @foreach (var f in group)
                 {
-                    if (f.Flag)
-                    {
-                        <div class="form-check mb-3">
-                            <input type="checkbox" class="form-check-input" id="@f.Key" name="@f.Key" value="1" checked="@(Model[f.Key] == "1")" />
-                            <label class="form-check-label" for="@f.Key">@f.Label</label>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="mb-3">
-                            <label class="form-label" for="@f.Key">@f.Label</label>
-                            <input id="@f.Key" name="@f.Key" class="form-control" autocomplete="off"
-                                   type="@(f.Secret ? "password" : "text")"
-                                   value="@(f.Secret ? "" : Model[f.Key])"
-                                   placeholder="@(f.Secret && Model[f.Key] != "" ? "Kayıtlı · değiştirmek için yazın" : "")" />
-                            @if (f.Help != null)
-                            {
-                                <div class="form-text">@f.Help</div>
-                            }
-                        </div>
-                    }
+                    <partial name="_AyarAlani" model="f" />
                 }
 
                 @if (group.Key == "PayTR ödeme")
@@ -57,7 +35,7 @@
         </div>
     }
 
-    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <div class="fr-kaydet"><button type="submit" class="btn btn-primary"><i class="ti ti-device-floppy me-1"></i> Kaydet</button></div>
 </form>
 
 @if (Model.SystemMail != null)

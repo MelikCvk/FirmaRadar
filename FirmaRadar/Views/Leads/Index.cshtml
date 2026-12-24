@@ -136,6 +136,10 @@
                             <form asp-controller="Leads" asp-action="FindEmails" method="post"><button type="submit" class="btn btn-dark btn-sm"><i class="ti ti-mail-check me-1"></i>E-posta Bul (@ViewBag.EmailCandidates)</button></form>
                         }
                         <a asp-controller="Leads" asp-action="Export" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" class="btn btn-secondary btn-sm"><i class="ti ti-download me-1"></i>Excel'e Aktar</a>
+                        @if (ViewBag.TrashCount > 0)
+                        {
+                            <a href="/firmalar/cop-kutusu" class="btn btn-secondary btn-sm"><i class="ti ti-trash me-1"></i>Çöp Kutusu (@ViewBag.TrashCount)</a>
+                        }
                     </div>
                 </div>
 

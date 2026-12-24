@@ -28,7 +28,7 @@ namespace FirmaRadar.Controllers
             if (job == null)
                 return RedirectToAction("Index");
 
-            ViewBag.Items = await db.BulkJobItems.AsNoTracking().Include(x => x.Lead).Where(x => x.BulkJobId == id)
+            ViewBag.Items = await db.BulkJobItems.IgnoreQueryFilters().AsNoTracking().Include(x => x.Lead).Where(x => x.BulkJobId == id)
                 .OrderBy(x => x.Status == BulkJobItem.Failed ? 0 : 1).ThenBy(x => x.Id).Take(500).ToListAsync();
             return View(job);
         }

@@ -1,0 +1,12 @@
+@model string
+<nav class="yonetim-sekmeler" aria-label="Yönetim">
+    @foreach (var (ad, adres, simge, kod) in new[]
+    {
+        ("Müşteriler", "/yonetim", "users", "musteri"), ("Site içeriği", "/yonetim/icerik", "edit", "icerik"), ("Marka", "/yonetim/marka", "palette", "marka"),
+        ("Site ayarları", "/yonetim/ayarlar", "settings", "ayarlar"), ("Talepler", "/yonetim/talepler", "phone", "talepler"),
+        ("Sektörler", "/yonetim/sektorler", "tags", "sektorler"), ("Kayıtlar", "/yonetim/kayitlar", "chart-dots-3", "kayitlar")
+    })
+    {
+        <a href="@adres" class="@(kod == Model ? "active" : "")" aria-current="@(kod == Model ? "page" : null)"><i class="ti ti-@simge"></i>@ad</a>
+    }
+</nav>

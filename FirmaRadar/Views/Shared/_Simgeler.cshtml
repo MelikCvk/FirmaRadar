@@ -1,0 +1,10 @@
+@if (Marka.SimgeUretildi)
+{
+    <link rel="icon" href="@Marka.Adres("firmaradar-48.png")" type="image/png" sizes="48x48" />
+}
+else
+{
+    <link rel="icon" href="~/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="~/uygulama/simge.svg" type="image/svg+xml" />
+}
+<link rel="apple-touch-icon" href="@Marka.Adres("firmaradar-apple.png")" />

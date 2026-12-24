@@ -8,6 +8,8 @@ namespace FirmaRadar.Helpers
     {
         private static readonly (string Adres, string Hedef)[] Liste =
         [
+            ("iletisim", "Landing/Contact"),
+            ("konu/{id}", "Landing/Topic"),
             ("demo-iste", "Landing/Demo"),
             ("giris", "Account/Login"),
             ("kayit", "Account/Register"),
@@ -30,6 +32,9 @@ namespace FirmaRadar.Helpers
             ("firmalar/sil/{id?}", "Leads/Delete"),
             ("firmalar/ileti-durdur/{id?}", "Leads/Unsubscribe"),
             ("firmalar/eposta-bul", "Leads/FindEmails"),
+            ("firmalar/cop-kutusu", "Leads/Trash"),
+            ("firmalar/geri-al/{id?}", "Leads/Restore"),
+            ("firmalar/kalici-sil/{id?}", "Leads/Purge"),
             ("firmalar/excel", "Leads/Export"),
             ("firma-ara", "Search/Index"),
             ("firma-ara/kaydet", "Search/SaveSelected"),
@@ -55,6 +60,9 @@ namespace FirmaRadar.Helpers
 
             ("paketim", "Billing/Index"),
             ("paketim/ode", "Billing/Start"),
+            ("paketim/havale", "Billing/Transfer"),
+            ("paketim/havale/{id}", "Billing/TransferOrder"),
+            ("paketim/havale-bildir/{id?}", "Billing/TransferDone"),
             ("odeme/sonuc", "Billing/Result"),
             ("odeme/bildirim", "Billing/Callback"),
 
@@ -68,6 +76,12 @@ namespace FirmaRadar.Helpers
             ("yonetim/kullanici", "SuperAdmin/UpdateUser"),
             ("yonetim/paket/{id?}", "SuperAdmin/UpdatePlan"),
             ("yonetim/sifre-sifirla", "SuperAdmin/ResetPassword"),
+            ("yonetim/havale-onay/{id?}", "SuperAdmin/ApproveTransfer"),
+            ("yonetim/havale-kapat/{id?}", "SuperAdmin/RejectTransfer"),
+            ("yonetim/marka", "SuperAdmin/Brand"),
+            ("yonetim/marka/varsayilan", "SuperAdmin/ResetBrand"),
+            ("yonetim/marka/guncelleme-ekrani", "SuperAdmin/UpdatePreview"),
+            ("yonetim/icerik", "SuperAdmin/ContentPage"),
             ("yonetim/ayarlar", "SuperAdmin/Settings"),
             ("yonetim/deneme-maili", "SuperAdmin/TestMail"),
             ("yonetim/talepler", "SuperAdmin/Demos"),

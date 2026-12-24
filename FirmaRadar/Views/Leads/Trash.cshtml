@@ -1,0 +1,54 @@
+@model List<Lead>
+@{
+    ViewData["Title"] = "Çöp Kutusu";
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">Çöp Kutusu</div>
+        <div class="fr-topbar-subtitle">Silinen firmalar 30 gün saklanır.</div>
+    </div>
+}
+
+<partial name="_Mesaj" />
+
+<div class="leads-page">
+    <div class="leads-hero">
+        <div><h1>Çöp Kutusu</h1><p>Silinen firmalar 30 gün burada kalır, sonra kalıcı olarak silinir.</p></div>
+        <a href="/firmalar" class="btn btn-secondary"><i class="ti ti-arrow-left me-1"></i> Firmalarım'a dön</a>
+    </div>
+
+    <div class="card leads-table-card">
+        <div class="card-body p-0">
+            @if (Model.Count == 0)
+            {
+                <div class="leads-empty-state"><div class="leads-empty-icon"><i class="ti ti-trash"></i></div><h2>Çöp kutusu boş.</h2><p>Sildiğiniz firmalar burada görünür.</p></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table leads-table mb-0">
+                        <thead><tr><th>Firma adı</th><th>Telefon</th><th>Silinme</th><th>Kalıcı silinme</th><th>İşlemler</th></tr></thead>
+                        <tbody>
+                            @foreach (var x in Model)
+                            {
+                                <tr>
+                                    <td><strong>@x.CompanyName</strong></td>
+                                    <td>@(x.Phone ?? "-")</td>
+                                    <td>@x.DeletedAt!.Value.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td>@x.DeletedAt.Value.AddDays(30).ToString("dd.MM.yyyy")</td>
+                                    <td>
+                                        <div class="d-flex gap-2">
+                                            <form method="post" asp-action="Restore" asp-route-id="@x.Id"><button class="btn btn-primary btn-sm">Geri al</button></form>
+                                            <form method="post" asp-action="Purge" asp-route-id="@x.Id" onsubmit="return confirm('Bu firma ve gönderim geçmişi kalıcı olarak silinecek. Onaylıyor musunuz?')"><button class="btn btn-danger btn-sm">Kalıcı sil</button></form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

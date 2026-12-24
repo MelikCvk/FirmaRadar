@@ -31,7 +31,7 @@ namespace FirmaRadar.Services
             var amount = ((long)Math.Round(order.Amount * 100)).ToString(CultureInfo.InvariantCulture);
             var basket = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new[]
             {
-                new object[] { $"FirmaRadar {plan.PlanName} (1 ay)", order.Amount.ToString("0.00", CultureInfo.InvariantCulture), 1 }
+                new object[] { $"{settings["MarkaAdi"]} {plan.PlanName} (1 ay)", order.Amount.ToString("0.00", CultureInfo.InvariantCulture), 1 }
             })));
 
             var form = new Dictionary<string, string>

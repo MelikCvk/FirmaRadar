@@ -1,37 +1,16 @@
 @{
-    Layout = null;
+    Layout = "_GirisDuzen";
+    ViewData["Title"] = "Şifremi unuttum";
 }
 
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>FirmaRadar — Şifremi unuttum</title>
-    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
-    <partial name="_UygulamaBas" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
-</head>
-<body>
-    <partial name="_UygulamaPerde" />
-    <div class="login-wrap">
-        <div class="login-left">
-            <div class="login-form-box">
-                <div class="login-title">Şifremi unuttum</div>
-                <div class="login-subtitle">E-postanızı yazın, yeni şifre bağlantısı gönderelim.</div>
+<h1 class="login-title">Şifremi unuttum</h1>
+<div class="login-subtitle">E-postanızı yazın, yeni şifre bağlantısı gönderelim.</div>
 
-                <form method="post" asp-antiforgery="true">
-                    <div class="mb-3">
-                        <label class="login-label" for="email">E-posta</label>
-                        <input id="email" name="email" type="email" class="login-input" required />
-                    </div>
-                    <button type="submit" class="login-btn">Bağlantı Gönder</button>
-                </form>
-                <div class="login-footer"><a href="/giris">← Giriş</a></div>
-                <div class="giris-imza"><partial name="_Imza" /></div>
-            </div>
-        </div>
+<form method="post" asp-antiforgery="true">
+    <div class="mb-3">
+        <label class="login-label" for="email">E-posta</label>
+        <input id="email" name="email" type="email" class="login-input" required />
     </div>
-</body>
-</html>
+    <button type="submit" class="login-btn">Bağlantı Gönder</button>
+</form>
+<div class="login-footer"><a href="/giris">← Giriş</a></div>

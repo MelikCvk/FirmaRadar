@@ -32,9 +32,9 @@
     @foreach (var plan in Model)
     {
         <div class="col-md-4">
-            <div class="billing-plan-card d-flex flex-column">
+            <div class="billing-plan-card d-flex flex-column @(plan.IsPopular ? "one-cikan" : "")">
                     <div class="billing-plan-head">
-                        <h2>@plan.PlanName</h2>
+                        <h2>@plan.PlanName @if (!string.IsNullOrEmpty(plan.Badge)) { <span class="paket-rozet">@plan.Badge</span> }</h2>
                         <div class="billing-price">@plan.MonthlyPrice.ToString("#,0.##") TL <span>/ ay</span></div>
                     </div>
                     <div class="billing-limit-list">
@@ -43,15 +43,22 @@
                         <div><i class="ti ti-mail"></i><span>@(plan.IsUnlimited ? "Sınırsız mail" : $"Ayda {plan.MailLimit:N0} mail")</span></div>
                         <div><i class="ti ti-message"></i><span>@(plan.IsUnlimited ? "Sınırsız SMS" : $"Ayda {plan.SmsLimit:N0} SMS")</span></div>
                     </div>
-                    @if (ViewBag.CanBuy && plan.MonthlyPrice > 0)
+                    @if ((ViewBag.CanBuy || ViewBag.CanTransfer) && plan.MonthlyPrice > 0)
                     {
-                        <form method="post" asp-action="Start" class="mt-auto">
+                        <form method="post" asp-action="@(ViewBag.CanBuy ? "Start" : "Transfer")" class="mt-auto">
                             <input type="hidden" name="planId" value="@plan.Id" />
                             <label class="d-flex gap-2 small mb-3">
                                 <input type="checkbox" name="terms" value="true" required />
                                 <span><a asp-controller="Home" asp-action="Sales" target="_blank">Satış sözleşmesini</a> kabul ediyorum, hizmet hemen başlasın.</span>
                             </label>
-                            <button type="submit" class="btn btn-primary w-100">@(plan.PlanName == current?.PlanName ? "1 ay uzat" : "Bu pakete geç")</button>
+                            @if (ViewBag.CanBuy)
+                            {
+                                <button type="submit" class="btn btn-primary w-100">@(plan.PlanName == current?.PlanName ? "1 ay uzat" : "Bu pakete geç")</button>
+                            }
+                            @if (ViewBag.CanTransfer)
+                            {
+                                <button type="submit" asp-action="Transfer" class="btn @(ViewBag.CanBuy ? "btn-secondary mt-2" : "btn-primary") w-100">@(ViewBag.CanBuy ? "Havale / EFT ile öde" : plan.PlanName == current?.PlanName ? "Havale ile 1 ay uzat" : "Havale ile bu pakete geç")</button>
+                            }
                         </form>
                     }
             </div>
@@ -59,7 +66,7 @@
     }
 </div>
 
-@if (ViewBag.CanBuy)
+@if (ViewBag.CanBuy || ViewBag.CanTransfer)
 {
     <p class="text-muted small mt-3">Aynı paketi uzatırsanız kalan günleriniz korunur. Farklı bir pakete geçerseniz yeni paket bugün başlar, eski paketin kalan günleri aktarılmaz.</p>
 }
@@ -69,6 +76,8 @@ else if (endsAt != null)
         Paket değiştirmek ya da uzatmak için bizimle iletişime geçin@(string.IsNullOrEmpty((string)ViewBag.SupportEmail) ? "." : $": {ViewBag.SupportEmail}")
     </div>
 }
+
+<partial name="_BizeUlasin" />
 
 @if (orders.Count > 0)
 {
@@ -82,7 +91,7 @@ else if (endsAt != null)
                     {
                         <tr>
                             <td>@x.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
-                            <td>@x.PlanName</td>
+                            <td>@x.PlanName@(x.Method == PaymentOrder.Transfer ? $" · havale {x.OrderNo}" : "")</td>
                             <td>@x.Amount.ToString("0.00") TL</td>
                             <td>@x.Status</td>
                         </tr>

@@ -61,6 +61,7 @@ builder.Services.AddSingleton<AttemptLimiter>();
 builder.Services.AddSingleton<DatabaseInitializer>();
 builder.Services.AddSingleton<UnsubscribeLinks>();
 builder.Services.AddSingleton<SiteSettings>();
+builder.Services.AddSingleton<Marka>();
 builder.Services.AddSingleton<SystemMailer>();
 builder.Services.AddSingleton<BulkWorker>();
 builder.Services.AddHostedService(s => s.GetRequiredService<BulkWorker>());
@@ -112,6 +113,23 @@ app.Use(async (c, next) =>
     // PayTR, ödeme sonucunu kendi çerçevesinin içinde açabilir; yalnızca kendi sayfamızın içinde izin verilir
     h.XFrameOptions = c.Request.Path.StartsWithSegments("/odeme/sonuc") ? "SAMEORIGIN" : "DENY";
     h["Referrer-Policy"] = "same-origin";
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    // Ödeme sayfası PayTR çerçevesini ve boyutlandırma betiğini kullanır; başka dış kaynak yok
+    h.ContentSecurityPolicy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paytr.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' https://www.paytr.com; object-src 'none'; base-uri 'self'; form-action 'self'";
+    await next();
+});
+
+// Panelden logo yüklendiyse tarayıcının kendiliğinden istediği simge de odur
+app.Use(async (c, next) =>
+{
+    if (c.Request.Path == "/favicon.ico" && c.RequestServices.GetRequiredService<Marka>().DiskYolu("firmaradar-48.png") is { } simge)
+    {
+        c.Response.ContentType = "image/png";
+        c.Response.Headers.CacheControl = "public,max-age=3600";
+        await c.Response.SendFileAsync(simge);
+        return;
+    }
+
     await next();
 });
 
@@ -155,6 +173,7 @@ app.Use(async (c, next) =>
 app.UseRouting();
 app.UseSession();
 
+app.MapSiteDosyalari();
 app.MapAdresler();
 
 app.Run();

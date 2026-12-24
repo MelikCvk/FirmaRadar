@@ -20,6 +20,7 @@
 }
 
 <partial name="_Mesaj" />
+<partial name="_YonetimSekmeleri" model="@("musteri")" />
 
 <div class="superadmin-page">
 
@@ -29,17 +30,36 @@
                 <i class="ti ti-shield-lock"></i>
                 Sistem Yönetimi
             </div>
-            <h1>FirmaRadar Kontrol Merkezi</h1>
+            <h1>@Marka.Ad Kontrol Merkezi</h1>
             <p>Müşteri firmaları, kullanıcıları, paketleri, gönderim hacmini ve abonelik durumlarını tek yerden yönetin.</p>
         </div>
 
-        <div class="superadmin-hero-actions">
-            <a asp-action="Settings" class="btn btn-primary"><i class="ti ti-settings me-1"></i> Site Ayarları</a>
-            <a asp-action="Demos" class="btn btn-secondary"><i class="ti ti-phone me-1"></i> Demo Talepleri@(ViewBag.NewDemos > 0 ? $" ({ViewBag.NewDemos} yeni)" : "")</a>
-            <a asp-controller="SectorOptions" asp-action="Index" class="btn btn-secondary"><i class="ti ti-tags me-1"></i> Sektörler</a>
-            <a asp-action="Logs" class="btn btn-secondary"><i class="ti ti-chart-dots-3 me-1"></i> Ödemeler ve Kayıtlar</a>
-        </div>
+        @if (ViewBag.NewDemos > 0)
+        {
+            <div class="superadmin-hero-actions"><a asp-action="Demos" class="btn btn-primary"><i class="ti ti-phone me-1"></i> @ViewBag.NewDemos yeni talep</a></div>
+        }
     </div>
+
+    @if (((List<PaymentOrder>)ViewBag.Transfers).Count > 0)
+    {
+        <div class="settings-section mb-4">
+            <div class="settings-section-head"><div><h2>Havale siparişleri</h2><p>Hesabınıza gelen parayı kontrol edin, sonra onaylayın. Paket hemen açılır.</p></div></div>
+            @foreach (var x in (List<PaymentOrder>)ViewBag.Transfers)
+            {
+                <div class="havale-onay">
+                    <div>
+                        <strong>@x.Tenant?.CompanyName</strong>
+                        <span>@x.PlanName · @x.Amount.ToString("#,0.00") TL · kod @x.OrderNo · @x.CreatedAt.ToString("dd.MM HH:mm")</span>
+                    </div>
+                    <span class="fr-status @(x.Status == PaymentOrder.Reported ? "fr-status-customer" : "fr-status-new")">@(x.Status == PaymentOrder.Reported ? "Ödedim dedi" : "Ödeme bekleniyor")</span>
+                    <div class="d-flex gap-2">
+                        <form method="post" asp-action="ApproveTransfer" asp-route-id="@x.Id" onsubmit="return confirm('@x.Amount.ToString("0.00") TL hesabınıza geldi mi? Paket hemen açılacak.')"><button class="btn btn-primary btn-sm">Ödendi, paketi aç</button></form>
+                        <form method="post" asp-action="RejectTransfer" asp-route-id="@x.Id" onsubmit="return confirm('Sipariş kapatılacak. Onaylıyor musunuz?')"><button class="btn btn-secondary btn-sm">Kapat</button></form>
+                    </div>
+                </div>
+            }
+        </div>
+    }
 
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-xl-3">
@@ -221,7 +241,7 @@
         </div>
     </div>
 
-    <div class="settings-section mt-4">
+    <div class="settings-section mt-4" id="paketler">
         <div class="settings-section-head"><div><h2>Paketler</h2><p>Sınırlar aylıktır, firma sayısı toplamdır. Arama sınırı sınırsız pakette de geçerlidir, çünkü Google her aramayı ücretlendirir.</p></div></div>
         <div class="row g-4">
             @foreach (var plan in plans)
@@ -239,6 +259,11 @@
                             <label>Mail <input type="number" min="0" name="mailLimit" value="@plan.MailLimit" class="form-control" required /></label>
                             <label>SMS <input type="number" min="0" name="smsLimit" value="@plan.SmsLimit" class="form-control" required /></label>
                             <label>Aylık fiyat (TL) <input type="text" inputmode="decimal" name="monthlyPrice" value="@plan.MonthlyPrice.ToString("0.##")" class="form-control" required /></label>
+                            <label>Etiket <input name="badge" maxlength="40" value="@plan.Badge" class="form-control" placeholder="Örnek: En çok tercih" /></label>
+                            <label>Sıra <input type="number" name="sortOrder" value="@plan.SortOrder" class="form-control" /></label>
+                            <label class="onay"><input type="checkbox" name="isVisible" value="true" checked="@plan.IsVisible" /> Satışta görünsün</label>
+                            <label class="onay"><input type="checkbox" name="isPopular" value="true" checked="@plan.IsPopular" /> Öne çıkar</label>
+                            <input type="hidden" name="isVisible" value="false" />
                             <button type="submit" class="btn btn-primary">Kaydet</button>
                         </form>
                     </div>

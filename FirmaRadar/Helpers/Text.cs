@@ -5,6 +5,14 @@ namespace FirmaRadar.Helpers
 {
     public static class Text
     {
+        /// <summary>Türkiye numarasından wa.me bağlantısı; numara eksikse null.</summary>
+        public static string? WhatsApp(string? phone)
+        {
+            var no = new string((phone ?? "").Where(char.IsAsciiDigit).ToArray()).TrimStart('0');
+            if (no.Length == 10) no = "90" + no;
+            return no.Length < 11 ? null : "https://wa.me/" + no;
+        }
+
         /// <summary>Arama için: büyük/küçük harf ve Türkçe harf farkını yok sayar ("İSTANBUL" = "istanbul"). SQL içinde de kullanılır.</summary>
         public static string? Fold(string? value)
         {

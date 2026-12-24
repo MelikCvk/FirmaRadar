@@ -1,0 +1,30 @@
+@{
+    Layout = "_SiteDuzen";
+    ViewData["Title"] = "İletişim";
+    ViewData["SeoAciklama"] = $"{Marka.Ad} ile iletişime geçin: numaranızı bırakın, sizi arayalım.";
+}
+<section id="demo" class="iletisim">
+    <div>
+        <h1>@Ayar["DemoBaslik"]</h1>
+        <p class="aciklama">@Ayar["DemoMetin"]</p>
+        <ul class="iletisim-liste">
+            @if (Ayar.WhatsAppAdresi is { } wa)
+            {
+                <li><a href="@wa" class="dugme" target="_blank" rel="noopener">WhatsApp'tan yaz</a></li>
+            }
+            @if (Ayar["Telefon"] != "")
+            {
+                <li><span>Telefon</span><a href="tel:@Ayar["Telefon"]">@Ayar["Telefon"]</a></li>
+            }
+            @if (Ayar.SupportEmail != "")
+            {
+                <li><span>E-posta</span><a href="mailto:@Ayar.SupportEmail">@Ayar.SupportEmail</a></li>
+            }
+            @if (Ayar["Adres"] != "")
+            {
+                <li><span>Adres</span>@Ayar["Adres"]</li>
+            }
+        </ul>
+    </div>
+    <div class="form-kutu"><partial name="_TalepFormu" model="true" /></div>
+</section>

@@ -17,6 +17,8 @@ namespace FirmaRadar.Filters
             "Account/Reset",
             "Landing/Index",
             "Landing/Demo",
+            "Landing/Contact",
+            "Landing/Topic",
             "Home/Terms",
             "Home/Sales",
             "Billing/Result",

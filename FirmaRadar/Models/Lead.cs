@@ -63,6 +63,9 @@ namespace FirmaRadar.Models
         /// <summary>Doluysa firma ileti almak istemiyor; mail ve SMS gönderilmez.</summary>
         public DateTime? UnsubscribedAt { get; set; }
 
+        /// <summary>Doluysa çöp kutusundadır; 30 gün sonra kalıcı silinir.</summary>
+        public DateTime? DeletedAt { get; set; }
+
         public Tenant? Tenant { get; set; }
     }
 }

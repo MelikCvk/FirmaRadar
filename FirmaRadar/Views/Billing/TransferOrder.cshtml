@@ -1,0 +1,61 @@
+@model PaymentOrder
+@{
+    ViewData["Title"] = "Havale ile ödeme";
+    var iban = new string(Ayar["HavaleIban"].Where(c => !char.IsWhiteSpace(c)).ToArray());
+    var parcali = string.Join(" ", iban.Chunk(4).Select(x => new string(x)));
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">Havale / EFT ile ödeme</div>
+        <div class="fr-topbar-subtitle">@Model.PlanName paketi · 1 ay</div>
+    </div>
+}
+
+<partial name="_Mesaj" />
+
+<div class="billing-page">
+    <div class="billing-hero">
+        <div class="billing-lock-icon"><i class="ti ti-@(Model.Status == PaymentOrder.Paid ? "circle-check" : Model.Status == PaymentOrder.Reported ? "hourglass-high" : "building-bank")"></i></div>
+        @if (Model.Status == PaymentOrder.Paid)
+        {
+            <h1>Paketiniz açık</h1>
+            <p>Ödemeniz onaylandı. <a href="/panel">Panele dönün</a>.</p>
+        }
+        else if (Model.Status == PaymentOrder.Reported)
+        {
+            <h1>Bildiriminiz alındı</h1>
+            <p>Ödeme hesabımızda görününce paketiniz açılır. Bu sayfayı kapatabilirsiniz.</p>
+        }
+        else if (Model.Status == PaymentOrder.Failed)
+        {
+            <h1>Ödeme onaylanmadı</h1>
+            <p>@Model.Error <a href="/paketim">Yeniden deneyin</a> ya da bize yazın.</p>
+        }
+        else
+        {
+            <h1>@Model.Amount.ToString("#,0.00") TL</h1>
+            <p>Tutarı aşağıdaki hesaba gönderin, açıklamaya kodu yazın, sonra "Ödemeyi yaptım" deyin.</p>
+        }
+    </div>
+
+    @if (Model.Status == PaymentOrder.Pending)
+    {
+        <div class="card havale-kart">
+            <div class="card-body">
+                <div class="havale-satir"><span>Alıcı</span><strong>@Ayar["HavaleAlici"]</strong><button type="button" class="btn btn-secondary btn-sm" data-kopyala="@Ayar["HavaleAlici"]">Kopyala</button></div>
+                @if (Ayar["HavaleBanka"] != "")
+                {
+                    <div class="havale-satir"><span>Banka</span><strong>@Ayar["HavaleBanka"]</strong></div>
+                }
+                <div class="havale-satir"><span>IBAN</span><strong>@parcali</strong><button type="button" class="btn btn-secondary btn-sm" data-kopyala="@iban">Kopyala</button></div>
+                <div class="havale-satir"><span>Açıklama</span><strong>@Model.OrderNo</strong><button type="button" class="btn btn-secondary btn-sm" data-kopyala="@Model.OrderNo">Kopyala</button></div>
+                <form method="post" asp-action="TransferDone" asp-route-id="@Model.OrderNo" class="mt-4 d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary"><i class="ti ti-circle-check me-1"></i> Ödemeyi yaptım</button>
+                    <a href="/paketim" class="btn btn-secondary">Paketlere dön</a>
+                </form>
+            </div>
+        </div>
+    }
+    <partial name="_BizeUlasin" />
+</div>

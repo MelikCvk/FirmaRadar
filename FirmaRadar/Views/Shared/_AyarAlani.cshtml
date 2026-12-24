@@ -1,0 +1,32 @@
+@model FirmaRadar.Services.SiteSettings.Field
+@{
+    var deger = Ayar[Model.Key];
+}
+@if (Model.Flag)
+{
+    <div class="form-check mb-3">
+        <input type="checkbox" class="form-check-input" id="@Model.Key" name="@Model.Key" value="1" checked="@(deger == "1")" />
+        <label class="form-check-label" for="@Model.Key">@Model.Label</label>
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <label class="form-label" for="@Model.Key">@Model.Label</label>
+        @if (Model.Long)
+        {
+            <textarea id="@Model.Key" name="@Model.Key" class="form-control" maxlength="@Model.Max" rows="@(deger.Length > 400 ? 8 : 4)">@deger</textarea>
+        }
+        else
+        {
+            <input id="@Model.Key" name="@Model.Key" class="form-control" autocomplete="off" maxlength="@Model.Max"
+                   type="@(Model.Secret ? "password" : "text")"
+                   value="@(Model.Secret ? "" : deger)"
+                   placeholder="@(Model.Secret && deger != "" ? "Kayıtlı · değiştirmek için yazın" : "")" />
+        }
+        @if (Model.Help != null)
+        {
+            <div class="form-text">@Model.Help</div>
+        }
+    </div>
+}

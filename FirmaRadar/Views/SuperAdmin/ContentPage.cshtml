@@ -1,0 +1,32 @@
+@model FirmaRadar.Services.SiteSettings
+@using FirmaRadar.Services
+@{
+    ViewData["Title"] = "Site İçeriği";
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">Site İçeriği</div>
+        <div class="fr-topbar-subtitle">Tanıtım sayfasındaki bütün yazılar ve bölümler.</div>
+    </div>
+}
+
+<partial name="_Mesaj" />
+<partial name="_YonetimSekmeleri" model="@("icerik")" />
+
+<form method="post" asp-action="ContentPage" autocomplete="off">
+    <p class="text-muted">Boş bıraktığınız yazı varsayılan haline döner. Fiyatlar ve sınırlar <a href="/yonetim#paketler">Paketler</a>'den gelir. <a href="/?onizle=1" target="_blank">Siteyi gör</a></p>
+    @foreach (var group in SiteSettings.Fields.Where(x => x.Page == "icerik").GroupBy(x => x.Group))
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="mb-3">@group.Key</h5>
+                @foreach (var f in group)
+                {
+                    <partial name="_AyarAlani" model="f" />
+                }
+            </div>
+        </div>
+    }
+    <div class="fr-kaydet"><button type="submit" class="btn btn-primary"><i class="ti ti-device-floppy me-1"></i> Kaydet</button></div>
+</form>

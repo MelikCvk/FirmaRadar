@@ -1,8 +1,8 @@
 @* Uygulama açılırken gösterilen marka perdesi ve iPhone/iPad için "Ana ekrana ekle" tarifi. <body>'nin hemen başında. *@
 <div class="acilis-perde" aria-hidden="true">
-    <img src="~/uygulama/firmaradar-192.png" alt="" width="112" height="112" />
-    <strong>FirmaRadar</strong>
-    <span class="acilis-slogan">Yeni müşterin radarında</span>
+    <img src="@Marka.Adres("firmaradar-192.png")" alt="" width="112" height="112" />
+    <strong>@Marka.Ad</strong>
+    <span class="acilis-slogan">@Marka.Slogan</span>
     <span class="acilis-cizgi"></span>
     <span class="acilis-imza">Bir <b>ÇevikPOS</b> ürünüdür</span>
 </div>

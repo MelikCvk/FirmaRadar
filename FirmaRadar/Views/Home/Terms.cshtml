@@ -1,40 +1,21 @@
 @model FirmaRadar.Services.SiteSettings
 @{
-    Layout = null;
+    Layout = "_SiteDuzen";
+    ViewData["Title"] = "Kullanım şartları";
 }
 
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>FirmaRadar — Kullanım şartları</title>
-    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
-    <partial name="_UygulamaBas" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
-</head>
-<body>
-    <partial name="_UygulamaPerde" />
-    <div class="login-wrap">
-        <div class="login-left">
-            <div class="login-form-box" style="max-width:46rem">
-                <div class="login-title">Kullanım şartları</div>
-                <div class="login-subtitle">FirmaRadar'ı kullanırken geçerli kurallar</div>
+<article class="yazi-sayfa">
+<h1 class="login-title">Kullanım şartları</h1>
+<div class="login-subtitle">@(Marka.Ad)'ı kullanırken geçerli kurallar</div>
 
-                <h2 class="h6 mt-4">Hizmet</h2>
-                <p>FirmaRadar; firma arama, müşteri takibi ve kendi mail/SMS hesabınızla ileti gönderme aracıdır. Bulunan firma sayısı, bilgilerin güncelliği ya da satış sonucu garanti edilmez.</p>
-                <h2 class="h6 mt-4">İleti gönderimi sizin sorumluluğunuzdadır</h2>
-                <p>Ticari ileti gönderirken 6563 sayılı Kanun'a, İleti Yönetim Sistemi (İYS) kurallarına ve KVKK'ya uymak gönderene aittir. Alıcının izni gerekiyorsa göndermeden önce almalısınız.</p>
-                <p>Listeden çıkmak isteyen firmaya yeniden ileti gönderilemez.</p>
-                <h2 class="h6 mt-4">Yasak kullanım</h2>
-                <p>Yanıltıcı ileti göndermek, başkası gibi davranmak, sistemi aşırı yüklemek veya güvenliğini aşmaya çalışmak yasaktır. Bu durumda hesap kapatılabilir.</p>
-                <h2 class="h6 mt-4">Deneme ve paketler</h2>
-                <p>Yeni hesaplar 14 gün ücretsizdir; deneme süresinde firma ve arama sayısı sınırlıdır, mail ve SMS gönderimi kapalıdır. Süre bitince panel kapanır, verileriniz silinmez. Paket sınırları her ay başında yenilenir.</p>
-                <div class="login-footer"><a href="/">Ana sayfa</a> · <a href="/gizlilik">Gizlilik ve KVKK</a> · <a href="/kullanim-sartlari">Kullanım şartları</a> · <a href="/satis-ve-iade">Satış ve iade</a></div>
-                <div class="giris-imza"><partial name="_Imza" /></div>
-            </div>
-        </div>
-    </div>
-</body>
-</html>
+<h2 class="h6 mt-4">Hizmet</h2>
+<p>@Marka.Ad; firma arama, müşteri takibi ve kendi mail/SMS hesabınızla ileti gönderme aracıdır. Bulunan firma sayısı, bilgilerin güncelliği ya da satış sonucu garanti edilmez.</p>
+<h2 class="h6 mt-4">İleti gönderimi sizin sorumluluğunuzdadır</h2>
+<p>Ticari ileti gönderirken 6563 sayılı Kanun'a, İleti Yönetim Sistemi (İYS) kurallarına ve KVKK'ya uymak gönderene aittir. Alıcının izni gerekiyorsa göndermeden önce almalısınız.</p>
+<p>Listeden çıkmak isteyen firmaya yeniden ileti gönderilemez.</p>
+<h2 class="h6 mt-4">Yasak kullanım</h2>
+<p>Yanıltıcı ileti göndermek, başkası gibi davranmak, sistemi aşırı yüklemek veya güvenliğini aşmaya çalışmak yasaktır. Bu durumda hesap kapatılabilir.</p>
+<h2 class="h6 mt-4">Deneme ve paketler</h2>
+<p>Yeni hesaplar 14 gün ücretsizdir; deneme süresinde firma ve arama sayısı sınırlıdır, mail ve SMS gönderimi kapalıdır. Süre bitince panel kapanır, verileriniz silinmez. Paket sınırları her ay başında yenilenir.</p>
+<div class="login-footer"><a href="/">Ana sayfa</a> · <a href="/gizlilik">Gizlilik ve KVKK</a> · <a href="/kullanim-sartlari">Kullanım şartları</a> · <a href="/satis-ve-iade">Satış ve iade</a></div>
+</article>

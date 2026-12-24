@@ -36,7 +36,8 @@ namespace FirmaRadar.Models
 
     public class PaymentOrder
     {
-        public const string Pending = "Bekliyor", Paid = "Ödendi", Failed = "Başarısız";
+        public const string Pending = "Bekliyor", Paid = "Ödendi", Failed = "Başarısız", Reported = "Onay bekliyor";
+        public const string Card = "Kart", Transfer = "Havale";
 
         public int Id { get; set; }
         [StringLength(40)] public string OrderNo { get; set; } = string.Empty;
@@ -45,6 +46,7 @@ namespace FirmaRadar.Models
         [StringLength(100)] public string PlanName { get; set; } = string.Empty;
         public decimal Amount { get; set; }
         [StringLength(20)] public string Status { get; set; } = Pending;
+        [StringLength(10)] public string Method { get; set; } = Card;
         [StringLength(300)] public string? Error { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public DateTime? PaidAt { get; set; }

@@ -29,11 +29,14 @@ namespace FirmaRadar.Controllers
             ViewBag.TotalSms = _context.SmsLogs.Count();
             ViewBag.TotalEmails = _context.EmailLogs.Count();
 
-            ViewBag.Plans = _context.SubscriptionPlans.AsNoTracking().OrderBy(x => x.MonthlyPrice).ToList();
+            ViewBag.Plans = _context.SubscriptionPlans.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.MonthlyPrice).ToList();
             ViewBag.Users = _context.AppUsers.AsNoTracking().Where(x => x.TenantId != null).ToList().ToLookup(x => x.TenantId!.Value);
             ViewBag.LeadCounts = _context.Leads.Where(x => x.TenantId != null).GroupBy(x => x.TenantId!.Value)
                 .Select(g => new { g.Key, Count = g.Count() }).ToDictionary(x => x.Key, x => x.Count);
 
+            ViewBag.Transfers = _context.PaymentOrders.AsNoTracking().Include(x => x.Tenant)
+                .Where(x => x.Method == PaymentOrder.Transfer && (x.Status == PaymentOrder.Reported || x.Status == PaymentOrder.Pending))
+                .OrderBy(x => x.Status == PaymentOrder.Reported ? 0 : 1).ThenByDescending(x => x.Id).Take(50).ToList();
             ViewBag.NewDemos = _context.DemoRequests.Count(x => !x.IsHandled);
 
             // Süresi olmayan (null) kayıt en geç bitendir
@@ -144,7 +147,7 @@ namespace FirmaRadar.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> UpdatePlan(int id, int leadLimit, int searchLimit, int mailLimit, int smsLimit, string monthlyPrice)
+        public async Task<IActionResult> UpdatePlan(int id, int leadLimit, int searchLimit, int mailLimit, int smsLimit, string monthlyPrice, bool? isVisible = null, bool? isPopular = null, string? badge = null, int? sortOrder = null)
         {
             var plan = await _context.SubscriptionPlans.FirstOrDefaultAsync(x => x.Id == id);
 
@@ -161,6 +164,13 @@ namespace FirmaRadar.Controllers
             plan.MailLimit = mailLimit;
             plan.SmsLimit = smsLimit;
             plan.MonthlyPrice = price;
+            if (isVisible.HasValue)
+            {
+                plan.IsVisible = isVisible.Value;
+                plan.IsPopular = isPopular == true;
+                plan.Badge = Text.Cut(badge?.Trim(), 40);
+                plan.SortOrder = sortOrder ?? 0;
+            }
             await _context.SaveChangesAsync();
 
             await _audit.WriteAsync($"{plan.PlanName} paketi güncellendi, fiyat {price:0.00} TL");
@@ -198,10 +208,104 @@ namespace FirmaRadar.Controllers
         [HttpPost]
         public async Task<IActionResult> Settings([FromServices] SiteSettings settings, IFormCollection form)
         {
+            var iban = new string(form["HavaleIban"].ToString().Where(c => !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();
+            if (iban != "" && !IbanGecerli(iban))
+            {
+                TempData["Error"] = "IBAN hatalı: TR ile başlayan 26 karakter olmalı. Hiçbir ayar değiştirilmedi.";
+                return RedirectToAction("Settings");
+            }
+
             await settings.SaveAsync(_context, form.ToDictionary(x => x.Key, x => x.Value.ToString()));
             await _audit.WriteAsync("Site ayarları güncellendi");
             TempData["Success"] = "Ayarlar kaydedildi.";
             return RedirectToAction("Settings");
+        }
+
+        private static bool IbanGecerli(string iban)
+        {
+            if (iban.Length != 26 || !iban.StartsWith("TR") || !iban.Skip(2).All(char.IsAsciiDigit)) return false;
+            // T=29, R=27; ilk dört karakter sona alınır, 97'ye bölümünden kalan 1 olmalı
+            return iban[4..].Concat("2927").Concat(iban[2..4]).Aggregate(0, (k, c) => (k * 10 + (c - '0')) % 97) == 1;
+        }
+
+        /// <summary>Havaleyi onaylar: paket açılır ya da uzar.</summary>
+        [HttpPost]
+        public async Task<IActionResult> ApproveTransfer(int id, [FromServices] PaytrService payments)
+        {
+            var order = await _context.PaymentOrders.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.Method == PaymentOrder.Transfer && x.Status != PaymentOrder.Paid);
+
+            if (order == null)
+                TempData["Error"] = "Sipariş bulunamadı ya da zaten onaylanmış.";
+            else
+            {
+                await payments.CompleteAsync(order.OrderNo, (long)Math.Round(order.Amount * 100));
+                await _audit.WriteAsync($"Havale onaylandı: {order.OrderNo}, {order.PlanName}, {order.Amount:0.00} TL");
+                TempData["Success"] = $"{order.OrderNo} onaylandı, {order.PlanName} paketi açıldı.";
+            }
+
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> RejectTransfer(int id)
+        {
+            var changed = await _context.PaymentOrders.Where(x => x.Id == id && x.Method == PaymentOrder.Transfer && x.Status != PaymentOrder.Paid)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, PaymentOrder.Failed).SetProperty(x => x.Error, "Ödeme hesabımızda görünmedi."));
+            if (changed > 0) await _audit.WriteAsync($"Havale siparişi kapatıldı (#{id})");
+            TempData[changed > 0 ? "Success" : "Error"] = changed > 0 ? "Sipariş kapatıldı." : "Sipariş bulunamadı.";
+            return RedirectToAction("Index");
+        }
+
+        [HttpGet]
+        public IActionResult Brand() => View();
+
+        [HttpPost]
+        [RequestSizeLimit(40_000_000)]
+        public async Task<IActionResult> Brand([FromServices] SiteSettings settings, [FromServices] Marka brand, [FromServices] IWebHostEnvironment env, IFormCollection form)
+        {
+            var color = form["Renk"].ToString();
+            string? error = string.IsNullOrWhiteSpace(form["MarkaAdi"]) ? "Ürün adı boş olamaz."
+                : !System.Text.RegularExpressions.Regex.IsMatch(color, "^#[0-9a-fA-F]{6}$") ? "Renk geçersiz."
+                : Marka.BeyazKarsitlik(color) < 3 ? "Bu renk çok açık; üstündeki beyaz yazı okunmuyor. Daha koyu bir ton seçin."
+                : await brand.GorselleriKaydetAsync(form.Files);
+
+            if (error != null)
+            {
+                TempData["Error"] = error;
+                return RedirectToAction("Brand");
+            }
+
+            await settings.SaveAsync(_context, form.ToDictionary(x => x.Key, x => x.Value.ToString()), "marka");
+            brand.GuncellemeSayfasiniYaz(env.WebRootPath);
+            await _audit.WriteAsync("Marka ayarları güncellendi");
+            TempData["Success"] = "Marka kaydedildi; bütün ekranlarda geçerli.";
+            return RedirectToAction("Brand");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ResetBrand([FromServices] Marka brand, [FromServices] IWebHostEnvironment env)
+        {
+            brand.Sifirla();
+            brand.GuncellemeSayfasiniYaz(env.WebRootPath);
+            await _audit.WriteAsync("Logo varsayılana döndürüldü");
+            TempData["Success"] = "Varsayılan logoya dönüldü.";
+            return RedirectToAction("Brand");
+        }
+
+        /// <summary>Yayın sırasında ziyaretçinin göreceği sayfa.</summary>
+        public IActionResult UpdatePreview([FromServices] Marka brand, [FromServices] IWebHostEnvironment env) =>
+            Content(brand.GuncellemeSayfasi(env.WebRootPath).Replace("<meta http-equiv=\"refresh\" content=\"10\">", ""), "text/html; charset=utf-8");
+
+        [HttpGet]
+        public IActionResult ContentPage([FromServices] SiteSettings settings) => View(settings);
+
+        [HttpPost]
+        public async Task<IActionResult> ContentPage([FromServices] SiteSettings settings, IFormCollection form)
+        {
+            await settings.SaveAsync(_context, form.ToDictionary(x => x.Key, x => x.Value.ToString()), "icerik");
+            await _audit.WriteAsync("Site içeriği güncellendi");
+            TempData["Success"] = "Site içeriği kaydedildi.";
+            return RedirectToAction("ContentPage");
         }
 
         [HttpPost]
@@ -216,7 +320,7 @@ namespace FirmaRadar.Controllers
             {
                 try
                 {
-                    await email.SendAsync(mail, EmailService.BuildSystemMessage(mail, to, "FirmaRadar deneme maili", "Sistem maili çalışıyor."));
+                    await email.SendAsync(mail, EmailService.BuildSystemMessage(mail, to, settings["MarkaAdi"] + " deneme maili", "Sistem maili çalışıyor."));
                     TempData["Success"] = $"Deneme maili {to} adresine gönderildi.";
                 }
                 catch (Exception ex) { TempData["Error"] = "Mail gönderilemedi: " + Text.Cut(ex.Message, 300); }

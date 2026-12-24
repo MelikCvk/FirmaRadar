@@ -1,0 +1,36 @@
+@* Şifre, hata, bakım, ödeme sonucu gibi yan sayfalar: giriş ekranıyla aynı görünüm *@
+@{
+    var genel = ViewData["Genel"] as bool? == true;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>@Marka.Ad — @ViewData["Title"]</title>
+    <partial name="_Yazi" />
+    <partial name="_UygulamaBas" />
+    <link rel="stylesheet" href="~/css/simge.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="auth-body">
+    <partial name="_UygulamaPerde" />
+    <div class="auth-shell">
+        <section class="auth-form-side">
+            <div class="auth-form-card">
+                <a href="/" class="auth-brand">
+                    <img src="@Marka.Simge" alt="" class="auth-brand-icon" width="44" height="44" />
+                    <span><strong>@Marka.Ad</strong><small>@Marka.Slogan</small></span>
+                </a>
+                @RenderBody()
+                <div class="auth-imza"><partial name="_Imza" /></div>
+            </div>
+        </section>
+        <partial name="_GirisYan" />
+    </div>
+</body>
+</html>

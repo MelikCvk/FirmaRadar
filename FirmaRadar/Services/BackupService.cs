@@ -39,6 +39,7 @@ namespace FirmaRadar.Services
                 var year = DateTime.Now.AddYears(-1);
                 db.ErrorLogs.Where(x => x.CreatedAt < month).ExecuteDelete();
                 db.AuditLogs.Where(x => x.CreatedAt < year).ExecuteDelete();
+                db.Leads.IgnoreQueryFilters().Where(x => x.DeletedAt < month).ExecuteDelete();
                 db.PasswordResetTokens.Where(x => x.ExpiresAt < month).ExecuteDelete();
 
                 foreach (var old in Directory.GetFiles(paths.BackupDirectory, "gunluk-*.db").OrderDescending().Skip(Keep))

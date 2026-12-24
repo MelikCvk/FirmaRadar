@@ -46,10 +46,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
-    <title>@ViewData["Title"] - FirmaRadar</title>
+    <title>@ViewData["Title"] - @Marka.Ad</title>
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
+    <partial name="_Yazi" />
     <link rel="stylesheet" href="~/css/simge.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <partial name="_UygulamaBas" />
@@ -59,7 +59,7 @@
     <partial name="_UygulamaPerde" />
 
     <header class="fr-ust">
-        <a href="/panel"><img src="~/uygulama/simge.svg" alt="" width="30" height="30" />FirmaRadar</a>
+        <a href="/panel"><img src="@Marka.Simge" alt="" width="30" height="30" />@Marka.Ad</a>
         <button type="button" data-uygulama-yukle hidden>Uygulamayı yükle</button>
     </header>
 
@@ -67,9 +67,9 @@
 
         <aside class="fr-sidebar">
             <div class="fr-brand">
-                <div class="fr-brand-icon"><i class="ti ti-antenna-bars-5"></i></div>
+                <img src="@Marka.Simge" alt="" class="fr-brand-icon" width="44" height="44" />
                 <div>
-                    <div class="fr-brand-title">FirmaRadar</div>
+                    <div class="fr-brand-title">@Marka.Ad</div>
                     <div class="fr-brand-subtitle">Firma takip paneli</div>
                 </div>
             </div>
@@ -115,7 +115,7 @@
                     else
                     {
                         <div>
-                            <div class="fr-topbar-title">FirmaRadar</div>
+                            <div class="fr-topbar-title">@Marka.Ad</div>
                             <div class="fr-topbar-subtitle">Satış takibi ve firma yönetim paneli</div>
                         </div>
                     }

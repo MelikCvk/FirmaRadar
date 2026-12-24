@@ -1,0 +1,89 @@
+@using System.Text.Json
+@inject FirmaRadar.Services.UnsubscribeLinks Links
+@{
+    var kok = Links.SiteUrl(Context.Request);
+    var adres = kok + (Context.Request.Path == "/" ? "/" : Context.Request.Path.ToString().TrimEnd('/'));
+    var baslik = ViewData["SeoBaslik"] as string ?? $"{ViewData["Title"]} · {Marka.Ad}";
+    var aciklama = ViewData["SeoAciklama"] as string ?? Ayar["SeoAciklama"];
+    var gorsel = kok + Marka.Adres("paylasim.png");
+    var kayit = Ayar.RegistrationOpen;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>@baslik</title>
+    <meta name="description" content="@aciklama" />
+    <link rel="canonical" href="@adres" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:site_name" content="@Marka.Ad" />
+    <meta property="og:title" content="@baslik" />
+    <meta property="og:description" content="@aciklama" />
+    <meta property="og:url" content="@adres" />
+    <meta property="og:image" content="@gorsel" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    @if (Ayar["SearchConsole"] != "")
+    {
+        <meta name="google-site-verification" content="@Ayar["SearchConsole"]" />
+    }
+    <meta name="theme-color" content="#10151c" />
+    <partial name="_Simgeler" />
+    <partial name="_Yazi" />
+    <link rel="stylesheet" href="~/css/tanitim.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+    <a href="#icerik" class="atla">İçeriğe geç</a>
+    @if (Ayar["Duyuru"] != "")
+    {
+        <p class="duyuru">@Ayar["Duyuru"]</p>
+    }
+    <header class="ust">
+        <a href="/" class="marka"><img src="@Marka.Simge" alt="" width="34" height="34" />@Marka.Ad</a>
+        <nav aria-label="Ana menü">
+            @if (Ayar["AdimAcik"] == "1")
+            {
+                <a href="/#nasil">Nasıl çalışır</a>
+            }
+            <a href="/#fiyat">Fiyatlar</a>
+            <a href="/iletisim">İletişim</a>
+        </nav>
+        <div class="ust-sag">
+            <a href="/giris" class="giris-bag">Giriş yap</a>
+            @if (kayit)
+            {
+                <a href="/kayit" class="dugme kucuk-dugme">Ücretsiz dene</a>
+            }
+        </div>
+    </header>
+
+    <main id="icerik">
+        @RenderBody()
+    </main>
+
+    <footer class="alt">
+        <div class="alt-marka">
+            <a href="/" class="marka"><img src="@Marka.Simge" alt="" width="34" height="34" />@Marka.Ad</a>
+            <p>@Marka.Slogan</p>
+            <partial name="_Imza" />
+        </div>
+        <nav aria-label="Konular">
+            @foreach (var k in FirmaRadar.Helpers.Konular.Liste)
+            {
+                <a href="/konu/@k.Adres">@k.Menu</a>
+            }
+        </nav>
+        <nav aria-label="Yasal">
+            <a href="/iletisim">İletişim</a>
+            <a href="/gizlilik">Gizlilik, KVKK ve çerezler</a>
+            <a href="/kullanim-sartlari">Kullanım şartları</a>
+            <a href="/satis-ve-iade">Satış ve iade</a>
+        </nav>
+    </footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -8,7 +8,14 @@
     string Name(int? id) => id is { } i ? tenants.GetValueOrDefault(i, "-") : "-";
 }
 
-<h2 class="page-title">Ödemeler ve Kayıtlar</h2>
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">Ödemeler ve Kayıtlar</div>
+        <div class="fr-topbar-subtitle">Son ödemeler, yapılan işlemler ve hatalar.</div>
+    </div>
+}
+
+<partial name="_YonetimSekmeleri" model="@("kayitlar")" />
 
 <h5>Son ödemeler</h5>
 @if (orders.Count == 0)
@@ -26,7 +33,7 @@ else
                     {
                         <tr>
                             <td>@Name(x.TenantId)</td>
-                            <td>@x.PlanName</td>
+                            <td>@x.PlanName<div class="text-muted small">@x.Method</div></td>
                             <td>@x.Amount.ToString("0.00") TL</td>
                             <td>@x.Status<div class="text-muted small">@x.Error</div></td>
                             <td class="small">@x.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>

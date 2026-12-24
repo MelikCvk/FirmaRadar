@@ -7,8 +7,9 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>FirmaRadar - Giriş</title>
-    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
+    <meta name="robots" content="noindex" />
+    <title>@Marka.Ad - Giriş</title>
+    <partial name="_Yazi" />
     <partial name="_UygulamaBas" />
     <link rel="stylesheet" href="~/css/simge.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
@@ -20,9 +21,9 @@
         <section class="auth-form-side">
             <div class="auth-form-card">
                 <a href="/" class="auth-brand">
-                    <span class="auth-brand-icon"><i class="ti ti-antenna-bars-5"></i></span>
+                    <img src="@Marka.Simge" alt="" class="auth-brand-icon" width="44" height="44" />
                     <span>
-                        <strong>FirmaRadar</strong>
+                        <strong>@Marka.Ad</strong>
                         <small>Firma takip ve CRM</small>
                     </span>
                 </a>
@@ -75,32 +76,7 @@
             </div>
         </section>
 
-        <section class="auth-visual-side">
-            <div class="auth-visual-content">
-                <div class="auth-visual-logo">
-                    <i class="ti ti-antenna-bars-5"></i>
-                    <span>FirmaRadar</span>
-                </div>
-
-                <h2>Google Maps'teki işletmeleri saniyeler içinde firma havuzuna çevir.</h2>
-                <p>Sektör ve konuma göre ara, firmaları tek panelde takip et, mail ve SMS kampanyalarını düzenli yönet.</p>
-
-                <div class="auth-benefits">
-                    <div class="auth-benefit">
-                        <i class="ti ti-map-search"></i>
-                        <span>Konuma göre hızlı firma bulma</span>
-                    </div>
-                    <div class="auth-benefit">
-                        <i class="ti ti-mail-bolt"></i>
-                        <span>Mail ve SMS kampanya takibi</span>
-                    </div>
-                    <div class="auth-benefit">
-                        <i class="ti ti-chart-dots-3"></i>
-                        <span>Tek ekranda satış süreci görünümü</span>
-                    </div>
-                </div>
-            </div>
-        </section>
+        <partial name="_GirisYan" />
     </div>
 </body>
 </html>

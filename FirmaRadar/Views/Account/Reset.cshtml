@@ -1,49 +1,28 @@
 @{
-    Layout = null;
+    Layout = "_GirisDuzen";
+    ViewData["Title"] = "Yeni şifre";
 }
 
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>FirmaRadar — Yeni şifre</title>
-    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
-    <partial name="_UygulamaBas" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
-</head>
-<body>
-    <partial name="_UygulamaPerde" />
-    <div class="login-wrap">
-        <div class="login-left">
-            <div class="login-form-box">
-                <div class="login-title">Yeni şifre</div>
-                <div class="login-subtitle">En az 8 karakterlik yeni bir şifre belirleyin.</div>
+<h1 class="login-title">Yeni şifre</h1>
+<div class="login-subtitle">En az 8 karakterlik yeni bir şifre belirleyin.</div>
 
-                @if (ViewBag.Error != null)
-                {
-                    <div class="alert-danger-custom">@ViewBag.Error</div>
-                }
-                @if (ViewBag.Valid == true)
-                {
-                    <form method="post" asp-antiforgery="true">
-                        <input type="hidden" name="t" value="@ViewBag.Token" />
-                        <div class="mb-3">
-                            <label class="login-label" for="password">Yeni şifre</label>
-                            <input id="password" name="password" type="password" class="login-input" minlength="8" autocomplete="new-password" required />
-                        </div>
-                        <button type="submit" class="login-btn">Şifreyi Kaydet</button>
-                    </form>
-                }
-                else
-                {
-                    <div class="alert-danger-custom">Bağlantı geçersiz ya da süresi doldu.</div>
-                    <div class="login-footer"><a href="/sifremi-unuttum">Yeni bağlantı iste</a></div>
-                }
-                <div class="giris-imza"><partial name="_Imza" /></div>
-            </div>
+@if (ViewBag.Error != null)
+{
+    <div class="alert-danger-custom">@ViewBag.Error</div>
+}
+@if (ViewBag.Valid == true)
+{
+    <form method="post" asp-antiforgery="true">
+        <input type="hidden" name="t" value="@ViewBag.Token" />
+        <div class="mb-3">
+            <label class="login-label" for="password">Yeni şifre</label>
+            <input id="password" name="password" type="password" class="login-input" minlength="8" autocomplete="new-password" required />
         </div>
-    </div>
-</body>
-</html>
+        <button type="submit" class="login-btn">Şifreyi Kaydet</button>
+    </form>
+}
+else
+{
+    <div class="alert-danger-custom">Bağlantı geçersiz ya da süresi doldu.</div>
+    <div class="login-footer"><a href="/sifremi-unuttum">Yeni bağlantı iste</a></div>
+}

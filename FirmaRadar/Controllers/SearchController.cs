@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using FirmaRadar.Data;
 using FirmaRadar.Helpers;
 using FirmaRadar.Models;
@@ -219,6 +220,10 @@ namespace FirmaRadar.Controllers
             int skippedCount = 0;
             int limitBlockedCount = 0;
             var remaining = _limitService.RemainingLeads(tenantId, role);
+            // Çöp kutusundaki firma yeniden kaydedilirse eski kaydı geri gelir; notu ve "ileti istemiyor" bilgisi kaybolmaz
+            var ids = selectedPlaces.Select(x => x.PlaceId).ToList();
+            var trashed = _context.Leads.IgnoreQueryFilters().Where(x => x.TenantId == tenantId && x.DeletedAt != null && ids.Contains(x.GooglePlaceId!))
+                .AsEnumerable().GroupBy(x => x.GooglePlaceId!).ToDictionary(x => x.Key, x => x.First());
             var existing = _context.Leads.Where(x => x.TenantId == tenantId && x.GooglePlaceId != null).Select(x => x.GooglePlaceId!).ToHashSet();
 
             foreach (var place in selectedPlaces)
@@ -238,6 +243,14 @@ namespace FirmaRadar.Controllers
                 if (savedCount >= remaining)
                 {
                     limitBlockedCount++;
+                    continue;
+                }
+
+                if (trashed.TryGetValue(place.PlaceId, out var old))
+                {
+                    old.DeletedAt = null;
+                    existing.Add(place.PlaceId);
+                    savedCount++;
                     continue;
                 }
 

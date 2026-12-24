@@ -2,7 +2,7 @@
 
 body {
     margin: 0;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: var(--yazi, "Inter"), system-ui, sans-serif;
     background: #f0f4f8;
     min-height: 100dvh;
 }
@@ -89,14 +89,14 @@ body {
 }
 
 .login-input:focus {
-    border-color: #0F6E56;
-    box-shadow: 0 0 0 3px rgba(29,158,117,.15);
+    border-color: var(--marka-koyu);
+    box-shadow: 0 0 0 3px rgba(var(--marka-rgb),.15);
 }
 
 .login-btn {
     width: 100%;
     padding: 11px;
-    background: #1D9E75;
+    background: var(--marka);
     color: #fff;
     font-size: 14px;
     font-weight: 700;
@@ -107,7 +107,7 @@ body {
     margin-top: 6px;
 }
 
-.login-btn:hover { background: #0F6E56; }
+.login-btn:hover { background: var(--marka-koyu); }
 
 .login-footer {
     margin-top: 20px;
@@ -117,7 +117,7 @@ body {
 }
 
 .login-footer a {
-    color: #0F6E56;
+    color: var(--marka-koyu);
     font-weight: 600;
     text-decoration: none;
 }
@@ -135,7 +135,7 @@ body {
 }
 
 .alert-success-custom {
-    background: #E1F5EE;
+    background: var(--marka-acik);
     color: #085041;
     border: 1px solid #BFEAD8;
     border-radius: 10px;
@@ -147,7 +147,7 @@ body {
 /* ── Sağ: Yeşil panel ── */
 .login-right {
     flex: 1;
-    background: linear-gradient(145deg, #1D9E75 0%, #0F6E56 100%);
+    background: linear-gradient(145deg, var(--marka) 0%, var(--marka-koyu) 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -218,4 +218,4 @@ body {
 }
 
 .giris-imza { margin-top: 28px; text-align: center; color: #6B7480; }
-.login-yukle { width: 100%; margin-top: 10px; padding: 11px; border: 1px solid #1D9E75; border-radius: 10px; background: #fff; color: #0F6E56; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.login-yukle { width: 100%; margin-top: 10px; padding: 11px; border: 1px solid var(--marka); border-radius: 10px; background: #fff; color: var(--marka-koyu); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }

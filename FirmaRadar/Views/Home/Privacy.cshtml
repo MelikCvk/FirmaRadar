@@ -1,69 +1,50 @@
 @model FirmaRadar.Services.SiteSettings
 @{
-    Layout = null;
+    Layout = "_SiteDuzen";
+    ViewData["Title"] = "Gizlilik ve KVKK";
 }
 
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>FirmaRadar — Gizlilik ve KVKK</title>
-    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
-    <partial name="_UygulamaBas" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
-</head>
-<body>
-    <partial name="_UygulamaPerde" />
-    <div class="login-wrap">
-        <div class="login-left">
-            <div class="login-form-box" style="max-width:46rem">
-                <div class="login-title">Gizlilik ve KVKK</div>
-                <div class="login-subtitle">Hangi bilgileri, neden tutuyoruz?</div>
+<article class="yazi-sayfa">
+<h1 class="login-title">Gizlilik ve KVKK</h1>
+<div class="login-subtitle">Hangi bilgileri, neden tutuyoruz?</div>
 
-                <h2 class="h6 mt-4">Veri sorumlusu</h2>
-                <p>
-                    @(Model["Unvan"] == "" ? "FirmaRadar" : Model["Unvan"])
-                    @if (Model["Adres"] != "")
-                    {
-                        <br />
-                        @Model["Adres"]
-                    }
-                    @if (Model["Vergi"] != "")
-                    {
-                        <br />
-                        @Model["Vergi"]
-                    }
-                    @if (Model["Telefon"] != "")
-                    {
-                        <br />
-                        @Model["Telefon"]
-                    }
-                    @if (Model.SupportEmail != "")
-                    {
-                        <br />
-                        <a href="mailto:@Model.SupportEmail">@Model.SupportEmail</a>
-                    }
-                </p>
-                <h2 class="h6 mt-4">Hesap bilgileri</h2>
-                <p>Firma adınız, ad soyadınız, e-postanız ve geri çevrilemeyecek biçimde özetlenmiş şifreniz. Hizmeti sunmak ve sizinle iletişim kurmak için işlenir. Kullanım şartlarını kabul ettiğiniz an ve IP adresiniz kanıt olarak saklanır.</p>
-                <h2 class="h6 mt-4">Panele eklediğiniz firmalar</h2>
-                <p>Kaydettiğiniz firma bilgileri ve notlarınız yalnızca sizin hesabınızda görünür; bakım ve destek için sistem yöneticisi erişebilir. Bu kayıtların veri sorumlusu sizsiniz, FirmaRadar sizin adınıza saklar.</p>
-                <p>Bir firmayı kaydettiğinizde, o firmanın herkese açık internet sitesinde yazan iletişim e-postası otomatik aranır.</p>
-                <h2 class="h6 mt-4">Gönderim ayarları</h2>
-                <p>Mail ve SMS sağlayıcı şifreleriniz şifreli saklanır, yalnızca sizin gönderimlerinizde kullanılır.</p>
-                <h2 class="h6 mt-4">Paylaşım</h2>
-                <p>Firma araması Google Haritalar hizmetine, ödemeler PayTR'ye, SMS'ler seçtiğiniz SMS sağlayıcısına iletilir. Kart bilgisi FirmaRadar'a ulaşmaz. Bilgileriniz reklam için satılmaz.</p>
-                <h2 class="h6 mt-4">Çerezler</h2>
-                <p>Yalnızca girişinizin açık kalması ve formların güvenliği için kullanılır; reklam ya da izleme çerezi yoktur.</p>
-                <h2 class="h6 mt-4">Haklarınız</h2>
-                <p>KVKK'nın 11. maddesi uyarınca verilerinize erişme, düzeltme ve silinmesini isteme hakkınız vardır. Talebinizi yukarıdaki iletişim adresine gönderin.</p>
-                <p>FirmaRadar üzerinden ileti aldıysanız ve istemiyorsanız maildeki "listeden çıkabilirsiniz" bağlantısını kullanın.</p>
-                <div class="login-footer"><a href="/">Ana sayfa</a> · <a href="/gizlilik">Gizlilik ve KVKK</a> · <a href="/kullanim-sartlari">Kullanım şartları</a> · <a href="/satis-ve-iade">Satış ve iade</a></div>
-                <div class="giris-imza"><partial name="_Imza" /></div>
-            </div>
-        </div>
-    </div>
-</body>
-</html>
+<h2 class="h6 mt-4">Veri sorumlusu</h2>
+<p>
+    @(Model["Unvan"] == "" ? Marka.Ad : Model["Unvan"])
+    @if (Model["Adres"] != "")
+    {
+        <br />
+        @Model["Adres"]
+    }
+    @if (Model["Vergi"] != "")
+    {
+        <br />
+        @Model["Vergi"]
+    }
+    @if (Model["Telefon"] != "")
+    {
+        <br />
+        @Model["Telefon"]
+    }
+    @if (Model.SupportEmail != "")
+    {
+        <br />
+        <a href="mailto:@Model.SupportEmail">@Model.SupportEmail</a>
+    }
+</p>
+<h2 class="h6 mt-4">Hesap bilgileri</h2>
+<p>Firma adınız, ad soyadınız, e-postanız ve geri çevrilemeyecek biçimde özetlenmiş şifreniz. Hizmeti sunmak ve sizinle iletişim kurmak için işlenir. Kullanım şartlarını kabul ettiğiniz an ve IP adresiniz kanıt olarak saklanır.</p>
+<h2 class="h6 mt-4">Panele eklediğiniz firmalar</h2>
+<p>Kaydettiğiniz firma bilgileri ve notlarınız yalnızca sizin hesabınızda görünür; bakım ve destek için sistem yöneticisi erişebilir. Bu kayıtların veri sorumlusu sizsiniz, @Marka.Ad sizin adınıza saklar.</p>
+<p>Bir firmayı kaydettiğinizde, o firmanın herkese açık internet sitesinde yazan iletişim e-postası otomatik aranır.</p>
+<h2 class="h6 mt-4">Gönderim ayarları</h2>
+<p>Mail ve SMS sağlayıcı şifreleriniz şifreli saklanır, yalnızca sizin gönderimlerinizde kullanılır.</p>
+<h2 class="h6 mt-4">Paylaşım</h2>
+<p>Firma araması Google Haritalar hizmetine, ödemeler PayTR'ye, SMS'ler seçtiğiniz SMS sağlayıcısına iletilir. Kart bilgisi @(Marka.Ad)'a ulaşmaz. Bilgileriniz reklam için satılmaz.</p>
+<h2 class="h6 mt-4">Çerezler</h2>
+<p>Yalnızca girişinizin açık kalması ve formların güvenliği için kullanılır; reklam ya da izleme çerezi yoktur.</p>
+<h2 class="h6 mt-4">Haklarınız</h2>
+<p>KVKK'nın 11. maddesi uyarınca verilerinize erişme, düzeltme ve silinmesini isteme hakkınız vardır. Talebinizi yukarıdaki iletişim adresine gönderin.</p>
+<p>@Marka.Ad üzerinden ileti aldıysanız ve istemiyorsanız maildeki "listeden çıkabilirsiniz" bağlantısını kullanın.</p>
+<div class="login-footer"><a href="/">Ana sayfa</a> · <a href="/gizlilik">Gizlilik ve KVKK</a> · <a href="/kullanim-sartlari">Kullanım şartları</a> · <a href="/satis-ve-iade">Satış ve iade</a></div>
+</article>

@@ -1,144 +1,198 @@
 @model List<SubscriptionPlan>
+@using System.Text.Json
+@inject FirmaRadar.Services.UnsubscribeLinks Links
 @{
-    Layout = null;
-    bool open = ViewBag.RegistrationOpen;
-    string support = ViewBag.SupportEmail;
+    Layout = "_SiteDuzen";
+    ViewData["SeoBaslik"] = Ayar["SeoBaslik"];
+    bool open = Ayar.RegistrationOpen;
+    var satis = Model.Where(x => x.MonthlyPrice > 0 && x.PlanName != SubscriptionPlan.Trial).ToList();
+    var deneme = Model.FirstOrDefault(x => x.PlanName == SubscriptionPlan.Trial);
+    var sss = Ayar.Satirlar("Sss");
+    int sektor = ViewBag.SectorCount;
+    int tarama = FirmaRadar.Controllers.SearchController.MaxCallsPerSearch;
+    var kok = Links.SiteUrl(Context.Request);
+
+    var veri = new List<Dictionary<string, object>>
+    {
+        new()
+        {
+            ["@context"] = "https://schema.org", ["@type"] = "SoftwareApplication", ["name"] = Marka.Ad, ["url"] = kok + "/",
+            ["applicationCategory"] = "BusinessApplication", ["operatingSystem"] = "Web, iOS, Android", ["description"] = Ayar["SeoAciklama"],
+            ["offers"] = satis.Select(x => new Dictionary<string, object> { ["@type"] = "Offer", ["name"] = x.PlanName, ["price"] = x.MonthlyPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), ["priceCurrency"] = "TRY" })
+        }
+    };
+    if (Ayar["SssAcik"] == "1" && sss.Count > 0)
+    {
+        veri.Add(new()
+        {
+            ["@context"] = "https://schema.org", ["@type"] = "FAQPage",
+            ["mainEntity"] = sss.Select(x => new Dictionary<string, object> { ["@type"] = "Question", ["name"] = x.Baslik, ["acceptedAnswer"] = new Dictionary<string, object> { ["@type"] = "Answer", ["text"] = x.Metin } })
+        });
+    }
 }
 
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>FirmaRadar · Yeni müşterini haritada bul</title>
-    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
-    <meta name="description" content="İl, ilçe ve sektör seç; firmaları telefon, site ve e-postasıyla listele, mail ve SMS ile ulaş, satışını tek panelden takip et. 14 gün ücretsiz." />
-    <meta property="og:title" content="FirmaRadar · Yeni müşterini haritada bul" />
-    <meta property="og:description" content="Firmaları bul, e-postalarını topla, mail ve SMS ile ulaş." />
-    <link rel="icon" href="~/favicon.ico" sizes="48x48" />
-    <link rel="icon" href="~/uygulama/simge.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="~/uygulama/firmaradar-apple.png" />
-    <meta name="theme-color" content="#f1f3f6" />
-    <link rel="stylesheet" href="~/css/tanitim.css" asp-append-version="true" />
-</head>
-<body>
-    <header class="ust">
-        <a href="/" class="marka"><img src="~/uygulama/simge.svg" alt="" width="32" height="32" />FirmaRadar</a>
-        <nav>
-            <a href="#nasil">Nasıl çalışır</a>
-            <a href="#fiyat">Fiyatlar</a>
-            <a href="/giris" class="dugme cizgi">Giriş</a>
-        </nav>
-    </header>
+@section Head {
+    @foreach (var v in veri)
+    {
+        <script type="application/ld+json">@Html.Raw(JsonSerializer.Serialize(v))</script>
+    }
+}
 
-    <main>
-        <section class="giris">
-            <div>
-                <h1>Yeni müşterini haritada bul.</h1>
-                <p>İl, ilçe ve sektör seç. Firmalar telefonu, sitesi ve e-postasıyla listene gelsin. Mail ve SMS'ini aynı yerden gönder.</p>
-                <div class="dugmeler">
-                    @if (open)
-                    {
-                        <a href="/kayit" class="dugme">14 gün ücretsiz dene</a>
-                    }
-                    <a href="#demo" class="dugme cizgi">Beni arayın</a>
-                </div>
-                @if (open)
-                {
-                    <p class="kucuk">Kart bilgisi istenmez.</p>
-                }
-            </div>
-            <div class="ornek" aria-hidden="true">
-                <div class="ornek-ust">Diş Kliniği · Kadıköy</div>
-                <div class="satir"><b>Örnek Diş Kliniği</b><span>0216 000 00 00</span><i>info@ornekdis.com</i></div>
-                <div class="satir"><b>Deneme Ağız ve Diş</b><span>0532 000 00 00</span><i>E-posta aranıyor</i></div>
-                <div class="satir"><b>Numune Polikliniği</b><span>0216 000 00 01</span><i>iletisim@numune.com</i></div>
-                <div class="ornek-not">Örnek ekran</div>
-            </div>
-        </section>
-
-        <section id="nasil">
-            <h2>Üç adımda ilk listeni çıkar</h2>
-            <ol class="adimlar">
-                <li><h3>Ara</h3><p>276 sektörden seç ya da kendin yaz. İstersen birkaç ilçeyi birlikte tara.</p></li>
-                <li><h3>Kaydet</h3><p>Firmalar listene eklenir. Sitesi olanların e-postası arka planda aranır.</p></li>
-                <li><h3>Ulaş</h3><p>Hazır şablonla mail veya SMS gönder, kim müşteri oldu tek ekrandan izle.</p></li>
-            </ol>
-        </section>
-
-        <section>
-            <h2>Günlük satış işini kolaylaştırır</h2>
-            <ul class="ozellikler">
-                <li><h3>Kendi hesabından gönderim</h3><p>Mail kendi adresinden, SMS kendi onaylı başlığından gider. Netgsm, İleti Merkezi, Verimor ve Mutlucell desteklenir.</p></li>
-                <li><h3>Aynı firmaya iki kez gitmez</h3><p>Aynı iletiyi almış firma ve listeden çıkmış olan kendiliğinden atlanır.</p></li>
-                <li><h3>Satış takibi</h3><p>Her firmanın durumu ve notu kayıtlı kalır; kimi arayacağını unutmazsın.</p></li>
-                <li><h3>Excel'e aktarma</h3><p>Listeni istediğin an indir. Veri senindir.</p></li>
-            </ul>
-        </section>
-
-        <section id="fiyat">
-            <h2>Fiyatlar</h2>
-            <div class="paketler">
-                @foreach (var plan in Model.Where(x => x.MonthlyPrice > 0))
-                {
-                    <div class="paket">
-                        <h3>@plan.PlanName</h3>
-                        <div class="fiyat">@plan.MonthlyPrice.ToString("#,0.##") TL <span>/ ay</span></div>
-                        <ul>
-                            <li>@(plan.IsUnlimited ? "Sınırsız firma" : $"{plan.LeadLimit:N0} firma")</li>
-                            <li>Ayda @plan.SearchLimit.ToString("N0") arama</li>
-                            <li>@(plan.IsUnlimited ? "Sınırsız mail ve SMS" : $"Ayda {plan.MailLimit:N0} mail, {plan.SmsLimit:N0} SMS")</li>
-                        </ul>
-                    </div>
-                }
-            </div>
-            <p class="kucuk">SMS ücreti kendi SMS sağlayıcına aittir. Paketler kendiliğinden yenilenmez.</p>
-        </section>
-
-        <section>
-            <h2>Sık sorulanlar</h2>
-            <details><summary>Firma bilgileri nereden geliyor?</summary><p>Google Haritalar aramasından. E-posta ise firmanın kendi sitesinde herkese açık yazıyorsa bulunur; her firmada bulunmaz.</p></details>
-            <details><summary>Herkese ileti gönderebilir miyim?</summary><p>Ticari ileti kuralları (İYS ve KVKK) gönderen firma için geçerlidir. İzin gereken durumlarda göndermeden önce izin almalısın. Her mailde listeden çıkma bağlantısı bulunur.</p></details>
-            <details><summary>Deneme bitince verim silinir mi?</summary><p>Hayır. Panel kapanır, paket alınca kaldığın yerden devam edersin.</p></details>
-        </section>
-
-        <section id="demo" class="demo">
-            <div>
-                <h2>Birlikte bakalım</h2>
-                <p>Numaranı bırak, arayıp kendi sektöründe birkaç örnek arama yapalım.</p>
-            </div>
-            <div>
-                @if (TempData["Success"] != null)
-                {
-                    <div class="mesaj" role="status">@TempData["Success"]</div>
-                }
-                @if (TempData["Error"] != null)
-                {
-                    <div class="mesaj hata" role="alert">@TempData["Error"]</div>
-                }
-                <form method="post" asp-controller="Landing" asp-action="Demo">
-                    <label>Ad soyad<input name="fullName" maxlength="150" autocomplete="name" required /></label>
-                    <label>Firma<input name="companyName" maxlength="200" autocomplete="organization" /></label>
-                    <label>Telefon<input name="phone" type="tel" maxlength="50" autocomplete="tel" required /></label>
-                    <label>E-posta<input name="email" type="email" maxlength="150" autocomplete="email" required /></label>
-                    <label class="genis">Not<textarea name="note" rows="3" maxlength="1000"></textarea></label>
-                    <div class="gizli" aria-hidden="true"><label>Web sitesi<input name="website" tabindex="-1" autocomplete="off" /></label></div>
-                    <p class="kucuk genis">Bilgileriniz yalnızca sizi aramak için kullanılır. <a href="/gizlilik">KVKK metni</a></p>
-                    <button type="submit" class="dugme genis">Beni arayın</button>
-                </form>
-            </div>
-        </section>
-    </main>
-
-    <footer>
-        <span>FirmaRadar · <partial name="_Imza" /></span>
-        <a href="/gizlilik">Gizlilik ve KVKK</a>
-        <a href="/kullanim-sartlari">Kullanım şartları</a>
-        <a href="/satis-ve-iade">Satış ve iade</a>
-        @if (support != "")
+<section class="kahraman">
+    <div class="kahraman-yazi">
+        <h1>@Ayar["HeroBaslik"]</h1>
+        <p>@Ayar["HeroMetin"]</p>
+        <div class="dugmeler">
+            @if (open)
+            {
+                <a href="/kayit" class="dugme buyuk">14 gün ücretsiz dene</a>
+            }
+            @if (Ayar.WhatsAppAdresi is { } wa)
+            {
+                <a href="@wa" class="dugme buyuk cizgi" target="_blank" rel="noopener">WhatsApp'tan sor</a>
+            }
+            else
+            {
+                <a href="#demo" class="dugme buyuk cizgi">Beni arayın</a>
+            }
+        </div>
+        @if (open)
         {
-            <a href="mailto:@support">@support</a>
+            <p class="kucuk">Kart bilgisi istenmez. Kurulum yok, telefonda da çalışır.</p>
         }
-    </footer>
-</body>
-</html>
+    </div>
+
+    <div class="radar" id="radar">
+        <canvas aria-hidden="true"></canvas>
+        <div class="radar-secim" role="group" aria-label="Örnek sektör seç">
+            <button type="button" data-sektor="0" aria-pressed="true">Diş kliniği</button>
+            <button type="button" data-sektor="1" aria-pressed="false">Kafe</button>
+            <button type="button" data-sektor="2" aria-pressed="false">Oto servis</button>
+            <button type="button" data-sektor="3" aria-pressed="false">Kuaför</button>
+        </div>
+        <div class="radar-sonuc">
+            <div class="radar-durum"><b data-say>5</b> firma bulundu <span>Örnek veri</span></div>
+            <ul data-liste>
+                <li><b>Örnek Diş Kliniği</b><span>0216 000 00 01</span><i>info@@ornek.com</i></li>
+                <li><b>Numune Ağız ve Diş</b><span>0216 000 00 02</span><i>E-posta aranıyor</i></li>
+                <li><b>Deneme Polikliniği</b><span>0216 000 00 03</span><i>bilgi@@deneme.com</i></li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="sayilar" aria-label="Kısaca">
+    <div><b>@sektor</b><span>hazır sektör, istersen kendin yaz</span></div>
+    <div><b>@tarama</b><span>ilçe ve sektör aramasını tek seferde tarar</span></div>
+    <div><b>@(tarama * 20)</b><span>firmaya kadar tek taramada listelenir</span></div>
+</section>
+
+@if (Ayar["EkranAcik"] == "1")
+{
+    <section class="ekranlar" id="ekranlar">
+        <h2>@Ayar["EkranBaslik"]</h2>
+        <div class="ekran-secim" role="tablist" aria-label="Ekranlar">
+            <button type="button" role="tab" id="s-ara" aria-controls="e-ara" aria-selected="true">Firma ara</button>
+            <button type="button" role="tab" id="s-liste" aria-controls="e-liste" aria-selected="false" tabindex="-1">Listeni yönet</button>
+            <button type="button" role="tab" id="s-mail" aria-controls="e-mail" aria-selected="false" tabindex="-1">Mail gönder</button>
+        </div>
+        @foreach (var (kod, alt) in new[] { ("ara", "Firma arama ekranı: sektör ve ilçe seçimi, bulunan firmalar"), ("liste", "Firma listesi: durum, telefon ve e-posta"), ("mail", "Mail kampanyası ekranı") })
+        {
+            <figure role="tabpanel" id="e-@kod" aria-labelledby="s-@kod" hidden="@(kod != "ara")">
+                <img class="masa" src="~/tanitim/@(kod).webp" asp-append-version="true" alt="@alt" width="1366" height="820" loading="lazy" decoding="async" />
+                <img class="cep" src="~/tanitim/@(kod)-cep.webp" asp-append-version="true" alt="@alt, telefonda" width="390" height="780" loading="lazy" decoding="async" />
+            </figure>
+        }
+        <p class="kucuk">Ekranlar programın kendisidir, içindeki firmalar örnektir.</p>
+    </section>
+}
+
+@if (Ayar["AdimAcik"] == "1")
+{
+    <section id="nasil" class="nasil">
+        <h2>@Ayar["AdimBaslik"]</h2>
+        <ol>
+            @foreach (var (baslik, metin) in Ayar.Satirlar("Adimlar"))
+            {
+                <li><h3>@baslik</h3><p>@metin</p></li>
+            }
+        </ol>
+    </section>
+}
+
+@if (Ayar["OzellikAcik"] == "1")
+{
+    <section class="ozellik">
+        <h2>@Ayar["OzellikBaslik"]</h2>
+        <dl>
+            @foreach (var (baslik, metin) in Ayar.Satirlar("Ozellikler"))
+            {
+                <div><dt>@baslik</dt><dd>@metin</dd></div>
+            }
+        </dl>
+    </section>
+}
+
+@if (satis.Count > 0)
+{
+    <section id="fiyat" class="fiyatlar">
+        <h2>@Ayar["FiyatBaslik"]</h2>
+        @if (open && deneme != null)
+        {
+            <div class="deneme">
+                <div><h3>14 gün ücretsiz</h3><p>@deneme.SearchLimit arama ve @deneme.LeadLimit firma kaydıyla dene. Kart bilgisi istenmez.</p></div>
+                <a href="/kayit" class="dugme">Hesap aç</a>
+            </div>
+        }
+        <div class="paketler">
+            @foreach (var plan in satis)
+            {
+                <div class="paket @(plan.IsPopular ? "one-cikan" : "")">
+                    <h3>@plan.PlanName</h3>
+                    @if (!string.IsNullOrEmpty(plan.Badge))
+                    {
+                        <span class="rozet">@plan.Badge</span>
+                    }
+                    <div class="fiyat">@plan.MonthlyPrice.ToString("#,0.##") TL <span>/ ay</span></div>
+                    <ul>
+                        <li>@(plan.IsUnlimited ? "Sınırsız firma kaydı" : $"{plan.LeadLimit:N0} firma kaydı")</li>
+                        <li>Ayda @plan.SearchLimit.ToString("N0") arama</li>
+                        <li>@(plan.IsUnlimited ? "Sınırsız mail" : $"Ayda {plan.MailLimit:N0} mail")</li>
+                        <li>@(plan.IsUnlimited ? "Sınırsız SMS" : $"Ayda {plan.SmsLimit:N0} SMS")</li>
+                    </ul>
+                    <a href="@(open ? "/kayit" : "#demo")" class="dugme @(plan.IsPopular ? "" : "cizgi")">@(open ? "Ücretsiz başla" : "Bilgi al")</a>
+                </div>
+            }
+        </div>
+        <p class="kucuk">@Ayar["FiyatNot"]</p>
+    </section>
+}
+
+@if (Ayar["SssAcik"] == "1" && sss.Count > 0)
+{
+    <section class="sss">
+        <h2>Sık sorulanlar</h2>
+        <div>
+            @foreach (var (soru, cevap) in sss)
+            {
+                <details><summary>@soru</summary><p>@cevap</p></details>
+            }
+        </div>
+    </section>
+}
+
+<section id="demo" class="iletisim koyu">
+    <div>
+        <h2>@Ayar["DemoBaslik"]</h2>
+        <p class="aciklama">@Ayar["DemoMetin"]</p>
+        @if (Ayar.WhatsAppAdresi is { } wa2)
+        {
+            <a href="@wa2" class="dugme cizgi" target="_blank" rel="noopener">WhatsApp'tan yaz</a>
+        }
+    </div>
+    <div class="form-kutu"><partial name="_TalepFormu" model="false" /></div>
+</section>
+
+@section Scripts {
+    <script src="~/js/tanitim.js" asp-append-version="true" defer></script>
+}

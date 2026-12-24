@@ -1,0 +1,16 @@
+@* Her satış adımında: uğraşmak istemeyen müşteri doğrudan yazabilsin *@
+<p class="bize-ulasin">
+    Takıldınız mı?
+    @if (Ayar.WhatsAppAdresi is { } wa)
+    {
+        <a href="@wa" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> WhatsApp'tan yazın</a>
+    }
+    else if (Ayar.SupportEmail != "")
+    {
+        <a href="mailto:@Ayar.SupportEmail"><i class="ti ti-mail"></i> @Ayar.SupportEmail</a>
+    }
+    else
+    {
+        <a href="/iletisim"><i class="ti ti-phone"></i> Bize ulaşın</a>
+    }
+</p>

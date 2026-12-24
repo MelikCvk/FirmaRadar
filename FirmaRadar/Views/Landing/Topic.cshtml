@@ -1,0 +1,22 @@
+@model FirmaRadar.Helpers.Konular.Konu
+@{
+    Layout = "_SiteDuzen";
+    ViewData["Title"] = Model.Baslik;
+    ViewData["SeoAciklama"] = Model.Aciklama;
+}
+<article class="yazi-sayfa">
+    <h1>@Model.Baslik</h1>
+    <p class="aciklama">@Model.Giris</p>
+    @foreach (var (baslik, metin) in Model.Bolumler)
+    {
+        <h2>@baslik</h2>
+        <p>@metin</p>
+    }
+    <div class="dugmeler">
+        @if (Ayar.RegistrationOpen)
+        {
+            <a href="/kayit" class="dugme">14 gün ücretsiz dene</a>
+        }
+        <a href="/iletisim" class="dugme cizgi">Beni arayın</a>
+    </div>
+</article>

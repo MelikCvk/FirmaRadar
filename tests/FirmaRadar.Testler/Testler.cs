@@ -589,7 +589,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
     {
         var y = await o.YoneticiAsync();
         var sayfa = await o.Ac().Oku("/");
-        Assert.Contains("Yeni müşterini haritada bul", sayfa);
+        Assert.Contains("Yeni müşterin radarında.", WebUtility.HtmlDecode(sayfa));
         Assert.Contains("499 TL", sayfa);
         foreach (var yol in new[] { "/gizlilik", "/kullanim-sartlari", "/satis-ve-iade", "/kayit" }) await o.Ac().Oku(yol);
         Assert.Equal("/panel", (await y.Al("/")).Headers.Location?.OriginalString);
@@ -602,7 +602,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         await o.Ac().GonderSayfadan("/", "/demo-iste", ("fullName", "Eksik"));
         Assert.Equal(1, o.Db(d => d.DemoRequests.Count()));
 
-        Assert.Contains("(1 yeni)", await y.Oku("/yonetim"));
+        Assert.Contains("1 yeni talep", await y.Oku("/yonetim"));
         Assert.Contains("Demo İsteyen", await y.Oku("/yonetim/talepler"));
         await y.GonderSayfadan("/yonetim/talepler", "/yonetim/talepler/tamam", ("id", $"{o.Db(d => d.DemoRequests.Single().Id)}"));
         Assert.True(o.Db(d => d.DemoRequests.Single().IsHandled));
@@ -664,6 +664,9 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         Assert.Contains("4 firma · 1 gitti · 0 gitmedi", sayfa);
         Assert.Contains("mail hakkınız doldu", sayfa);
         await t.GonderSayfadan("/firmalar", "/firmalar/sil", ("id", $"{o.Db(d => d.Leads.First(x => x.TenantId == id).Id)}"));
+        Assert.Contains("4 firma", await t.Oku("/gonderimler")); // çöp kutusu geçmişi eksiltmez
+        var firma = o.Db(d => d.Leads.IgnoreQueryFilters().Single(x => x.TenantId == id && x.DeletedAt != null).Id);
+        await t.GonderSayfadan("/firmalar/cop-kutusu", "/firmalar/kalici-sil", ("id", $"{firma}"));
         Assert.Contains("3 firma", await t.Oku("/gonderimler"));
     }
 

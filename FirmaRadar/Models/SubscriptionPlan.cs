@@ -27,5 +27,15 @@ namespace FirmaRadar.Models
         public decimal MonthlyPrice { get; set; }
 
         public bool IsUnlimited { get; set; } = false;
+
+        /// <summary>Kapalıysa tanıtım sayfasında ve Paketim ekranında görünmez; paketi kullananlar etkilenmez.</summary>
+        public bool IsVisible { get; set; } = true;
+
+        public bool IsPopular { get; set; }
+
+        [StringLength(40)]
+        public string? Badge { get; set; }
+
+        public int SortOrder { get; set; }
     }
 }

@@ -7,8 +7,8 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>FirmaRadar - Kayıt</title>
-    <link rel="stylesheet" href="~/css/yazi.css" asp-append-version="true" />
+    <title>@Marka.Ad - Kayıt</title>
+    <partial name="_Yazi" />
     <partial name="_UygulamaBas" />
     <link rel="stylesheet" href="~/css/simge.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
@@ -20,9 +20,9 @@
         <section class="auth-form-side">
             <div class="auth-form-card">
                 <a href="/" class="auth-brand">
-                    <span class="auth-brand-icon"><i class="ti ti-antenna-bars-5"></i></span>
+                    <img src="@Marka.Simge" alt="" class="auth-brand-icon" width="44" height="44" />
                     <span>
-                        <strong>FirmaRadar</strong>
+                        <strong>@Marka.Ad</strong>
                         <small>Firma takip ve CRM</small>
                     </span>
                 </a>
@@ -71,31 +71,7 @@
             </div>
         </section>
 
-        <section class="auth-visual-side">
-            <div class="auth-visual-content">
-                <div class="auth-visual-logo">
-                    <i class="ti ti-antenna-bars-5"></i>
-                    <span>FirmaRadar</span>
-                </div>
-
-                <h2>14 gün ücretsiz dene. Kart bilgisi gerekmez.</h2>
-
-                <div class="auth-benefits">
-                    <div class="auth-benefit">
-                        <i class="ti ti-map-search"></i>
-                        <span>Google Maps'ten firma bul</span>
-                    </div>
-                    <div class="auth-benefit">
-                        <i class="ti ti-mail-bolt"></i>
-                        <span>Mail ve SMS kampanyaları oluştur</span>
-                    </div>
-                    <div class="auth-benefit">
-                        <i class="ti ti-layout-dashboard"></i>
-                        <span>Tek panelden tüm firma takibini yap</span>
-                    </div>
-                </div>
-            </div>
-        </section>
+        <partial name="_GirisYan" />
     </div>
 </body>
 </html>
