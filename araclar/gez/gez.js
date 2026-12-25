@@ -148,6 +148,15 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     // İletim testi: burada mail sunucusu yok; ulaşılamadığını ve nedenini yazmalı
     await m.goto(B + "/mail-sablonlari"); await m.click("text=Mail ulaşmıyor mu?"); await m.click("button[formaction$='iletim-testi']"); await m.waitForSelector("#iletimSonuc"); const iletim = await m.innerText("#iletimSonuc"); bekle("iletim testi nedeni yazar", /1\. kısa düz yazı: GÖNDERİLEMEDİ\. Mail sunucusuna bağlanılamadı/.test(iletim));
     await m.screenshot({ path: shot + "/iletim.png" }); await m.setViewportSize({ width: 390, height: 780 }); await m.screenshot({ path: shot + "/iletim-cep.png" }); await m.setViewportSize({ width: 1366, height: 850 });
+    // WhatsApp: hazır mesaj firma adıyla açılır, "Gönderdim" deyince sıradan düşer
+    for (const [ad, tel] of [["Mavi Kafe & Bistro", "0532 000 00 01"], ["Deniz Lokantası", "0533 000 00 02"], ["Köşe Fırın", "0534 000 00 03"]]) { await m.goto(B + "/firmalar/ekle"); await m.fill("[name=CompanyName]", ad); await m.fill("[name=Phone]", tel); await m.locator("form:has([name=CompanyName]) button[type=submit]").first().click(); await m.waitForLoadState(); }
+    let wa = ""; await m.context().route("https://wa.me/**", r => { wa = r.request().url(); r.fulfill({ contentType: "text/html", body: "ok" }); });
+    await m.goto(B + "/whatsapp"); await m.fill("#waMesaj", "Merhaba {FirmaAdi}, nasılsınız?"); const kafe = m.locator("#waListe li", { hasText: "Mavi Kafe" });
+    { const [acilan] = await Promise.all([m.waitForEvent("popup"), kafe.locator("[data-wa-ac]").click()]); await acilan.waitForLoadState(); await acilan.close(); }
+    bekle("WhatsApp hazır mesajla açılır", wa.startsWith("https://wa.me/905320000001") && new URL(wa).searchParams.get("text") === "Merhaba Mavi Kafe & Bistro, nasılsınız?");
+    await m.screenshot({ path: shot + "/wa.png" }); await m.setViewportSize({ width: 390, height: 780 }); await kafe.scrollIntoViewIfNeeded(); await m.screenshot({ path: shot + "/wa-cep.png", fullPage: true }); await m.setViewportSize({ width: 1366, height: 850 });
+    await kafe.locator("[data-sonuc=gonderildi]").click(); await kafe.waitFor({ state: "detached" }); bekle("gönderilen sıradan düşer", await m.innerText("#waBugun") === "1");
+    await m.reload(); bekle("WhatsApp mesajı hatırlanır, geçmiş dolar", await m.inputValue("#waMesaj") === "Merhaba {FirmaAdi}, nasılsınız?" && (await m.innerText("body")).includes("Mavi Kafe"));
     // Şablon listesi: önizle, kullan; firma değişince yazı durur; kaydedilen kopya tasarımlı kalır
     const cerceve = () => m.getAttribute(".mail-onizle", "srcdoc");
     await m.goto(B + "/mail-sablonlari"); const satir = m.locator("tbody tr", { hasText: "QR Menü Tanıtımı" }).first();
@@ -165,7 +174,7 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     // Bütün ekranlar, bütün boyutlar
     const L = {
         z: ["", "iletisim", "konu/firma-bulma-programi", "gizlilik", "kullanim-sartlari", "satis-ve-iade", "giris", "kayit", "sifremi-unuttum", "sifre-yenile?t=x", "odeme/sonuc", "odeme/sonuc?hata=1", "yok"],
-        m: ["panel", "firmalar", "firmalar?search=yokboyle", "firmalar?iletisim=cep&site=yok", "firmalar/ekle", "firmalar/detay/2", "firmalar/duzenle/2", "firmalar/cop-kutusu", "firma-ara", "mail", "sms", "gonderimler", "gonderimler/detay/1", "mail-sablonlari", "mail-sablonlari/ekle", "sms-sablonlari", "paketim", "ayarlar", "ayarlar/mail", "ayarlar/sms", "sifre-degistir"],
+        m: ["panel", "firmalar", "firmalar?search=yokboyle", "firmalar?iletisim=cep&site=yok", "firmalar/ekle", "firmalar/detay/2", "firmalar/duzenle/2", "firmalar/cop-kutusu", "firma-ara", "mail", "whatsapp", "sms", "gonderimler", "gonderimler/detay/1", "mail-sablonlari", "mail-sablonlari/ekle", "sms-sablonlari", "paketim", "ayarlar", "ayarlar/mail", "ayarlar/sms", "sifre-degistir"],
         p: ["ayarlar", "ayarlar/mail", "mail", "mail-sablonlari", "yonetim", "yonetim/icerik", "yonetim/marka", "yonetim/ayarlar", "yonetim/talepler", "yonetim/kayitlar", "yonetim/sektorler", "yonetim/sektorler/ekle"]
     };
     const durum = { z: undefined, m: await m.context().storageState(), p: await y.context().storageState() };

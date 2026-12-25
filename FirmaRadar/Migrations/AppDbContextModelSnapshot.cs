@@ -371,6 +371,13 @@ namespace FirmaRadar.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("WhatsAppAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WhatsAppResult")
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EmailStatus");

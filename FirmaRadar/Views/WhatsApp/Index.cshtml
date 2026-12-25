@@ -1,0 +1,189 @@
+@model List<FirmaRadar.Models.Lead>
+@using FirmaRadar.Helpers
+@inject FirmaRadar.Services.LimitService Limits
+@{
+    ViewData["Title"] = "WhatsApp";
+    var sektorler = (List<(string Ad, int Adet)>)ViewBag.Sectors;
+    var gecmis = (List<Lead>)ViewBag.History;
+    var sablonlar = (List<SmsTemplate>)ViewBag.Templates;
+    var secili = ViewBag.Sector as string;
+    var toplam = (int)ViewBag.Total;
+    var bugun = (int)ViewBag.Today;
+    var onerilen = FirmaRadar.Controllers.WhatsAppController.DailyAdvice;
+    var yonetici = Context.Session.GetString("Role") == "SuperAdmin";
+    var ornek = yonetici
+        ? "Merhaba, {FirmaAdi} ile mi görüşüyorum?\n\nRestoran ve kafeler için QR menü hazırlıyoruz. Fiyat değişince menüyü yeniden bastırmanız gerekmiyor. İsterseniz örnek bir menü göndereyim.\n\nİstemezseniz yazmanız yeterli, tekrar rahatsız etmem."
+        : "Merhaba, {FirmaAdi} ile mi görüşüyorum?\n\nSize ürünümüzü kısaca tanıtmak isterim. Uygunsanız bilgi göndereyim.\n\nİstemezseniz yazmanız yeterli, tekrar rahatsız etmem.";
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">WhatsApp</div>
+        <div class="fr-topbar-subtitle">Cep numarası olan firmalara kendi hattınızdan, hazır mesajla yazın.</div>
+    </div>
+}
+
+<partial name="_Mesaj" />
+
+@if (Limits.IsLocked(Context.Session.GetInt32("TenantId"), FirmaRadar.Services.UsageKind.Sms))
+{
+    <div class="card mail-empty-card">
+        <div class="card-body text-center py-5">
+            <div class="mail-empty-icon"><i class="ti ti-lock"></i></div>
+            <h3>WhatsApp ile yazma ücretli paketlerde</h3>
+            <p>Deneme hesabında firma arayabilir ve kaydedebilirsiniz. Yazmak için bir paket seçin; kayıtlı firmalarınız aynen kalır.</p>
+            <a href="/paketim" class="btn btn-primary">Paketleri gör</a>
+        </div>
+    </div>
+    return;
+}
+
+<div class="wa-duzen">
+    <div class="card">
+        <div class="card-body">
+            <h2 class="wa-baslik">Mesajınız</h2>
+            @if (sablonlar.Count > 0)
+            {
+                <select class="form-select mb-2" id="waSablon" aria-label="Hazır mesaj">
+                    <option value="">Kayıtlı mesajlardan seç</option>
+                    @foreach (var s in sablonlar)
+                    {
+                        <option value="@s.Message">@s.TemplateName</option>
+                    }
+                </select>
+            }
+            <textarea id="waMesaj" class="form-control" rows="9" maxlength="1000" aria-label="Mesaj" data-ornek="@ornek">@ornek</textarea>
+            <div class="form-text">{FirmaAdi}, {Il} ve {Ilce} her firmada kendi bilgisiyle dolar. Mesajınız bu cihazda saklanır.</div>
+            <button type="button" class="btn btn-secondary btn-sm mt-2" id="waOrnek">Örnek mesaja dön</button>
+            <hr />
+            <p class="small mb-1"><strong>Bugün yazılan: <span id="waBugun">@bugun</span></strong> · önerilen en çok @onerilen</p>
+            <p class="small text-muted mb-0">Çok sayıda kişi şikâyet ederse WhatsApp numaranızı kısıtlayabilir. Kişisel hattınız yerine ayrı bir WhatsApp Business hattı kullanın.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="wa-baslik mb-0">Sıradaki firmalar <span class="text-muted fw-normal">· <span id="waKalan">@toplam</span></span></h2>
+                @if (sektorler.Count > 0)
+                {
+                    <form method="get" action="/whatsapp">
+                        <select name="sektor" class="form-select" aria-label="Sektör" onchange="this.form.submit()">
+                            <option value="">Bütün sektörler</option>
+                            @foreach (var (ad, adet) in sektorler)
+                            {
+                                <option value="@ad" selected="@(ad == secili)">@ad (@adet)</option>
+                            }
+                        </select>
+                    </form>
+                }
+            </div>
+
+            @if (Model.Count == 0)
+            {
+                <div class="text-center text-muted py-4">
+                    <p>Yazılacak firma kalmadı. Firma ararken "Cep telefonu olan" seçeneğini kullanın.</p>
+                    <a href="/firma-ara" class="btn btn-primary">Firma ara</a>
+                </div>
+            }
+            else
+            {
+                <ol class="wa-liste" id="waListe">
+                    @foreach (var x in Model)
+                    {
+                        <li data-id="@x.Id" data-no="90@(Phone.ToMobile(x.Phone))" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address">
+                            <div class="wa-firma">
+                                <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
+                                <small>@x.Phone@(string.IsNullOrWhiteSpace(x.Sector) ? "" : " · " + x.Sector)@(string.IsNullOrWhiteSpace(x.District) ? "" : " · " + x.District)</small>
+                                @if (x.WhatsAppAt is { } once)
+                                {
+                                    <small class="text-danger">@once.ToString("dd.MM.yyyy") tarihinde işlendi</small>
+                                }
+                            </div>
+                            <a class="btn btn-primary btn-sm" data-wa-ac href="https://wa.me/90@(Phone.ToMobile(x.Phone))" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp me-1"></i>WhatsApp'ta aç</a>
+                            <div class="wa-sonuc" hidden>
+                                <span>Gönderdiniz mi?</span>
+                                <button type="button" class="btn btn-primary btn-sm" data-sonuc="gonderildi">Gönderdim</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-sonuc="yok">Numarada WhatsApp yok</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-vazgec>Göndermedim</button>
+                            </div>
+                        </li>
+                    }
+                </ol>
+                @if (toplam > Model.Count)
+                {
+                    <p class="text-muted small mt-3 mb-0">İlk @Model.Count firma gösteriliyor. Bunlar bitince sayfayı yenileyin, devamı gelir.</p>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+@if (gecmis.Count > 0)
+{
+    <div class="card mt-3">
+        <div class="card-body">
+            <h2 class="wa-baslik">Son yazılanlar</h2>
+            <ul class="wa-liste">
+                @foreach (var x in gecmis)
+                {
+                    <li>
+                        <div class="wa-firma">
+                            <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
+                            <small>@x.WhatsAppAt!.Value.ToString("dd.MM.yyyy HH:mm") · @(x.WhatsAppResult == "Sent" ? "Yazıldı" : "Numarada WhatsApp yok")@(x.UnsubscribedAt != null ? " · İleti istemiyor" : "")</small>
+                        </div>
+                        <div class="wa-sonuc">
+                            @if (x.UnsubscribedAt == null)
+                            {
+                                <form method="post" action="/whatsapp/sonuc" onsubmit="return confirm('Bu firmaya bir daha mail, SMS ve WhatsApp mesajı gönderilmesin mi?')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@x.Id" /><button class="btn btn-secondary btn-sm" name="sonuc" value="istemiyor">Mesaj istemiyor</button></form>
+                                <form method="post" action="/whatsapp/sonuc">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@x.Id" /><button class="btn btn-secondary btn-sm" name="sonuc" value="geri">Sıraya geri al</button></form>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+
+<form id="waGuvenlik" hidden>@Html.AntiForgeryToken()</form>
+
+@section Scripts {
+    <script>
+        (() => {
+            const mesaj = document.getElementById("waMesaj"), anahtar = "fr-wa-mesaj-@(Context.Session.GetInt32("UserId"))";
+            const sakla = v => { try { v === null ? localStorage.removeItem(anahtar) : localStorage.setItem(anahtar, v); } catch { } };
+            try { mesaj.value = localStorage.getItem(anahtar) || mesaj.value; } catch { }
+            mesaj.addEventListener("input", () => sakla(mesaj.value));
+            document.getElementById("waOrnek").addEventListener("click", () => { mesaj.value = mesaj.dataset.ornek; sakla(null); });
+            document.getElementById("waSablon")?.addEventListener("change", e => { if (e.target.value) { mesaj.value = e.target.value; sakla(mesaj.value); } });
+
+            const doldur = f => mesaj.value.trim().replace(/\{(FirmaAdi|Il|Ilce|Telefon|Email|Adres)\}/g, (_, k) =>
+                ({ FirmaAdi: f.ad, Il: f.il, Ilce: f.ilce, Telefon: f.tel, Email: f.mail, Adres: f.adres })[k] || "");
+
+            document.getElementById("waListe")?.addEventListener("click", async e => {
+                const satir = e.target.closest("li"), ac = e.target.closest("[data-wa-ac]"), sonuc = e.target.closest("[data-sonuc]");
+                if (!satir) return;
+                const kutu = satir.querySelector(".wa-sonuc");
+                if (ac) {
+                    if (!mesaj.value.trim()) { e.preventDefault(); mesaj.focus(); return; }
+                    ac.href = `https://wa.me/${satir.dataset.no}?text=${encodeURIComponent(doldur(satir.dataset))}`;
+                    kutu.hidden = false;
+                }
+                if (e.target.closest("[data-vazgec]")) kutu.hidden = true;
+                if (!sonuc) return;
+                const dugmeler = kutu.querySelectorAll("button"), veri = new FormData(document.getElementById("waGuvenlik"));
+                veri.set("id", satir.dataset.id); veri.set("sonuc", sonuc.dataset.sonuc);
+                dugmeler.forEach(x => x.disabled = true);
+                let tamam = false;
+                try { const y = await fetch("/whatsapp/sonuc", { method: "POST", body: veri, headers: { "X-Requested-With": "fetch" } }); tamam = y.status === 204; } catch { }
+                if (!tamam) { dugmeler.forEach(x => x.disabled = false); kutu.querySelector("span").textContent = "Kaydedilemedi, tekrar deneyin."; return; }
+                const say = (id, n) => { const x = document.getElementById(id); x.textContent = Math.max(0, +x.textContent + n); };
+                say("waKalan", -1);
+                if (sonuc.dataset.sonuc === "gonderildi") say("waBugun", 1);
+                const liste = satir.parentElement; satir.remove();
+                if (!liste.children.length) location.href = location.pathname + (new URLSearchParams(location.search).get("sektor") ? "?sektor=" + encodeURIComponent(new URLSearchParams(location.search).get("sektor")) : "");
+            });
+        })();
+    </script>
+}

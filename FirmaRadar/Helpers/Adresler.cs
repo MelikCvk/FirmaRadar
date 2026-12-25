@@ -43,6 +43,8 @@ namespace FirmaRadar.Helpers
             ("mail/gonder", "Mail/Send"),
             ("sms", "Sms/Index"),
             ("sms/gonder", "Sms/Send"),
+            ("whatsapp", "WhatsApp/Index"),
+            ("whatsapp/sonuc", "WhatsApp/Result"),
             ("gonderimler", "Bulk/Index"),
             ("gonderimler/baslat", "Bulk/Create"),
             ("gonderimler/detay/{id?}", "Bulk/Details"),

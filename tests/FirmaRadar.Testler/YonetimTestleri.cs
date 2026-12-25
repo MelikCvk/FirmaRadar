@@ -281,6 +281,41 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
     }
 
     [Fact]
+    public async Task Whatsapp_sirasi_yazilani_istemeyeni_ve_sabit_hatti_gostermez()
+    {
+        await using var o = new Ortam();
+        var (t, id, _) = await o.MusteriAsync();
+        var (baska, baskaId, _) = await o.MusteriAsync();
+        var a = o.Firma(id, "Ali'nin Kafesi", "0532 111 22 33");
+        o.Firma(id, "Ayni Numara", "+90 532 111 22 33");
+        o.Firma(id, "Sabit Hat", "0216 111 22 33");
+        var c = o.Firma(id, "Can Lokanta", "0533 111 22 33");
+        o.Firma(baskaId, "Yabanci Firma", "0534 111 22 33");
+
+        var sayfa = WebUtility.HtmlDecode(await t.Oku("/whatsapp"));
+        Assert.Contains("Can Lokanta", sayfa);
+        Assert.Contains("https://wa.me/905331112233", sayfa);
+        Assert.DoesNotContain("Sabit Hat", sayfa);
+        Assert.DoesNotContain("Yabanci Firma", sayfa);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(sayfa, "href=\"https://wa.me/905321112233")); // aynı numara bir kez
+
+        await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "gonderildi"));
+        Assert.Equal(("WhatsApp Yazıldı", "Sent"), o.Db(d => d.Leads.Where(x => x.Id == a).AsEnumerable().Select(x => (x.Status, x.WhatsAppResult!)).Single()));
+        Assert.DoesNotContain("href=\"https://wa.me/905321112233", await t.Oku("/whatsapp"));
+        Assert.Contains("href=\"https://wa.me/905321112233", await t.Oku($"/whatsapp?firma={a}")); // firma sayfasından yine açılır
+
+        await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "geri"));
+        Assert.Contains("href=\"https://wa.me/905321112233", await t.Oku("/whatsapp"));
+        await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{c}"), ("sonuc", "istemiyor"));
+        Assert.DoesNotContain("href=\"https://wa.me/905331112233", await t.Oku($"/whatsapp?firma={c}"));
+        Assert.NotNull(o.Db(d => d.Leads.Single(x => x.Id == c).UnsubscribedAt));
+
+        // Başkasının firması işaretlenemez
+        Assert.Equal(HttpStatusCode.NotFound, (await baska.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "gonderildi"))).StatusCode);
+        Assert.Null(o.Db(d => d.Leads.Single(x => x.Id == a).WhatsAppAt));
+    }
+
+    [Fact]
     public void Geri_donen_mailin_nedeni_okunur()
     {
         static BounceReader.Bounce Oku(string ham) => BounceReader.Parse(MimeKit.MimeMessage.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(ham.ReplaceLineEndings("\r\n")))));

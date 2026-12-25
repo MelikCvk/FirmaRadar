@@ -47,6 +47,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
     [InlineData("/firma-ara")]
     [InlineData("/mail")]
     [InlineData("/sms")]
+    [InlineData("/whatsapp")]
     [InlineData("/mail-sablonlari")]
     [InlineData("/mail-sablonlari/ekle")]
     [InlineData("/ayarlar")]
@@ -219,7 +220,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         Assert.Contains("\"pageSize\":10", o.Ag.Istekler.Single(x => x.Adres.Contains("places")).Govde);
 
         o.Firma(id);
-        foreach (var yol in new[] { "/mail", "/sms" })
+        foreach (var yol in new[] { "/mail", "/sms", "/whatsapp" })
         {
             var sayfa = await t.Oku(yol);
             Assert.Contains("Paketleri gör", sayfa);

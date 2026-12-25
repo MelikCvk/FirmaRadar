@@ -42,7 +42,7 @@ Bir sorun olduğunda önce **Hızlı arıza tablosu**na bakın. Yollar `FirmaRad
 
 ## 3. Adresler
 
-Tam liste `Helpers/Adresler.cs`. Başlıcaları: `/` tanıtım, `/giris`, `/kayit`, `/panel`, `/firmalar`, `/firma-ara`, `/mail`, `/mail-sablonlari`, `/sms`, `/gonderimler`, `/paketim`, `/ayarlar`, `/yonetim`, `/yonetim/icerik`, `/yonetim/marka`, `/yonetim/ayarlar`.
+Tam liste `Helpers/Adresler.cs`. Başlıcaları: `/` tanıtım, `/giris`, `/kayit`, `/panel`, `/firmalar`, `/firma-ara`, `/mail`, `/mail-sablonlari`, `/sms`, `/whatsapp`, `/gonderimler`, `/paketim`, `/ayarlar`, `/yonetim`, `/yonetim/icerik`, `/yonetim/marka`, `/yonetim/ayarlar`.
 
 ## 4. Mail
 

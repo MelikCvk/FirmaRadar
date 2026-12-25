@@ -63,6 +63,13 @@ namespace FirmaRadar.Models
         /// <summary>Doluysa firma ileti almak istemiyor; mail ve SMS gönderilmez.</summary>
         public DateTime? UnsubscribedAt { get; set; }
 
+        /// <summary>WhatsApp sırasında işlendiği an. Sonucu WhatsAppResult'tadır.</summary>
+        public DateTime? WhatsAppAt { get; set; }
+
+        /// <summary>WhatsApp sonucu: Sent (yazıldı), None (numarada WhatsApp yok).</summary>
+        [StringLength(10)]
+        public string? WhatsAppResult { get; set; }
+
         /// <summary>Doluysa çöp kutusundadır; 30 gün sonra kalıcı silinir.</summary>
         public DateTime? DeletedAt { get; set; }
 

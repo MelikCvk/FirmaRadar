@@ -9,6 +9,7 @@ namespace FirmaRadar.Helpers
             "Yeni",
             "Mail Atıldı",
             "SMS Gönderildi",
+            "WhatsApp Yazıldı",
             "Aranacak",
             "Görüşüldü",
             "Teklif Gönderildi",
@@ -19,7 +20,7 @@ namespace FirmaRadar.Helpers
         /// <summary>İleti gönderilince durumu ilerletir; "Müşteri Oldu" gibi ileri bir durumu geri çevirmez.</summary>
         public static void MarkContacted(Lead lead, string status)
         {
-            if (lead.Status is "Yeni" or "Mail Atıldı" or "SMS Gönderildi")
+            if (lead.Status is "Yeni" or "Mail Atıldı" or "SMS Gönderildi" or "WhatsApp Yazıldı")
                 lead.Status = status;
 
             lead.UpdatedAt = DateTime.Now;
@@ -32,6 +33,7 @@ namespace FirmaRadar.Helpers
                 "Yeni" => "fr-status-new",
                 "Mail Atıldı" => "fr-status-mail",
                 "SMS Gönderildi" => "fr-status-sms",
+                "WhatsApp Yazıldı" => "fr-status-whatsapp",
                 "Aranacak" => "fr-status-call",
                 "Görüşüldü" => "fr-status-meeting",
                 "Teklif Gönderildi" => "fr-status-offer",

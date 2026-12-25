@@ -47,6 +47,12 @@
             <a asp-controller="Mail" asp-action="Index" asp-route-firma="@Model.Id" class="btn btn-secondary">
                 <i class="ti ti-mail me-1"></i> Mail gönder
             </a>
+            @if (Phone.ToMobile(Model.Phone) != null && Model.UnsubscribedAt == null)
+            {
+                <a href="/whatsapp?firma=@Model.Id" class="btn btn-secondary">
+                    <i class="ti ti-brand-whatsapp me-1"></i> WhatsApp'tan yaz
+                </a>
+            }
             <a asp-controller="Sms" asp-action="Index" asp-route-firma="@Model.Id" class="btn btn-secondary">
                 <i class="ti ti-message me-1"></i> SMS gönder
             </a>
