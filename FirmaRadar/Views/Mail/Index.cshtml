@@ -144,14 +144,7 @@
                             <select name="leadId" id="leadSelect" class="form-select">
                                 @foreach (var item in leads)
                                 {
-                                    <option value="@item.Id"
-                                            selected="@(ViewBag.Firma == item.Id)"
-                                            data-company="@item.CompanyName"
-                                            data-phone="@item.Phone"
-                                            data-email="@item.Email"
-                                            data-address="@item.Address"
-                                            data-city="@item.City"
-                                            data-district="@item.District">
+                                    <option value="@item.Id" selected="@(ViewBag.Firma == item.Id)">
                                         @item.CompanyName — @item.Email
                                     </option>
                                 }
@@ -165,7 +158,7 @@
 
                                 @foreach (var template in templates)
                                 {
-                                    <option value="@template.Id"
+                                    <option value="@template.Id" selected="@(ViewBag.Sablon == template.Id)"
                                             data-subject="@template.Subject"
                                             data-body="@template.Body" data-tasarim="@(template.IsDesigned ? "1" : null)">
                                         @(template.IsSystemTemplate ? "Sistem" : "Özel") - @template.TemplateName
@@ -178,7 +171,7 @@
                             <label class="form-label">Konu</label>
                             <input name="subject"
                                    id="subjectInput"
-                                   class="form-control"
+                                   class="form-control" maxlength="300" required
                                    placeholder="Mail konusu" />
                         </div>
 
@@ -187,9 +180,10 @@
                             <textarea name="body"
                                       id="bodyInput"
                                       class="form-control"
-                                      rows="9"
+                                      rows="9" required
                                       placeholder="Mail içeriği"></textarea>
                             <button type="button" class="btn btn-secondary btn-sm mt-2" data-buton-ekle="#bodyInput">Buton ekle</button>
+                            <div class="form-text">{FirmaAdi}, {Il} ve {Ilce} giderken seçtiğiniz firmanın bilgisiyle dolar. Son halini Önizle ile görün.</div>
                         </div>
                     </div>
 
@@ -349,6 +343,7 @@
                 <div class="modal-body">
                     <input type="hidden" name="subject" id="saveTemplateSubject" />
                     <input type="hidden" name="body" id="saveTemplateBody" />
+                    <input type="hidden" name="templateId" id="saveTemplateId" />
 
                     <label class="form-label">Şablon Adı</label>
                     <input name="templateName"
@@ -378,67 +373,26 @@
     </div>
 </div>
 
-<div class="modal fade" id="mailOnizleModal" tabindex="-1" aria-label="Mail önizlemesi" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content fr-modal">
-        <div class="modal-header"><h5 class="modal-title">Firmanın göreceği mail</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
-        <div class="modal-body p-0"><iframe class="mail-onizle" sandbox="" title="Mail önizlemesi"></iframe></div>
-    </div></div>
-</div>
+<partial name="_MailOnizle" />
 
 @section Scripts {
     <script>
-        document.addEventListener("click", async e => {
-            const d = e.target.closest("[data-mail-onizle]");
-            if (!d) return;
-            const veri = new FormData(d.closest("form"));
-            if (veri.has("message")) veri.set("body", veri.get("message")); // toplu gönderim formu
-            const y = await fetch("/mail-sablonlari/onizle", { method: "POST", body: veri });
-            document.querySelector(".mail-onizle").srcdoc = await y.text();
-            bootstrap.Modal.getOrCreateInstance(document.getElementById("mailOnizleModal")).show();
-        });
-    </script>
-    <script>
-        function getLead() {
-            return document.getElementById("leadSelect")?.selectedOptions[0];
-        }
-
-        function replaceVariables(text) {
-            const lead = getLead();
-
-            if (!lead || !text) {
-                return text || "";
-            }
-
-            return text
-                .replaceAll("{FirmaAdi}", lead.dataset.company || "")
-                .replaceAll("{Telefon}", lead.dataset.phone || "")
-                .replaceAll("{Email}", lead.dataset.email || "")
-                .replaceAll("{Adres}", lead.dataset.address || "")
-                .replaceAll("{Il}", lead.dataset.city || "")
-                .replaceAll("{Ilce}", lead.dataset.district || "");
-        }
-
+        // Şablon metni kutuya yazılır. Firma değişince metne dokunulmaz; firma bilgisi gönderirken dolar
         function applyTemplate() {
-            const select = document.getElementById("templateSelect");
-            const selected = select?.selectedOptions[0];
-            const templateIdInput = document.getElementById("templateIdInput");
-            const subjectInput = document.getElementById("subjectInput");
-            const bodyInput = document.getElementById("bodyInput");
-
-            if (!selected || !selected.value) {
-                templateIdInput.value = "";
-                subjectInput.value = "";
-                bodyInput.value = "";
-                return;
+            const select = document.getElementById("templateSelect"), secili = select?.selectedOptions[0];
+            if (!secili) return;
+            const konu = document.getElementById("subjectInput"), metin = document.getElementById("bodyInput");
+            const elle = metin.value.trim() && metin.value !== metin.dataset.sablon;
+            if (secili.value || !elle) {
+                konu.value = secili.dataset.subject || "";
+                metin.value = secili.dataset.body || "";
             }
-
-            templateIdInput.value = selected.value;
-            subjectInput.value = replaceVariables(selected.dataset.subject || "");
-            bodyInput.value = replaceVariables(selected.dataset.body || "");
+            metin.dataset.sablon = metin.value;
+            document.getElementById("templateIdInput").value = secili.value;
         }
 
         document.getElementById("templateSelect")?.addEventListener("change", applyTemplate);
-        document.getElementById("leadSelect")?.addEventListener("change", applyTemplate);
+        applyTemplate();
 
         document.getElementById("bulkTarget")?.addEventListener("change", function (e) {
             document.getElementById("bulkStatus").hidden = e.target.value !== "status";
@@ -461,15 +415,10 @@
         const saveTemplateModal = document.getElementById("saveTemplateModal");
 
         saveTemplateModal?.addEventListener("show.bs.modal", function () {
-            // Şablon başka firmalara da gideceği için seçili firmanın adı değişkene çevrilir
-            const company = getLead()?.dataset.company;
-            const general = id => {
-                const text = document.getElementById(id)?.value || "";
-                return company ? text.replaceAll(company, "{FirmaAdi}") : text;
-            };
-            const subject = general("subjectInput");
-            const body = general("bodyInput");
+            const subject = document.getElementById("subjectInput")?.value || "";
+            const body = document.getElementById("bodyInput")?.value || "";
 
+            document.getElementById("saveTemplateId").value = document.getElementById("templateIdInput")?.value || "";
             document.getElementById("saveTemplateSubject").value = subject;
             document.getElementById("saveTemplateBody").value = body;
 

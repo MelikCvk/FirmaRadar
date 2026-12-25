@@ -39,7 +39,7 @@ namespace FirmaRadar.Controllers
                 x.TenantId == tenantId);
         }
 
-        public IActionResult Index(int? firma = null)
+        public IActionResult Index(int? firma = null, int? sablon = null)
         {
             var leads = GetAuthorizedLeads().Where(x => !string.IsNullOrEmpty(x.Email));
 
@@ -49,9 +49,10 @@ namespace FirmaRadar.Controllers
                 .ToList();
 
             ViewBag.Firma = firma;
+            ViewBag.Sablon = sablon;
             ViewBag.Statuses = LeadStatuses.All;
             ViewBag.Templates = GetAuthorizedTemplates().AsNoTracking()
-                .OrderByDescending(x => x.IsSystemTemplate)
+                .OrderBy(x => x.IsSystemTemplate) // kendi şablonları önce
                 .ThenByDescending(x => x.CreatedAt)
                 .ToList();
 

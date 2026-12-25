@@ -93,7 +93,11 @@ else
                                 }
                                 else
                                 {
-                                    <span class="fr-status fr-status-customer">@(isSuperAdmin && item.TenantId == null ? "Ürün" : "Firma")</span>
+                                    <span class="fr-status @(isSuperAdmin && item.TenantId != null ? "fr-status-default" : "fr-status-customer")">@(!isSuperAdmin ? "Kendi şablonum" : item.TenantId == null ? "Benim" : "Müşteri")</span>
+                                    @if (isSuperAdmin && item.Tenant != null)
+                                    {
+                                        <div class="small text-muted">@item.Tenant.CompanyName</div>
+                                    }
                                 }
                             </td>
 
@@ -136,10 +140,15 @@ else
 
                             <td>
                                 <div class="d-flex gap-1 flex-wrap">
+                                    @if (item.IsActive && !isHiddenForTenant && (item.IsSystemTemplate || !isSuperAdmin || item.TenantId == null))
+                                    {
+                                        <a asp-controller="Mail" asp-action="Index" asp-route-sablon="@item.Id" class="btn btn-primary btn-sm">Kullan</a>
+                                    }
+                                    <button type="button" data-mail-onizle data-sablon="@item.Id" class="btn btn-secondary btn-sm">Önizle</button>
                                     <button form="denemeForm" name="id" value="@item.Id" class="btn btn-secondary btn-sm">Deneme gönder</button>
                                     @if (item.IsSystemTemplate && !isSuperAdmin)
                                     {
-                                        <form asp-action="Copy" asp-route-id="@item.Id" method="post"><button class="btn btn-primary btn-sm">Kopyala ve düzenle</button></form>
+                                        <form asp-action="Copy" asp-route-id="@item.Id" method="post"><button class="btn btn-secondary btn-sm">Kopyala ve düzenle</button></form>
                                     }
 
                                     @if (item.IsSystemTemplate && !isSuperAdmin)
@@ -192,3 +201,5 @@ else
         </div>
     </div>
 }
+
+<partial name="_MailOnizle" />

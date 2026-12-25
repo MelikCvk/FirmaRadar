@@ -38,7 +38,9 @@ namespace FirmaRadar.Controllers
             var tenantId = CurrentTenantId();
 
             var templates = GetAuthorizedTemplates()
-                .OrderByDescending(x => x.IsSystemTemplate)
+                .Include(x => x.Tenant)
+                .OrderBy(x => x.TenantId != null && x.TenantId != tenantId) // yöneticide müşterilerin şablonları en altta
+                .ThenBy(x => x.IsSystemTemplate)
                 .ThenByDescending(x => x.CreatedAt)
                 .ToList();
 
@@ -89,14 +91,26 @@ namespace FirmaRadar.Controllers
             return RedirectToAction("Index");
         }
 
-        /// <summary>Mail ekranında yazılan metni şablon olarak saklar.</summary>
+        /// <summary>Mail ekranında yazılan metni şablon olarak saklar. Seçili şablon tasarımlıysa logosu, rengi, görseli ve düğmesi de gelir.</summary>
         [HttpPost]
-        public IActionResult CreateFromMail(MailTemplate template)
+        public IActionResult CreateFromMail(MailTemplate template, int? templateId)
         {
-            template.IsSystemTemplate = IsSuperAdmin();
-            if (ModelState.IsValid) Create(template);
-            else TempData["Error"] = "Şablon adı, konu ve mesaj zorunludur.";
-            return RedirectToAction("Index", "Mail");
+            if (!ModelState.IsValid)
+            {
+                TempData["Error"] = "Şablon adı, konu ve mesaj zorunludur.";
+                return RedirectToAction("Index", "Mail");
+            }
+
+            template.IsSystemTemplate = false;
+            if (templateId != null && GetAuthorizedTemplates().FirstOrDefault(x => x.Id == templateId && x.IsDesigned) is { } design)
+            {
+                (template.IsDesigned, template.BrandName, template.Heading, template.Color) = (true, design.BrandName, design.Heading, design.Color);
+                (template.LogoUrl, template.ImageUrl, template.ButtonText, template.ButtonUrl) = (design.LogoUrl, design.ImageUrl, design.ButtonText, design.ButtonUrl);
+            }
+
+            Create(template);
+            if (template.Id == 0) TempData["Error"] = "Şablon kaydedilemedi: " + MailDesign.Validate(template);
+            return RedirectToAction("Index", "Mail", template.Id == 0 ? null : new { sablon = template.Id });
         }
 
         [HttpGet]
@@ -192,16 +206,19 @@ namespace FirmaRadar.Controllers
 
         private static readonly Lead Sample = new() { CompanyName = "Örnek Firma", Phone = "0216 000 00 00", Email = "info@ornek.com", City = "İstanbul", District = "Kadıköy", Address = "Örnek Mah." };
 
-        /// <summary>Yazılmakta olan şablonun önizlemesi. templateId verilirse tasarım kayıtlı şablondan, metin formdan gelir (Mail ekranı).</summary>
+        /// <summary>Yazılmakta olan şablonun önizlemesi. templateId verilirse tasarım kayıtlı şablondan gelir; metin formda yoksa o da. leadId verilirse o firmanın bilgileriyle dolar.</summary>
         [HttpPost]
-        public IActionResult Preview(MailTemplate template, int? templateId, [FromServices] UnsubscribeLinks links, [FromServices] SiteSettings settings)
+        public IActionResult Preview(MailTemplate template, int? templateId, int? leadId, [FromServices] UnsubscribeLinks links, [FromServices] SiteSettings settings)
         {
             ModelState.Clear();
-            var body = MessageSender.Fill(MailDesign.FillWhatsApp(template.Body ?? "", CurrentTenantId() == null ? settings.WhatsAppAdresi : null), Sample);
-            if (templateId != null) template = GetAuthorizedTemplates().FirstOrDefault(x => x.Id == templateId) ?? template;
+            var tenantId = CurrentTenantId();
+            var lead = leadId == null ? Sample : _context.Leads.AsNoTracking().FirstOrDefault(x => x.Id == leadId && x.TenantId == tenantId) ?? Sample;
+            var saved = templateId == null ? null : GetAuthorizedTemplates().FirstOrDefault(x => x.Id == templateId);
+            var body = MessageSender.Fill(MailDesign.FillWhatsApp((Request.Form.ContainsKey("body") ? template.Body : saved?.Body) ?? "", tenantId == null ? settings.WhatsAppAdresi : null), lead);
+            template = saved ?? template;
 
             var html = template.IsDesigned
-                ? MailDesign.Render(template, MessageSender.Fill(template.Heading ?? "", Sample), body, "Gönderen adınız", links.SiteUrl(Request))
+                ? MailDesign.Render(template, MessageSender.Fill(template.Heading ?? "", lead), body, "Gönderen adınız", links.SiteUrl(Request))
                 : "<div style=\"padding:24px;background:#fff;font:16px/1.6 system-ui,sans-serif\">" + MailDesign.Plain(body) + "</div>";
             return Content(MailDesign.Page(html, "<p style=\"font-size:12px;color:#6b7480\">Bu e-postayı … gönderdi. Bir daha almak istemiyorsanız listeden çıkabilirsiniz.</p>"), "text/html; charset=utf-8");
         }

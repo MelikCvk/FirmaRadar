@@ -203,6 +203,16 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         await t.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/deneme", ("id", $"{s.Id}"), ("to", "yabanci@ornek.com"));
         Assert.Equal(eposta, o.Mailler[3].To.Mailboxes.Single().Address); // müşteri başkasına deneme yollayamaz
         Assert.Contains("Birinci", await (await t.GonderSayfadan("/mail", "/mail-sablonlari/onizle", ("templateId", $"{s.Id}"), ("body", s.Body))).Content.ReadAsStringAsync());
+        // Listeden önizleme: metin de kayıtlı şablondan gelir. Firma verilirse onun adıyla dolar, başkasının firması kullanılmaz
+        Assert.Contains("Birinci", await (await t.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/onizle", ("templateId", $"{s.Id}"))).Content.ReadAsStringAsync());
+        var (_, yabanci, _) = await o.MusteriAsync();
+        foreach (var (no, ad) in new[] { (o.Firma(id, "Bizim Kafe"), "Bizim Kafe"), (o.Firma(yabanci, "Yabancı Kafe"), "Örnek Firma") })
+            Assert.Contains($"[{ad}]", WebUtility.HtmlDecode(await (await t.GonderSayfadan("/mail", "/mail-sablonlari/onizle", ("leadId", $"{no}"), ("body", "[{FirmaAdi}]"))).Content.ReadAsStringAsync()));
+        // Mail ekranından kaydedilen kopya tasarımını korur
+        await t.GonderSayfadan("/mail", "/mail-sablonlari/mailden", ("templateId", $"{s.Id}"), ("templateName", "Yeni hali"), ("subject", "K"), ("body", "Yeni metin"));
+        var yeni = o.Db(d => d.MailTemplates.Single(x => x.TenantId == id && x.TemplateName == "Yeni hali"));
+        Assert.Equal((true, s.Heading, s.Color, s.ButtonUrl, "Yeni metin", false), (yeni.IsDesigned, yeni.Heading, yeni.Color, yeni.ButtonUrl, yeni.Body, yeni.IsSystemTemplate));
+        Assert.Matches($"value=\"{yeni.Id}\" selected", await t.Oku($"/mail?sablon={yeni.Id}"));
     }
 
     [Fact]

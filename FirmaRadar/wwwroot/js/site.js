@@ -41,3 +41,17 @@ document.addEventListener("click", e => {
     m.focus(); m.setSelectionRange(once.length - 16, once.length + adres.length);
     m.dispatchEvent(new Event("input", { bubbles: true }));
 });
+
+// Mail önizleme penceresi (Views/Shared/_MailOnizle.cshtml)
+document.addEventListener("click", async e => {
+    const d = e.target.closest("[data-mail-onizle]");
+    if (!d) return;
+    const veri = d.dataset.sablon ? new FormData() : new FormData(d.closest("form"));
+    if (d.dataset.sablon) veri.set("templateId", d.dataset.sablon);
+    if (veri.has("message")) veri.set("body", veri.get("message")); // toplu gönderim formu
+    if (!veri.has("__RequestVerificationToken")) veri.set("__RequestVerificationToken", document.querySelector("[name=__RequestVerificationToken]")?.value || "");
+    let html = "<p style='font:16px sans-serif;padding:24px'>Önizleme açılamadı. Sayfayı yenileyip tekrar deneyin.</p>";
+    try { const y = await fetch("/mail-sablonlari/onizle", { method: "POST", body: veri }); if (y.ok && !y.redirected) html = await y.text(); } catch { }
+    document.querySelector(".mail-onizle").srcdoc = html;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("mailOnizleModal")).show();
+});
