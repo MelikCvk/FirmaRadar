@@ -323,11 +323,11 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         Assert.Equal(("Yeni", "Skip"), o.Db(d => d.Leads.Where(x => x.Id == a).AsEnumerable().Select(x => (x.Status, x.WhatsAppResult!)).Single()));
         await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "geri"));
 
-        // Cevap veren görüşüldüye geçer; bağlantılar yalnızca ikinci mesajdadır
+        // Cevap veren görüşüldüye geçer; yöneticinin her mesajında inceleme bağlantısı var
         await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "gonderildi"));
         await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "cevap"));
         Assert.Equal("Görüşüldü", o.Db(d => d.Leads.Single(x => x.Id == a).Status));
-        foreach (var d in FirmaRadar.Helpers.WhatsAppMesajlari.Konular(true).SelectMany(x => x.Durumlar)) Assert.Equal(d.Site == null, d.Metin.Contains("https://"));
+        foreach (var d in FirmaRadar.Helpers.WhatsAppMesajlari.Konular(true).SelectMany(x => x.Durumlar)) Assert.Contains("https://", d.Metin);
         await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "geri"));
 
         // Başkasının firması işaretlenemez
