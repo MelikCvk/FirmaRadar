@@ -145,6 +145,9 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     await m.fill("#Heading", "Yeni başlık"); await m.waitForFunction(() => document.querySelector("#sablonOnizleme").srcdoc.includes("Yeni ba")); await m.screenshot({ path: shot + "/sablon-duzenle.png" });
     await m.setViewportSize({ width: 390, height: 780 }); await m.screenshot({ path: shot + "/sablon-duzenle-cep.png", fullPage: true }); bekle("şablon düzenleme cepte taşmıyor", await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await m.setViewportSize({ width: 1366, height: 850 });
     await m.click("#sablonForm button[type=submit]"); bekle("şablon kaydı", (await yazi(m)).includes("güncellendi"));
+    // İletim testi: burada mail sunucusu yok; ulaşılamadığını ve nedenini yazmalı
+    await m.goto(B + "/mail-sablonlari"); await m.click("text=Mail ulaşmıyor mu?"); await m.click("button[formaction$='iletim-testi']"); await m.waitForSelector("#iletimSonuc"); const iletim = await m.innerText("#iletimSonuc"); bekle("iletim testi nedeni yazar", /1\. kısa düz yazı: GÖNDERİLEMEDİ\. Mail sunucusuna bağlanılamadı/.test(iletim));
+    await m.screenshot({ path: shot + "/iletim.png" }); await m.setViewportSize({ width: 390, height: 780 }); await m.screenshot({ path: shot + "/iletim-cep.png" }); await m.setViewportSize({ width: 1366, height: 850 });
     // Şablon listesi: önizle, kullan; firma değişince yazı durur; kaydedilen kopya tasarımlı kalır
     const cerceve = () => m.getAttribute(".mail-onizle", "srcdoc");
     await m.goto(B + "/mail-sablonlari"); const satir = m.locator("tbody tr", { hasText: "QR Menü Tanıtımı" }).first();

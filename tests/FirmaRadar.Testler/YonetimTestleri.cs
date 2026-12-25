@@ -281,6 +281,16 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
     }
 
     [Fact]
+    public void Geri_donen_mailin_nedeni_okunur()
+    {
+        static BounceReader.Bounce Oku(string ham) => BounceReader.Parse(MimeKit.MimeMessage.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(ham.ReplaceLineEndings("\r\n")))));
+        var x = Oku("From: MAILER-DAEMON@test.co\nContent-Type: multipart/report; report-type=delivery-status; boundary=b\n\n--b\nContent-Type: text/plain\n\nOlmadi\n--b\nContent-Type: message/delivery-status\n\nReporting-MTA: dns; test.co\n\nFinal-Recipient: rfc822; ali@gmail.com\nStatus: 5.7.26\nDiagnostic-Code: smtp; 550 5.7.26 Unauthenticated\n\n--b--\n");
+        Assert.Equal(("ali@gmail.com", "550 5.7.26 Unauthenticated"), (x.Recipient, x.Reason));
+        x = Oku("From: postmaster@test.co\nContent-Type: text/plain\n\nMail gitmedi: veli@firma.com\nRemote said: 554 Message rejected as spam\nBitti");
+        Assert.Equal(("veli@firma.com", "Remote said: 554 Message rejected as spam"), (x.Recipient, x.Reason));
+    }
+
+    [Fact]
     public async Task Yonetici_kendi_mailinden_yalniz_kendi_firmalarina_gonderir()
     {
         await using var o = new Ortam();
@@ -296,8 +306,20 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         Assert.Single(o.Mailler);
         await y.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/deneme", ("id", $"{ilk}"), ("to", "ben@gmail.com"));
         Assert.Equal("ben@gmail.com", o.Mailler[1].To.Mailboxes.Single().Address);
-        Assert.Contains("ben@gmail.com", await y.Oku("/mail-sablonlari"));
+        var liste = await y.Oku("/mail-sablonlari");
+        Assert.Contains("ben@gmail.com", liste);
+        Assert.Contains("sira-no-1", liste); // sunucunun yanıtı görünür
         o.Mailler.RemoveAt(1);
+
+        // İletim testi: düz yazıdan tam tasarıma 4 mail; görsel yalnızca sonuncuda
+        await y.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/iletim-testi", ("to", "ben@gmail.com"));
+        Assert.Equal([false, false, false, true], o.Mailler.Skip(1).Select(x => x.HtmlBody?.Contains("<img") ?? false));
+        Assert.Contains("4. tam tasarım: sunucu kabul etti", WebUtility.HtmlDecode(await y.Oku("/mail-sablonlari")));
+        o.MailHatasi = "550 reddedildi";
+        await y.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/iletim-testi", ("to", "ben@gmail.com"));
+        Assert.Contains("GÖNDERİLEMEDİ. 550 reddedildi", WebUtility.HtmlDecode(await y.Oku("/mail-sablonlari")));
+        o.MailHatasi = null;
+        o.Mailler.RemoveRange(1, 4);
         // Şifre sayfaya yazılmaz, veritabanında açık durmaz; boş bırakınca silinmez
         await y.Gonder("/ayarlar/mail", ("SmtpHost", "mail.test.co"), ("SmtpPort", "465"), ("MailAddress", "tanitim@test.co"), ("MailPassword", ""), ("SenderName", "Tanıtım"));
         Assert.DoesNotContain("gizli-1", await y.Oku("/ayarlar/mail"));

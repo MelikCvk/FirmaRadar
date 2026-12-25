@@ -103,11 +103,11 @@ public class Ortam : WebApplicationFactory<Program>
 
 public class SahtePosta(Ortam o) : EmailService
 {
-    public override Task SendAsync(TenantMailSetting setting, MimeMessage message)
+    public override Task<string> SendAsync(TenantMailSetting setting, MimeMessage message)
     {
         if (o.MailHatasi != null) throw new InvalidOperationException(o.MailHatasi);
         lock (o.Mailler) o.Mailler.Add(message);
-        return Task.CompletedTask;
+        return Task.FromResult("250 Ok: sira-no-1");
     }
 }
 

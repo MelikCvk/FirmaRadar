@@ -242,11 +242,88 @@ namespace FirmaRadar.Controllers
                 var site = links.SiteUrl(Request);
                 try
                 {
-                    await email.SendAsync(setting, EmailService.BuildMessage(setting, recipient, "[Deneme] " + MessageSender.Fill(template.Subject, Sample),
+                    var answer = await email.SendAsync(setting, EmailService.BuildMessage(setting, recipient, "[Deneme] " + MessageSender.Fill(template.Subject, Sample),
                         MessageSender.Fill(MailDesign.FillWhatsApp(template.Body, tenantId == null ? settings.WhatsAppAdresi : null), Sample), site, template, MessageSender.Fill(template.Heading ?? "", Sample), site));
-                    TempData["Success"] = $"{template.TemplateName}: {setting.MailAddress} adresinden {recipient} adresine gönderildi. Görünmüyorsa spam klasörüne bakın.";
+                    TempData["Success"] = $"{template.TemplateName}: {setting.MailAddress} adresinden {recipient} adresine gönderildi. Sunucunun yanıtı: {answer}";
                 }
                 catch (Exception ex) { TempData["Error"] = "Deneme maili gönderilemedi: " + EmailService.Explain(ex); }
+            }
+
+            return RedirectToAction("Index");
+        }
+
+        /// <summary>
+        /// Aynı adrese düz yazıdan tam tasarıma dört mail yollar. Hangisinin ulaşmadığı, maili neyin durdurduğunu gösterir.
+        /// </summary>
+        [HttpPost]
+        public async Task<IActionResult> DeliveryTest(string? to, [FromServices] MessageSender sender, [FromServices] EmailService email, [FromServices] UnsubscribeLinks links, [FromServices] AttemptLimiter limiter, [FromServices] SiteSettings settings)
+        {
+            var tenantId = CurrentTenantId();
+            var key = $"iletim-testi:{tenantId}";
+            var template = await GetAuthorizedTemplates().Where(x => x.IsDesigned && x.IsActive && (x.TenantId == tenantId || x.IsSystemTemplate))
+                .OrderByDescending(x => x.ImageUrl != null).ThenBy(x => x.Id).FirstOrDefaultAsync();
+
+            if (template == null) TempData["Error"] = "Test için tasarımlı bir şablon gerekiyor.";
+            else if (await sender.MailSettingAsync(tenantId) is not { } setting) TempData["Error"] = MessageSender.NoMailSetting;
+            else if (limiter.IsBlocked(key, 5)) TempData["Error"] = "Bir saat içinde en çok 5 iletim testi yapabilirsiniz.";
+            else if (await sender.TestRecipientAsync(HttpContext.Session.GetInt32("UserId"), tenantId, to) is not { } recipient) TempData["Error"] = "Test için geçerli bir e-posta adresi yazın.";
+            else
+            {
+                TempData["DenemeAdres"] = recipient;
+                limiter.Hit(key, TimeSpan.FromHours(1));
+                var site = links.SiteUrl(Request);
+                var body = MessageSender.Fill(MailDesign.FillWhatsApp(template.Body, tenantId == null ? settings.WhatsAppAdresi : null), Sample);
+                var heading = MessageSender.Fill(template.Heading ?? "", Sample);
+                MimeKit.MimeMessage Mail(int no, string kind, MailTemplate? design) => EmailService.BuildMessage(setting, recipient, $"İletim testi {no}/4: {kind}", body, site, design, heading, site);
+
+                var steps = new List<(string Kind, Func<MimeKit.MimeMessage> Build)>
+                {
+                    ("kısa düz yazı", () => EmailService.BuildSystemMessage(setting, recipient, "İletim testi 1/4: kısa düz yazı", "Bu mail ulaştıysa hesabınız mail gönderebiliyor.")),
+                    ("tasarımsız metin", () => Mail(2, "tasarımsız metin", null)),
+                    ("tasarımlı, görselsiz", () => { var (logo, image) = (template.LogoUrl, template.ImageUrl); (template.LogoUrl, template.ImageUrl) = (null, null); var m = Mail(3, "tasarımlı, görselsiz", template); (template.LogoUrl, template.ImageUrl) = (logo, image); return m; }),
+                    ("tam tasarım", () => Mail(4, "tam tasarım", template))
+                };
+
+                var lines = new List<string> { $"{DateTime.Now:dd.MM.yyyy HH:mm} · {setting.MailAddress} adresinden {recipient} adresine" };
+                foreach (var (kind, build) in steps)
+                {
+                    var no = lines.Count;
+                    try { lines.Add($"{no}. {kind}: sunucu kabul etti ({await email.SendAsync(setting, build())})"); }
+                    catch (Exception ex)
+                    {
+                        lines.Add($"{no}. {kind}: GÖNDERİLEMEDİ. {EmailService.Explain(ex)}");
+                        if (ex is MailKit.Security.AuthenticationException or System.Net.Sockets.SocketException or TimeoutException or MailKit.Security.SslHandshakeException) break; // diğerleri de aynı yerde takılır
+                    }
+                }
+
+                TempData["Iletim"] = string.Join("\n", lines);
+            }
+
+            return RedirectToAction("Index");
+        }
+
+        /// <summary>Gönderen kutusuna düşen "teslim edilemedi" bildirimleri ve nedenleri.</summary>
+        [HttpPost]
+        public async Task<IActionResult> Bounces([FromServices] MessageSender sender, [FromServices] BounceReader reader, [FromServices] AttemptLimiter limiter)
+        {
+            var tenantId = CurrentTenantId();
+            var key = $"geri-donen:{tenantId}";
+
+            if (await sender.MailSettingAsync(tenantId) is not { } setting) TempData["Error"] = MessageSender.NoMailSetting;
+            else if (limiter.IsBlocked(key, 20)) TempData["Error"] = "Çok sık denediniz. Bir saat sonra tekrar bakın.";
+            else
+            {
+                limiter.Hit(key, TimeSpan.FromHours(1));
+                try
+                {
+                    using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(40));
+                    var bounces = await reader.ReadAsync(setting, limit.Token);
+                    // Bildirim TempData çerezine sığsın diye son 5 tanesi
+                    TempData["Iletim"] = bounces.Count == 0
+                        ? $"Son 7 günde {setting.MailAddress} kutusuna geri dönen mail bildirimi düşmemiş."
+                        : $"Son 7 günde geri dönen {bounces.Count} mail:\n" + string.Join("\n", bounces.Take(5).Select(x => $"{x.Date.LocalDateTime:dd.MM HH:mm} · {x.Recipient}: {x.Reason}"));
+                }
+                catch (Exception ex) { TempData["Error"] = "Gönderen kutusu okunamadı: " + EmailService.Explain(ex); }
             }
 
             return RedirectToAction("Index");

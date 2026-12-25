@@ -66,8 +66,8 @@ namespace FirmaRadar.Controllers
                 limiter.Hit(key, TimeSpan.FromHours(1));
                 try
                 {
-                    await email.SendAsync(mail, EmailService.BuildSystemMessage(mail, recipient, "Deneme maili", "Mail ayarlarınız çalışıyor. Firmalara gönderime başlayabilirsiniz."));
-                    TempData["Success"] = $"Kaydedildi. Deneme maili {mail.MailAddress} adresinden {recipient} adresine gönderildi. Görünmüyorsa spam klasörüne bakın.";
+                    var answer = await email.SendAsync(mail, EmailService.BuildSystemMessage(mail, recipient, "Deneme maili", "Mail ayarlarınız çalışıyor. Firmalara gönderime başlayabilirsiniz."));
+                    TempData["Success"] = $"Kaydedildi. Deneme maili {mail.MailAddress} adresinden {recipient} adresine gönderildi. Sunucunun yanıtı: {answer}";
                     return;
                 }
                 catch (Exception ex) { error = EmailService.Explain(ex); }

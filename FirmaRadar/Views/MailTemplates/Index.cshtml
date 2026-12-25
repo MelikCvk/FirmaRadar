@@ -28,6 +28,22 @@
             }
         </form>
         <p class="form-text mb-0">@(isSuperAdmin ? "Örneğin kendi Gmail adresiniz. Aşağıda bir şablonun \"Deneme gönder\" düğmesine basın." : $"\"Deneme gönder\" düğmesi şablonu {ViewBag.TestTo} adresinize yollar.")</p>
+        <details class="mt-3" open="@(TempData.Peek("Iletim") != null)">
+            <summary><strong>Mail ulaşmıyor mu?</strong></summary>
+            @if (TempData["Iletim"] is string iletim)
+            {
+                <div class="alert alert-light border mt-3 mb-0 small" id="iletimSonuc" style="white-space:pre-line;overflow-wrap:anywhere">@iletim</div>
+            }
+            <ol class="small mt-3 mb-3">
+                <li><b>İletim testi yap</b>: düz yazıdan tam tasarıma numaralı 4 mail gider.</li>
+                <li>Birkaç dakika sonra Gmail'de <b>in:anywhere "İletim testi"</b> diye arayın; spam ve Tanıtımlar da taranır. Gelmeyen numara sorunun yerini gösterir.</li>
+                <li><b>Geri dönenleri göster</b>: karşı taraf maili reddettiyse nedeni burada yazar. Gönderen kutunuzda yalnızca bu bildirimler okunur.</li>
+            </ol>
+            <div class="d-flex flex-wrap gap-2">
+                <button form="denemeForm" formaction="/mail-sablonlari/iletim-testi" class="btn btn-primary btn-sm">İletim testi yap</button>
+                <form method="post" action="/mail-sablonlari/geri-donenler">@Html.AntiForgeryToken()<button class="btn btn-secondary btn-sm">Geri dönenleri göster</button></form>
+            </div>
+        </details>
     </div>
 </div>
 

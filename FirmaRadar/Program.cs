@@ -73,6 +73,7 @@ builder.Services.AddSingleton<GoogleQuota>();
 builder.Services.AddScoped<GooglePlacesService>();
 builder.Services.AddScoped<LimitService>();
 builder.Services.AddScoped<EmailService>();
+builder.Services.AddScoped<BounceReader>();
 builder.Services.AddScoped<SmsProviderFactory>();
 
 builder.Services.AddDistributedMemoryCache();

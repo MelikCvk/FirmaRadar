@@ -80,7 +80,8 @@ namespace FirmaRadar.Services
             _ => Text.Cut(ex.Message, 300) ?? "Bilinmeyen hata"
         };
 
-        public virtual async Task SendAsync(TenantMailSetting setting, MimeMessage message)
+        /// <summary>Sunucunun kabul yanıtını döndürür; barındırma firması maili bu yanıttaki numarayla bulur.</summary>
+        public virtual async Task<string> SendAsync(TenantMailSetting setting, MimeMessage message)
         {
             if (!AllowedPorts.Contains(setting.SmtpPort))
                 throw new InvalidOperationException("SMTP portu 587, 465, 2525 veya 25 olmalı.");
@@ -96,8 +97,9 @@ namespace FirmaRadar.Services
                 : setting.MailPassword;
 
             await smtp.AuthenticateAsync(setting.MailAddress, password);
-            await smtp.SendAsync(new MailKit.SendRequest(message));
+            var answer = await smtp.SendAsync(new MailKit.SendRequest(message));
             await smtp.DisconnectAsync(true);
+            return Text.Cut(answer.ResponseText?.Trim(), 200) ?? "";
         }
     }
 }

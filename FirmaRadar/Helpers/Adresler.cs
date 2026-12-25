@@ -51,6 +51,8 @@ namespace FirmaRadar.Helpers
             ("mail-sablonlari/ekle", "MailTemplates/Create"),
             ("mail-sablonlari/onizle", "MailTemplates/Preview"),
             ("mail-sablonlari/deneme/{id?}", "MailTemplates/Test"),
+            ("mail-sablonlari/iletim-testi", "MailTemplates/DeliveryTest"),
+            ("mail-sablonlari/geri-donenler", "MailTemplates/Bounces"),
             ("mail-sablonlari/kopyala/{id?}", "MailTemplates/Copy"),
             ("mail-sablonlari/mailden", "MailTemplates/CreateFromMail"),
             ("mail-sablonlari/duzenle/{id?}", "MailTemplates/Edit"),
