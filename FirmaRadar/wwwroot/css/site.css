@@ -2887,7 +2887,7 @@ a:hover {
     .fr-kartli td.fr-ilk::before { content: none; }
     .fr-kartli td.fr-tam::before { display: block; margin-bottom: 6px; }
     .fr-kartli td.fr-bos { display: none; }
-    .fr-kartli td .btn { flex: 1; }
+    .fr-kartli td .btn { flex: 1 1 auto; white-space: nowrap; }
     /* Arama sonuçları: "hepsini seç" kutusu kalsın */
     .fr-kartli thead:has(input) { display: block; }
     .fr-kartli thead:has(input) th { display: none; }
