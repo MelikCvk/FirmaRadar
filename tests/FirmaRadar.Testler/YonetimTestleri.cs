@@ -285,29 +285,33 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
     {
         await using var o = new Ortam();
         var (t, id, _) = await o.MusteriAsync();
+        async Task<string> Sira(string yol) => (await t.Oku(yol)).Split("id=\"waGecmis\"")[0]; // geçmişteki "Cevap verdi" bağlantıları hariç
         var (baska, baskaId, _) = await o.MusteriAsync();
-        var a = o.Firma(id, "Ali'nin Kafesi", "0532 111 22 33");
-        o.Firma(id, "Ayni Numara", "+90 532 111 22 33");
-        o.Firma(id, "Sabit Hat", "0216 111 22 33");
-        var c = o.Firma(id, "Can Lokanta", "0533 111 22 33");
-        o.Firma(baskaId, "Yabanci Firma", "0534 111 22 33");
+        var a = o.Firma(id, "Ali'nin Kafesi", "0532 111 22 33", null);
+        o.Firma(id, "Ayni Numara", "+90 532 111 22 33", null);
+        o.Firma(id, "Sabit Hat", "0216 111 22 33", null);
+        var c = o.Firma(id, "Can Lokanta", "0533 111 22 33", null);
+        o.Firma(id, "Epostali Firma", "0535 111 22 33");
+        o.Firma(baskaId, "Yabanci Firma", "0534 111 22 33", null);
 
         var sayfa = WebUtility.HtmlDecode(await t.Oku("/whatsapp"));
         Assert.Contains("Can Lokanta", sayfa);
         Assert.Contains("https://wa.me/905331112233", sayfa);
         Assert.DoesNotContain("Sabit Hat", sayfa);
+        Assert.DoesNotContain("Epostali Firma", sayfa); // e-postası olana mail gider
+        Assert.Contains("Epostali Firma", await t.Oku("/whatsapp?kim=hepsi"));
         Assert.DoesNotContain("Yabanci Firma", sayfa);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(sayfa, "href=\"https://wa.me/905321112233")); // aynı numara bir kez
 
         await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "gonderildi"));
         Assert.Equal(("WhatsApp Yazıldı", "Sent"), o.Db(d => d.Leads.Where(x => x.Id == a).AsEnumerable().Select(x => (x.Status, x.WhatsAppResult!)).Single()));
-        Assert.DoesNotContain("href=\"https://wa.me/905321112233", await t.Oku("/whatsapp"));
-        Assert.Contains("href=\"https://wa.me/905321112233", await t.Oku($"/whatsapp?firma={a}")); // firma sayfasından yine açılır
+        Assert.DoesNotContain("href=\"https://wa.me/905321112233", await Sira("/whatsapp"));
+        Assert.Contains("href=\"https://wa.me/905321112233", await Sira($"/whatsapp?firma={a}")); // firma sayfasından yine açılır
 
         await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "geri"));
-        Assert.Contains("href=\"https://wa.me/905321112233", await t.Oku("/whatsapp"));
+        Assert.Contains("href=\"https://wa.me/905321112233", await Sira("/whatsapp"));
         await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{c}"), ("sonuc", "istemiyor"));
-        Assert.DoesNotContain("href=\"https://wa.me/905331112233", await t.Oku($"/whatsapp?firma={c}"));
+        Assert.DoesNotContain("href=\"https://wa.me/905331112233", await Sira($"/whatsapp?firma={c}"));
         Assert.NotNull(o.Db(d => d.Leads.Single(x => x.Id == c).UnsubscribedAt));
 
         // Yöneticide üç ayrı durum mesajı var; müşteride QR menü metni yok. "Geç" sıradan düşürür, durumu değiştirmez
@@ -317,6 +321,13 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         Assert.DoesNotContain("urunyok", await t.Oku("/whatsapp"));
         await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "gec"));
         Assert.Equal(("Yeni", "Skip"), o.Db(d => d.Leads.Where(x => x.Id == a).AsEnumerable().Select(x => (x.Status, x.WhatsAppResult!)).Single()));
+        await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "geri"));
+
+        // Cevap veren görüşüldüye geçer; bağlantılar yalnızca ikinci mesajdadır
+        await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "gonderildi"));
+        await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "cevap"));
+        Assert.Equal("Görüşüldü", o.Db(d => d.Leads.Single(x => x.Id == a).Status));
+        foreach (var d in FirmaRadar.Helpers.WhatsAppMesajlari.Konular(true).SelectMany(x => x.Durumlar)) Assert.Equal(d.Site == null, d.Metin.Contains("https://"));
         await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "geri"));
 
         // Başkasının firması işaretlenemez

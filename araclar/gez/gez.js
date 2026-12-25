@@ -157,6 +157,7 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     await m.screenshot({ path: shot + "/wa.png" }); await m.setViewportSize({ width: 390, height: 780 }); await kafe.scrollIntoViewIfNeeded(); await m.screenshot({ path: shot + "/wa-cep.png", fullPage: true }); await m.setViewportSize({ width: 1366, height: 850 });
     await kafe.locator("[data-sonuc=gonderildi]").click(); await kafe.waitFor({ state: "detached" }); bekle("gönderilen sıradan düşer", await m.innerText("#waBugun") === "1");
     await m.reload(); await m.click("#waDurumlar button[data-kod=siteyok]"); bekle("WhatsApp mesajı hatırlanır, geçmiş dolar", await m.inputValue("#waMesaj") === "Merhaba {FirmaAdi}, nasılsınız?" && (await m.innerText("body")).includes("Mavi Kafe"));
+    { const eski = m.locator("#waGecmis li", { hasText: "Mavi Kafe" }); const [acilan] = await Promise.all([m.waitForEvent("popup"), eski.locator("[data-wa-ac]").click()]); await acilan.waitForLoadState(); await acilan.close(); bekle("cevap verene ikinci mesaj", new URL(wa).searchParams.get("text").startsWith("Çok teşekkür ederim.")); await eski.locator("[data-sonuc=cevap]").click(); await m.locator("#waGecmis .fr-status", { hasText: "Görüşüldü" }).waitFor(); }
     // Şablon listesi: önizle, kullan; firma değişince yazı durur; kaydedilen kopya tasarımlı kalır
     const cerceve = () => m.getAttribute(".mail-onizle", "srcdoc");
     await m.goto(B + "/mail-sablonlari"); const satir = m.locator("tbody tr", { hasText: "QR Menü Tanıtımı" }).first();

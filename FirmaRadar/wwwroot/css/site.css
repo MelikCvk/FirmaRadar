@@ -3018,6 +3018,8 @@ img.fr-brand-icon, img.auth-brand-icon { background: none; box-shadow: none; obj
 .wa-secim[hidden] { display: none; }
 .wa-sonuc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .wa-sonuc[hidden] { display: none; }
-#waListe .wa-sonuc { flex-basis: 100%; padding: 10px 12px; border-radius: 10px; background: var(--fr-green-soft); }
+.wa-onay { flex-basis: 100%; padding: 10px 12px; border-radius: 10px; background: var(--fr-green-soft); }
 @media (max-width: 1100px) { .wa-duzen { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .wa-secim { width: 100%; } .wa-liste [data-wa-ac], .wa-liste li > .btn { flex: 1 1 auto; } .wa-sonuc .btn { flex: 1 1 auto; } }
+.wa-suz { display: flex; flex-wrap: wrap; gap: 8px; }
+.wa-suz .form-select { flex: 1 1 200px; width: auto; max-width: 100%; }

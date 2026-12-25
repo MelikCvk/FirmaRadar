@@ -3,36 +3,43 @@ namespace FirmaRadar.Helpers
     /// <summary>WhatsApp ekranındaki örnek mesajlar. Her konuda firmanın durumuna göre ayrı metin vardır.</summary>
     public static class WhatsAppMesajlari
     {
-        /// <param name="Site">true: sitesi olan firmaya, false: olmayana önerilir.</param>
-        public record Durum(string Kod, string Ad, bool Site, string Metin);
+        /// <param name="Site">true: sitesi olan firmaya, false: olmayana önerilen ilk mesaj. null: cevap verene gönderilen ikinci mesaj.</param>
+        public record Durum(string Kod, string Ad, bool? Site, string Metin);
         public record Konu(string Kod, string Ad, Durum[] Durumlar);
 
         private const string Son = "\n\nMüsaitseniz ve ilgilenirseniz, kısaca göstermek için size uygun bir gün ve saat rica ederim. İlgilenmezseniz hiç sorun değil, yazmanız yeterli.";
+        private const string Tesekkur = "Çok teşekkür ederim. ", Zaman = " Size hangi gün ve saat uyar?";
 
         // Yönetici kendi ürünlerini tanıtır; müşterinin ne sattığı bilinmediği için ona genel metin verilir
         public static Konu[] Konular(bool yonetici) => yonetici
             ?
             [
-                Urun("qrmenu", "QR Menü ve web sitesi", "QR menüsü", "QR menünüzü", "QR menünüzü de", "Kafe ve restoranlara QR menü hazırlıyorum, fiyat değişince yeniden bastırmak gerekmiyor.", "web sitesi ve QR menü"),
-                Urun("randevu", "Online randevu ve web sitesi", "online randevusu", "online randevu alabileceğim bir yer", "online randevu sayfanızı da", "İşletmelere online randevu sistemi kuruyorum, müşteriniz boş saati görüp randevusunu kendisi alıyor.", "web sitesi ve online randevu sistemi")
+                Urun("qrmenu", "QR Menü ve web sitesi", "QR menüsü", "QR menünüzü", "QR menünüzü de", "Kafe ve restoranlara QR menü hazırlıyorum, fiyat değişince yeniden bastırmak gerekmiyor.", "web sitesi ve QR menü",
+                    "Örnek menüye buradan bakabilirsiniz:\nhttps://qrmenu.cevikpos.com/ornek-kafe\n\nSizin menünüzle nasıl duracağını 10 dakikada göstereyim."),
+                Urun("randevu", "Online randevu ve web sitesi", "online randevusu", "online randevu alabileceğim bir yer", "online randevu sayfanızı da", "İşletmelere online randevu sistemi kuruyorum, müşteriniz boş saati görüp randevusunu kendisi alıyor.", "web sitesi ve online randevu sistemi",
+                    "Randevu sistemimize buradan bakabilirsiniz:\nhttps://rendy.com.tr\n\nSizin işletmenizde nasıl çalışacağını 10 dakikada göstereyim.")
             ]
             :
             [
                 new("genel", "Genel",
                 [
                     new("sitevar", "Sitesi var", true, "Merhaba, nasılsınız?\n\nWeb sitenizi inceledim. İşinize yarayabileceğini düşündüğüm bir ürünümüz var, kısaca anlatmak isterim." + Son),
-                    new("siteyok", "Sitesi yok", false, "Merhaba, nasılsınız?\n\nİnternette işletmenize denk geldim. İşinize yarayabileceğini düşündüğüm bir ürünümüz var, kısaca anlatmak isterim." + Son)
+                    new("siteyok", "Sitesi yok", false, "Merhaba, nasılsınız?\n\nİnternette işletmenize denk geldim. İşinize yarayabileceğini düşündüğüm bir ürünümüz var, kısaca anlatmak isterim." + Son),
+                    new("cevap", "Cevap verene", null, Tesekkur + "Size özel nasıl olacağını 10 dakikada göstereyim." + Zaman)
                 ])
             ];
 
-        private static Konu Urun(string kod, string ad, string etiket, string goremedim, string ikisi, string isim, string birlikte) => new(kod, ad,
+        private static Konu Urun(string kod, string ad, string etiket, string goremedim, string ikisi, string isim, string birlikte, string tanitim) => new(kod, ad,
         [
             new("urunyok", $"Sitesi var, {etiket} yok", true,
                 $"Merhaba, nasılsınız?\n\nWeb sitenizi incelerken {goremedim} göremedim. Ben bu işle uğraşıyorum. {isim}" + Son),
             new("ikisiyok", "İkisi de yok", false,
                 $"Merhaba, nasılsınız?\n\nİnternette işletmenize denk geldim ama web sitenizi de {ikisi} bulamadım. Ben bu işle uğraşıyorum, işletmelere {birlikte} hazırlıyorum." + Son),
             new("siteyok", "Yalnızca sitesi yok", false,
-                "Merhaba, nasılsınız?\n\nİnternette işletmenize denk geldim ama web sitenizi bulamadım. Ben bu işle uğraşıyorum, işletmelere web sitesi hazırlıyorum." + Son)
+                "Merhaba, nasılsınız?\n\nİnternette işletmenize denk geldim ama web sitenizi bulamadım. Ben bu işle uğraşıyorum, işletmelere web sitesi hazırlıyorum." + Son),
+            new("cevapurun", $"Cevap verene: {etiket.Replace("menüsü", "menü").Replace("randevusu", "randevu")}", null, Tesekkur + tanitim + Zaman),
+            new("cevapsite", "Cevap verene: web sitesi", null,
+                Tesekkur + "Yaptığım işlere buradan bakabilirsiniz:\nhttps://cevikpos.com/web-cozumleri\n\nSizin için nasıl bir site olabileceğini 10 dakikada anlatayım." + Zaman)
         ]);
     }
 }

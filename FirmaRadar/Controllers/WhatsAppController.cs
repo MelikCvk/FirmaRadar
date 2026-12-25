@@ -25,7 +25,7 @@ namespace FirmaRadar.Controllers
             return db.Leads.Where(x => x.TenantId == tenantId);
         }
 
-        public async Task<IActionResult> Index(string? sektor = null, int? firma = null)
+        public async Task<IActionResult> Index(string? sektor = null, int? firma = null, string? kim = null)
         {
             var leads = await Mine().AsNoTracking().Where(x => x.Phone != null && x.Phone != "").OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync();
 
@@ -33,6 +33,12 @@ namespace FirmaRadar.Controllers
             var closed = leads.Where(x => x.WhatsAppAt != null || x.UnsubscribedAt != null).Select(x => Phone.ToMobile(x.Phone)).Where(x => x != null).ToHashSet();
             var queue = leads.Where(x => Phone.ToMobile(x.Phone) is { } no && !closed.Contains(no) && x.Status is not ("Müşteri Oldu" or "İlgilenmedi"))
                 .DistinctBy(x => Phone.ToMobile(x.Phone)).ToList();
+
+            // E-postası olana mail gider; WhatsApp varsayılan olarak yalnızca telefonu olanlar içindir
+            var all = kim == "hepsi";
+            ViewBag.All = all;
+            ViewBag.WithEmail = queue.Count(x => !string.IsNullOrWhiteSpace(x.Email));
+            if (!all) queue = queue.Where(x => string.IsNullOrWhiteSpace(x.Email)).ToList();
 
             ViewBag.Sectors = queue.Where(x => !string.IsNullOrWhiteSpace(x.Sector)).GroupBy(x => x.Sector!).OrderByDescending(x => x.Count()).Select(x => (x.Key, x.Count())).ToList();
             ViewBag.Sector = sektor;
@@ -50,7 +56,7 @@ namespace FirmaRadar.Controllers
             return View(queue.Take(PageSize).ToList());
         }
 
-        /// <summary>sonuc: gonderildi, yok (numarada WhatsApp yok), gec (ürüne ihtiyacı yok), istemiyor, geri (işareti kaldır).</summary>
+        /// <summary>sonuc: gonderildi, yok (numarada WhatsApp yok), gec (ürüne ihtiyacı yok), cevap (cevap verdi, ikinci mesaj gitti), istemiyor, geri (işareti kaldır).</summary>
         [HttpPost]
         public async Task<IActionResult> Result(int id, string? sonuc)
         {
@@ -69,6 +75,10 @@ namespace FirmaRadar.Controllers
                     break;
                 case "gec":
                     (lead.WhatsAppAt, lead.WhatsAppResult) = (DateTime.Now, Skip);
+                    break;
+                case "cevap":
+                    if (lead.UnsubscribedAt != null) return BadRequest();
+                    LeadStatuses.MarkContacted(lead, "Görüşüldü");
                     break;
                 case "istemiyor":
                     lead.UnsubscribedAt ??= DateTime.Now;

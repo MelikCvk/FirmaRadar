@@ -9,6 +9,8 @@
     var secili = ViewBag.Sector as string;
     var toplam = (int)ViewBag.Total;
     var bugun = (int)ViewBag.Today;
+    var hepsi = (bool)ViewBag.All;
+    var epostali = (int)ViewBag.WithEmail;
     var onerilen = FirmaRadar.Controllers.WhatsAppController.DailyAdvice;
     var yonetici = Context.Session.GetString("Role") == "SuperAdmin";
     var konular = FirmaRadar.Helpers.WhatsAppMesajlari.Konular(yonetici);
@@ -17,7 +19,7 @@
 @section PageHeader {
     <div>
         <div class="fr-topbar-title">WhatsApp</div>
-        <div class="fr-topbar-subtitle">Cep numarası olan firmalara kendi hattınızdan, hazır mesajla yazın.</div>
+        <div class="fr-topbar-subtitle">E-postası olmayan, cep numarası olan işletmelere kendi hattınızdan yazın.</div>
     </div>
 }
 
@@ -65,9 +67,13 @@
         <div class="card-body">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h2 class="wa-baslik mb-0">Sıradaki firmalar <span class="text-muted fw-normal">· <span id="waKalan">@toplam</span></span></h2>
-                @if (sektorler.Count > 0)
-                {
-                    <form method="get" action="/whatsapp">
+                <form method="get" action="/whatsapp" class="wa-suz">
+                    <select name="kim" class="form-select" aria-label="Kimler" onchange="this.form.submit()">
+                        <option value="">E-postası olmayanlar</option>
+                        <option value="hepsi" selected="@hepsi">Hepsi (e-postalı @epostali firma dahil)</option>
+                    </select>
+                    @if (sektorler.Count > 0)
+                    {
                         <select name="sektor" class="form-select" aria-label="Sektör" onchange="this.form.submit()">
                             <option value="">Bütün sektörler</option>
                             @foreach (var (ad, adet) in sektorler)
@@ -75,14 +81,14 @@
                                 <option value="@ad" selected="@(ad == secili)">@ad (@adet)</option>
                             }
                         </select>
-                    </form>
-                }
+                    }
+                </form>
             </div>
 
             @if (Model.Count == 0)
             {
                 <div class="text-center text-muted py-4">
-                    <p>Yazılacak firma kalmadı. Firma ararken "Cep telefonu olan" seçeneğini kullanın.</p>
+                    <p>E-postası olmayan, cep numarası kayıtlı yazılacak firma yok. Firma ararken "Cep telefonu olan" seçeneğini kullanın.</p>
                     <a href="/firma-ara" class="btn btn-primary">Firma ara</a>
                 </div>
             }
@@ -111,7 +117,7 @@
                             <select class="form-select form-select-sm wa-secim" aria-label="Bu firmanın durumu" hidden></select>
                             <a class="btn btn-primary btn-sm" data-wa-ac href="https://wa.me/90@(Phone.ToMobile(x.Phone))" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp me-1"></i>WhatsApp'ta aç</a>
                             <button type="button" class="btn btn-secondary btn-sm" data-sonuc="gec">Uygun değil, geç</button>
-                            <div class="wa-sonuc" hidden>
+                            <div class="wa-sonuc wa-onay" hidden>
                                 <span>Gönderdiniz mi?</span>
                                 <button type="button" class="btn btn-primary btn-sm" data-sonuc="gonderildi">Gönderdim</button>
                                 <button type="button" class="btn btn-secondary btn-sm" data-sonuc="yok">Numarada WhatsApp yok</button>
@@ -134,14 +140,29 @@
     <div class="card mt-3">
         <div class="card-body">
             <h2 class="wa-baslik">Son yazılanlar</h2>
-            <ul class="wa-liste">
+            <p class="text-muted small">Cevap veren olursa bağlantılı ikinci mesajı buradan açın; firma "Görüşüldü" durumuna geçer.</p>
+            <ul class="wa-liste" id="waGecmis">
                 @foreach (var x in gecmis)
                 {
-                    <li>
+                    <li data-id="@x.Id" data-no="90@(Phone.ToMobile(x.Phone))" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address">
                         <div class="wa-firma">
                             <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
+                            @if (x.Status is "Görüşüldü" or "Teklif Gönderildi" or "Müşteri Oldu")
+                            {
+                                <span class="fr-status @LeadStatuses.BadgeClass(x.Status)">@x.Status</span>
+                            }
                             <small>@x.WhatsAppAt!.Value.ToString("dd.MM.yyyy HH:mm") · @(x.WhatsAppResult switch { "Sent" => "Yazıldı", "Skip" => "Geçildi", _ => "Numarada WhatsApp yok" })@(x.UnsubscribedAt != null ? " · İleti istemiyor" : "")</small>
                         </div>
+                        @if (x.UnsubscribedAt == null && x.WhatsAppResult == "Sent" && Phone.ToMobile(x.Phone) != null)
+                        {
+                            <select class="form-select form-select-sm wa-secim" aria-label="Cevap verene gidecek mesaj" hidden></select>
+                            <a class="btn btn-primary btn-sm" data-wa-ac href="https://wa.me/90@(Phone.ToMobile(x.Phone))" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp me-1"></i>Cevap verdi</a>
+                            <div class="wa-sonuc wa-onay" hidden>
+                                <span>İkinci mesajı gönderdiniz mi?</span>
+                                <button type="button" class="btn btn-primary btn-sm" data-sonuc="cevap">Gönderdim</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-vazgec>Göndermedim</button>
+                            </div>
+                        }
                         <div class="wa-sonuc">
                             @if (x.UnsubscribedAt == null)
                             {
@@ -176,8 +197,8 @@
                 konu = k; yaz("konu", k.kod);
                 durumKutu.replaceChildren(...k.durumlar.map(d => { const b = document.createElement("button"); b.type = "button"; b.dataset.kod = d.kod; b.textContent = d.ad; b.onclick = () => durumAc(d); return b; }));
                 // Sitesi olan firmaya "siteniz yok" denmesin: seçenekler firmanın kaydına göre gelir
-                document.querySelectorAll("#waListe li").forEach(li => {
-                    const s = li.querySelector(".wa-secim"), uygun = k.durumlar.filter(d => d.site === (li.dataset.site === "1"));
+                document.querySelectorAll(".wa-secim").forEach(s => {
+                    const site = s.closest("li").dataset.site, uygun = k.durumlar.filter(d => d.site === (site ? site === "1" : null));
                     s.replaceChildren(...uygun.map(d => new Option(d.ad, d.kod)));
                     s.hidden = uygun.length < 2;
                 });
@@ -186,7 +207,8 @@
             konular.forEach(k => konuSec.add(new Option(k.ad, k.kod)));
             konuSec.value = konu.kod; konuSec.hidden = konular.length < 2;
             konuSec.addEventListener("change", () => konuAc(konular.find(x => x.kod === konuSec.value)));
-            document.getElementById("waListe")?.addEventListener("change", e => { if (e.target.matches(".wa-secim")) durumAc(konu.durumlar.find(d => d.kod === e.target.value)); });
+            const listeler = document.querySelectorAll("#waListe, #waGecmis");
+            listeler.forEach(l => l.addEventListener("change", e => { if (e.target.matches(".wa-secim")) durumAc(konu.durumlar.find(d => d.kod === e.target.value)); }));
             konuAc(konu);
 
             mesaj.addEventListener("input", () => yaz(yer(durum), mesaj.value));
@@ -196,10 +218,10 @@
             const doldur = (f, m) => m.trim().replace(/\{(FirmaAdi|Il|Ilce|Telefon|Email|Adres)\}/g, (_, k) =>
                 ({ FirmaAdi: f.ad, Il: f.il, Ilce: f.ilce, Telefon: f.tel, Email: f.mail, Adres: f.adres })[k] || "");
 
-            document.getElementById("waListe")?.addEventListener("click", async e => {
+            listeler.forEach(l => l.addEventListener("click", async e => {
                 const satir = e.target.closest("li"), ac = e.target.closest("[data-wa-ac]"), sonuc = e.target.closest("[data-sonuc]");
                 if (!satir) return;
-                const kutu = satir.querySelector(".wa-sonuc");
+                const kutu = satir.querySelector(".wa-onay");
                 if (ac) {
                     const d = konu.durumlar.find(x => x.kod === satir.querySelector(".wa-secim").value);
                     durumAc(d);
@@ -215,12 +237,13 @@
                 let tamam = false;
                 try { const y = await fetch("/whatsapp/sonuc", { method: "POST", body: veri, headers: { "X-Requested-With": "fetch" } }); tamam = y.status === 204; } catch { }
                 if (!tamam) { dugmeler.forEach(x => x.disabled = false); kutu.hidden = false; kutu.querySelector("span").textContent = "Kaydedilemedi, tekrar deneyin."; return; }
+                if (sonuc.dataset.sonuc === "cevap") { location.reload(); return; }
                 const say = (id, n) => { const x = document.getElementById(id); x.textContent = Math.max(0, +x.textContent + n); };
                 say("waKalan", -1);
                 if (sonuc.dataset.sonuc === "gonderildi") say("waBugun", 1);
                 const liste = satir.parentElement; satir.remove();
-                if (!liste.children.length) location.href = location.pathname + (new URLSearchParams(location.search).get("sektor") ? "?sektor=" + encodeURIComponent(new URLSearchParams(location.search).get("sektor")) : "");
-            });
+                if (!liste.children.length) { const q = new URLSearchParams(location.search); q.delete("firma"); location.href = location.pathname + (q.size ? "?" + q : ""); }
+            }));
         })();
     </script>
 }
