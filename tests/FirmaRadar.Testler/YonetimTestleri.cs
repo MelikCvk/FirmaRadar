@@ -310,6 +310,15 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         Assert.DoesNotContain("href=\"https://wa.me/905331112233", await t.Oku($"/whatsapp?firma={c}"));
         Assert.NotNull(o.Db(d => d.Leads.Single(x => x.Id == c).UnsubscribedAt));
 
+        // Yöneticide üç ayrı durum mesajı var; müşteride QR menü metni yok. "Geç" sıradan düşürür, durumu değiştirmez
+        var y = await o.YoneticiAsync();
+        var yonetici = WebUtility.HtmlDecode(await y.Oku("/whatsapp"));
+        foreach (var durum in new[] { "siteyok", "urunyok", "ikisiyok" }) Assert.Contains($"\"kod\":\"{durum}\"", yonetici);
+        Assert.DoesNotContain("urunyok", await t.Oku("/whatsapp"));
+        await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "gec"));
+        Assert.Equal(("Yeni", "Skip"), o.Db(d => d.Leads.Where(x => x.Id == a).AsEnumerable().Select(x => (x.Status, x.WhatsAppResult!)).Single()));
+        await t.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "geri"));
+
         // Başkasının firması işaretlenemez
         Assert.Equal(HttpStatusCode.NotFound, (await baska.GonderSayfadan("/whatsapp", "/whatsapp/sonuc", ("id", $"{a}"), ("sonuc", "gonderildi"))).StatusCode);
         Assert.Null(o.Db(d => d.Leads.Single(x => x.Id == a).WhatsAppAt));

@@ -13,7 +13,7 @@ namespace FirmaRadar.Controllers
     /// </summary>
     public class WhatsAppController(AppDbContext db, LimitService limits) : Controller
     {
-        public const string Sent = "Sent", None = "None";
+        public const string Sent = "Sent", None = "None", Skip = "Skip";
         public const int PageSize = 30, DailyAdvice = 15;
 
         private int? TenantId => HttpContext.Session.GetInt32("TenantId");
@@ -50,7 +50,7 @@ namespace FirmaRadar.Controllers
             return View(queue.Take(PageSize).ToList());
         }
 
-        /// <summary>sonuc: gonderildi, yok (numarada WhatsApp yok), istemiyor, geri (işareti kaldır).</summary>
+        /// <summary>sonuc: gonderildi, yok (numarada WhatsApp yok), gec (ürüne ihtiyacı yok), istemiyor, geri (işareti kaldır).</summary>
         [HttpPost]
         public async Task<IActionResult> Result(int id, string? sonuc)
         {
@@ -66,6 +66,9 @@ namespace FirmaRadar.Controllers
                     break;
                 case "yok":
                     (lead.WhatsAppAt, lead.WhatsAppResult) = (DateTime.Now, None);
+                    break;
+                case "gec":
+                    (lead.WhatsAppAt, lead.WhatsAppResult) = (DateTime.Now, Skip);
                     break;
                 case "istemiyor":
                     lead.UnsubscribedAt ??= DateTime.Now;

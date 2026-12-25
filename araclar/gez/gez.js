@@ -151,12 +151,12 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     // WhatsApp: hazır mesaj firma adıyla açılır, "Gönderdim" deyince sıradan düşer
     for (const [ad, tel] of [["Mavi Kafe & Bistro", "0532 000 00 01"], ["Deniz Lokantası", "0533 000 00 02"], ["Köşe Fırın", "0534 000 00 03"]]) { await m.goto(B + "/firmalar/ekle"); await m.fill("[name=CompanyName]", ad); await m.fill("[name=Phone]", tel); await m.locator("form:has([name=CompanyName]) button[type=submit]").first().click(); await m.waitForLoadState(); }
     let wa = ""; await m.context().route("https://wa.me/**", r => { wa = r.request().url(); r.fulfill({ contentType: "text/html", body: "ok" }); });
-    await m.goto(B + "/whatsapp"); await m.fill("#waMesaj", "Merhaba {FirmaAdi}, nasılsınız?"); const kafe = m.locator("#waListe li", { hasText: "Mavi Kafe" });
+    await m.goto(B + "/whatsapp"); await m.click("#waDurumlar button[data-kod=siteyok]"); bekle("WhatsApp örnek mesajı dolu", (await m.inputValue("#waMesaj")).startsWith("Merhaba, nasılsınız?")); await m.fill("#waMesaj", "Merhaba {FirmaAdi}, nasılsınız?"); const kafe = m.locator("#waListe li", { hasText: "Mavi Kafe" });
     { const [acilan] = await Promise.all([m.waitForEvent("popup"), kafe.locator("[data-wa-ac]").click()]); await acilan.waitForLoadState(); await acilan.close(); }
     bekle("WhatsApp hazır mesajla açılır", wa.startsWith("https://wa.me/905320000001") && new URL(wa).searchParams.get("text") === "Merhaba Mavi Kafe & Bistro, nasılsınız?");
     await m.screenshot({ path: shot + "/wa.png" }); await m.setViewportSize({ width: 390, height: 780 }); await kafe.scrollIntoViewIfNeeded(); await m.screenshot({ path: shot + "/wa-cep.png", fullPage: true }); await m.setViewportSize({ width: 1366, height: 850 });
     await kafe.locator("[data-sonuc=gonderildi]").click(); await kafe.waitFor({ state: "detached" }); bekle("gönderilen sıradan düşer", await m.innerText("#waBugun") === "1");
-    await m.reload(); bekle("WhatsApp mesajı hatırlanır, geçmiş dolar", await m.inputValue("#waMesaj") === "Merhaba {FirmaAdi}, nasılsınız?" && (await m.innerText("body")).includes("Mavi Kafe"));
+    await m.reload(); await m.click("#waDurumlar button[data-kod=siteyok]"); bekle("WhatsApp mesajı hatırlanır, geçmiş dolar", await m.inputValue("#waMesaj") === "Merhaba {FirmaAdi}, nasılsınız?" && (await m.innerText("body")).includes("Mavi Kafe"));
     // Şablon listesi: önizle, kullan; firma değişince yazı durur; kaydedilen kopya tasarımlı kalır
     const cerceve = () => m.getAttribute(".mail-onizle", "srcdoc");
     await m.goto(B + "/mail-sablonlari"); const satir = m.locator("tbody tr", { hasText: "QR Menü Tanıtımı" }).first();

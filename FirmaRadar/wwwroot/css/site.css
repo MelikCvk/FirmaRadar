@@ -3010,8 +3010,14 @@ img.fr-brand-icon, img.auth-brand-icon { background: none; box-shadow: none; obj
 .wa-firma { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
 .wa-firma a { color: inherit; text-decoration: none; }
 .wa-firma small { display: block; color: var(--fr-muted); }
+.wa-firma .wa-site { color: var(--fr-green); font-weight: 600; text-decoration: underline; }
+.wa-durumlar { display: grid; gap: 6px; margin-bottom: 10px; }
+.wa-durumlar button { min-height: 40px; padding: 8px 12px; text-align: left; font-size: 14px; font-weight: 600; color: var(--fr-muted); background: #fff; border: 1px solid var(--fr-border); border-radius: 10px; }
+.wa-durumlar button[aria-pressed=true] { color: #14532D; border-color: var(--fr-green); background: var(--fr-green-soft); }
+.wa-secim { width: auto; min-width: 170px; }
+.wa-secim[hidden] { display: none; }
 .wa-sonuc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .wa-sonuc[hidden] { display: none; }
 #waListe .wa-sonuc { flex-basis: 100%; padding: 10px 12px; border-radius: 10px; background: var(--fr-green-soft); }
 @media (max-width: 1100px) { .wa-duzen { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 600px) { .wa-liste [data-wa-ac] { flex: 1 1 100%; } .wa-sonuc .btn { flex: 1 1 auto; } }
+@media (max-width: 600px) { .wa-secim { width: 100%; } .wa-liste [data-wa-ac], .wa-liste li > .btn { flex: 1 1 auto; } .wa-sonuc .btn { flex: 1 1 auto; } }

@@ -66,7 +66,7 @@ namespace FirmaRadar.Models
         /// <summary>WhatsApp sırasında işlendiği an. Sonucu WhatsAppResult'tadır.</summary>
         public DateTime? WhatsAppAt { get; set; }
 
-        /// <summary>WhatsApp sonucu: Sent (yazıldı), None (numarada WhatsApp yok).</summary>
+        /// <summary>WhatsApp sonucu: Sent (yazıldı), None (numarada WhatsApp yok), Skip (uygun değil, geçildi).</summary>
         [StringLength(10)]
         public string? WhatsAppResult { get; set; }
 
