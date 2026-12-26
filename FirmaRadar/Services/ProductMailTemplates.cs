@@ -39,7 +39,7 @@ namespace FirmaRadar.Services
             // Henüz satışta değil: satış değil, haber verme maili. Çıkınca metni panelden değiştirin.
             Product(previous, "ÇevikPOS", "Ben Melik. İşletmeler için yeni bir satış programı hazırlıyorum. Çıkmadan önce {FirmaAdi} gibi işletmelerin fikrini almak isterim.", "cevikpos", "#3730A3", "https://cevikpos.com", "cevikpos.com'a git",
                 "Yakında: {FirmaAdi} için hızlı kasa yazılımı", "Yakında: internet kesilse de süren satış",
-                "ÇevikPOS'u hazırlıyoruz. Kasada hızlı satış, stok ve şube yönetimi tek yazılımda olacak. Bağlantı gelince veriler buluta aktarılacak.",
+                (previous ? "ÇevikPOS'u hazırlıyoruz." : "Adı ÇevikPOS.") + " Kasada hızlı satış, stok ve şube yönetimi tek yazılımda olacak. Bağlantı gelince veriler buluta aktarılacak.",
                 ["Hızlı satış ekranı", "İnternetsiz çalışma, bulut eşitleme", "Çok şube, tek merkezden yönetim"],
                 closing: "Çıktığında size haber vermemizi isterseniz bu maile yanıt verin."),
             Product(previous, "Rendy", "Ben Melik. Randevuyla çalışan işletmeler için bir sistem geliştirdim. Müşteriyle ilgilenirken bir yandan telefona yetişmek zor, {FirmaAdi} için bu yükü biraz hafifletmek isterim.", "rendy", "#0F766E", "https://rendy.com.tr", "Rendy'yi incele",
