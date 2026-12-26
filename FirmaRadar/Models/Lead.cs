@@ -70,6 +70,9 @@ namespace FirmaRadar.Models
         [StringLength(10)]
         public string? WhatsAppResult { get; set; }
 
+        /// <summary>Doluysa tek tek mail sırasında "uygun değil" denip geçilmiştir.</summary>
+        public DateTime? MailSkippedAt { get; set; }
+
         /// <summary>Doluysa çöp kutusundadır; 30 gün sonra kalıcı silinir.</summary>
         public DateTime? DeletedAt { get; set; }
 

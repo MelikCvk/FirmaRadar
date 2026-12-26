@@ -10,6 +10,7 @@ namespace FirmaRadar.Services
     public class MessageSender(AppDbContext db, EmailService email, SmsProviderFactory sms, LimitService limits, UnsubscribeLinks links, SiteSettings settings, ILogger<MessageSender> logger)
     {
         public const string QuotaMail = "Bu ayki mail hakkınız doldu.", QuotaSms = "Bu ayki SMS hakkınız doldu.";
+        public const string LeaveNote = "Bir daha mail almak istemezseniz bu maili \"çıkar\" diye yanıtlamanız yeterli.";
         public const string NoMailSetting = "Mail ayarları eksik. Önce Ayarlar → Mail Ayarları ekranından mail hesabınızı girin.";
         public const string NoSmsSetting = "SMS ayarları bulunamadı. Ayarlar bölümünden SMS sağlayıcı bilgilerini girin.";
 
@@ -47,6 +48,31 @@ namespace FirmaRadar.Services
             try { message = EmailService.BuildMessage(setting, lead.Email, subject, Fill(body, lead), links.Create(siteUrl, lead.Id), design, Fill(design?.Heading ?? "", lead), siteUrl); }
             catch (MimeKit.ParseException) { return "Firmanın e-posta adresi geçersiz: " + lead.Email; }
 
+            var error = await DeliverAsync(tenantId, setting, lead, lead.Email, subject, message, "Mail Atıldı");
+
+            if (error == null && templateId != null)
+                await db.MailTemplates.Where(x => x.Id == templateId && (x.IsSystemTemplate || x.TenantId == tenantId))
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsageCount, x => x.UsageCount + 1));
+
+            return error;
+        }
+
+        /// <summary>Tek kişiye elle yazılan düz yazı mail: tasarım, görsel ve toplu gönderim başlığı yok. Hata metni; gönderildiyse null.</summary>
+        public async Task<string?> PersonalMailAsync(int? tenantId, TenantMailSetting setting, Lead lead, string subject, string body, string status)
+        {
+            if (string.IsNullOrEmpty(lead.Email)) return "Firmanın e-posta adresi yok.";
+            if (lead.UnsubscribedAt != null) return "Bu firma ileti almak istemiyor (listeden çıktı).";
+
+            var text = $"{body.Trim()}\n\n{(string.IsNullOrWhiteSpace(setting.SenderName) ? setting.MailAddress : setting.SenderName)}\n\n{LeaveNote}";
+            MimeKit.MimeMessage message;
+            try { message = EmailService.BuildSystemMessage(setting, lead.Email, subject, text); }
+            catch (MimeKit.ParseException) { return "Firmanın e-posta adresi geçersiz: " + lead.Email; }
+
+            return await DeliverAsync(tenantId, setting, lead, lead.Email, subject, message, status);
+        }
+
+        private async Task<string?> DeliverAsync(int? tenantId, TenantMailSetting setting, Lead lead, string to, string subject, MimeKit.MimeMessage message, string status)
+        {
             if (!await limits.TryConsumeAsync(tenantId, UsageKind.Mail)) return QuotaMail;
 
             string? error = null;
@@ -57,17 +83,12 @@ namespace FirmaRadar.Services
                 error = EmailService.Explain(ex);
             }
 
-            db.EmailLogs.Add(new EmailLog { LeadId = lead.Id, Email = lead.Email, Subject = subject, IsSuccess = error == null, ErrorMessage = Text.Cut(error, 500) });
+            db.EmailLogs.Add(new EmailLog { LeadId = lead.Id, Email = to, Subject = subject, IsSuccess = error == null, ErrorMessage = Text.Cut(error, 500) });
 
-            if (error == null) LeadStatuses.MarkContacted(lead, "Mail Atıldı");
+            if (error == null) LeadStatuses.MarkContacted(lead, status);
             else await limits.RefundAsync(tenantId, UsageKind.Mail);
 
             await db.SaveChangesAsync();
-
-            if (error == null && templateId != null)
-                await db.MailTemplates.Where(x => x.Id == templateId && (x.IsSystemTemplate || x.TenantId == tenantId))
-                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsageCount, x => x.UsageCount + 1));
-
             return error;
         }
 

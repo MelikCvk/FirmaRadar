@@ -336,6 +336,69 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
     }
 
     [Fact]
+    public async Task Tek_mail_yalniz_secilen_firmaya_duz_yazi_gider()
+    {
+        await using var o = new Ortam();
+        var y = await o.YoneticiAsync();
+        var (t, id, _) = await o.MusteriAsync();
+        var yabanci = o.Firma(id, "Müşterinin Firması", eposta: "baskasi@ornek.com");
+        int Ekle(string ad, string? eposta) => o.Db(d => { var l = new Lead { CompanyName = ad, Email = eposta }; d.Leads.Add(l); d.SaveChanges(); return l.Id; });
+        var a = Ekle("Ali Kafe", "ali@ornek.com");
+        Ekle("Ali Kafe Şube", "ALI@ornek.com");
+        var c = Ekle("Can Kafe", "can@ornek.com");
+        Ekle("Postasız Kafe", null);
+        async Task<string> Sira() => WebUtility.HtmlDecode(await y.Oku("/tek-mail")).Split("id=\"tmGecmis\"")[0];
+        async Task<string> Yolla(int firma, string cevap = "false", string konu = "{FirmaAdi} için QR menü") =>
+            await (await y.GonderSayfadan("/tek-mail", "/tek-mail/gonder", ("id", $"{firma}"), ("subject", konu), ("body", "Merhaba {FirmaAdi}"), ("cevap", cevap))).Content.ReadAsStringAsync();
+
+        Assert.Contains("Mail ayarları eksik", System.Text.RegularExpressions.Regex.Unescape(await Yolla(a)));
+        await y.Gonder("/ayarlar/mail", ("SmtpHost", "mail.test.co"), ("SmtpPort", "465"), ("MailAddress", "ben@test.co"), ("MailPassword", "gizli-1"), ("SenderName", "Çevik"));
+        var sayfa = await Sira();
+        Assert.Contains("Can Kafe", sayfa);
+        Assert.DoesNotContain("Postasız Kafe", sayfa);
+        Assert.DoesNotContain("Müşterinin Firması", sayfa);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(sayfa, "data-mail=\"(ali|ALI)@ornek.com\"")); // aynı adres bir kez
+
+        // Gitmeyen mail firmayı yazıldı saymaz
+        o.MailHatasi = "550 reddedildi";
+        Assert.Contains("550 reddedildi", await Yolla(a));
+        Assert.Equal("Yeni", o.Db(d => d.Leads.Single(x => x.Id == a).Status));
+        o.MailHatasi = null;
+
+        Assert.Equal("{\"hata\":null}", await Yolla(a));
+        var m = Assert.Single(o.Mailler);
+        Assert.Equal(("ali@ornek.com", "Ali Kafe için QR menü"), (m.To.Mailboxes.Single().Address, m.Subject));
+        Assert.Null(m.HtmlBody);
+        Assert.False(m.Headers.Contains("List-Unsubscribe"));
+        Assert.Matches("(?s)^Merhaba Ali Kafe.*Çevik.*çıkar", m.TextBody);
+        Assert.Equal("Mail Atıldı", o.Db(d => d.Leads.Single(x => x.Id == a).Status));
+        Assert.DoesNotContain("Ali Kafe", await Sira()); // aynı adresli şube de düşer
+        Assert.Contains("az önce", System.Text.RegularExpressions.Regex.Unescape(await Yolla(a))); // çift tıklama
+        Assert.Single(o.Mailler);
+
+        // Geri dönen maile rağmen yeniden yazılabilsin
+        Assert.Contains("ali@ornek.com", (await y.Oku($"/tek-mail?firma={a}")).Split("id=\"tmGecmis\"")[0]);
+
+        // Cevap verene ikinci mail
+        o.Db(d => { foreach (var x in d.EmailLogs) x.SentAt = x.SentAt.AddHours(-1); return d.SaveChanges(); });
+        Assert.Equal("{\"hata\":null}", await Yolla(a, "true"));
+        Assert.Equal("Görüşüldü", o.Db(d => d.Leads.Single(x => x.Id == a).Status));
+
+        await y.GonderSayfadan("/tek-mail", "/tek-mail/sonuc", ("id", $"{c}"), ("sonuc", "gec"));
+        Assert.DoesNotContain("Can Kafe", await Sira());
+        await y.GonderSayfadan("/tek-mail", "/tek-mail/sonuc", ("id", $"{c}"), ("sonuc", "geri"));
+        Assert.Contains("Can Kafe", await Sira());
+        await y.GonderSayfadan("/tek-mail", "/tek-mail/sonuc", ("id", $"{c}"), ("sonuc", "istemiyor"));
+        Assert.DoesNotContain("Can Kafe", await Sira());
+        Assert.Contains("almak istemiyor", System.Text.RegularExpressions.Regex.Unescape(await Yolla(c)));
+
+        // Başkasının firmasına yazılamaz
+        Assert.Equal(HttpStatusCode.NotFound, (await y.GonderSayfadan("/tek-mail", "/tek-mail/gonder", ("id", $"{yabanci}"), ("subject", "a"), ("body", "b"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await t.GonderSayfadan("/tek-mail", "/tek-mail/sonuc", ("id", $"{a}"), ("sonuc", "gec"))).StatusCode);
+        Assert.Equal(2, o.Mailler.Count);
+    }
+
+    [Fact]
     public void Geri_donen_mailin_nedeni_okunur()
     {
         static BounceReader.Bounce Oku(string ham) => BounceReader.Parse(MimeKit.MimeMessage.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(ham.ReplaceLineEndings("\r\n")))));

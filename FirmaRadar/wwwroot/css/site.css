@@ -3023,3 +3023,5 @@ img.fr-brand-icon, img.auth-brand-icon { background: none; box-shadow: none; obj
 @media (max-width: 600px) { .wa-secim { width: 100%; } .wa-liste [data-wa-ac], .wa-liste li > .btn { flex: 1 1 auto; } .wa-sonuc .btn { flex: 1 1 auto; } }
 .wa-suz { display: flex; flex-wrap: wrap; gap: 8px; }
 .wa-suz .form-select { flex: 1 1 200px; width: auto; max-width: 100%; }
+.tm-yaz { display: grid; gap: 8px; }
+.tm-yaz[hidden] { display: none; }

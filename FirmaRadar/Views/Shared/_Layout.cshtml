@@ -20,6 +20,7 @@
         ("/firma-ara", "Firma ara", "search", controller == "Search"),
         ("/firmalar/ekle", "Firma ekle", "plus", yer == "Leads/Create"),
         ("/mail", "Mail kampanyaları", "mail", controller == "Mail"),
+        ("/tek-mail", "Tek tek mail", "edit", controller == "TekMail"),
         ("/whatsapp", "WhatsApp", "brand-whatsapp", controller == "WhatsApp"),
         ("/sms", "SMS kampanyaları", "message", controller == "Sms"),
         ("/gonderimler", "Gönderimler", "send", controller == "Bulk"),
@@ -38,7 +39,7 @@
 
     menu.Add(("/ayarlar", "Ayarlar", "settings", controller is "Settings" or "MailSettings" or "SmsSettings" || yer == "Account/Password"));
 
-    var gonder = controller is "Mail" or "Sms" or "Bulk" or "WhatsApp";
+    var gonder = controller is "Mail" or "Sms" or "Bulk" or "WhatsApp" or "TekMail";
     var alt = menu.Where(x => x.Adres is "/panel" or "/firmalar" or "/firma-ara").ToList();
 }
 <!DOCTYPE html>

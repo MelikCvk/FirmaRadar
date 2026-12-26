@@ -158,6 +158,11 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     await kafe.locator("[data-sonuc=gonderildi]").click(); await kafe.waitFor({ state: "detached" }); bekle("gönderilen sıradan düşer", await m.innerText("#waBugun") === "1");
     await m.reload(); await m.click("#waDurumlar button[data-kod=siteyok]"); bekle("WhatsApp mesajı hatırlanır, geçmiş dolar", await m.inputValue("#waMesaj") === "Merhaba {FirmaAdi}, nasılsınız?" && (await m.innerText("body")).includes("Mavi Kafe"));
     { const eski = m.locator("#waGecmis li", { hasText: "Mavi Kafe" }); const [acilan] = await Promise.all([m.waitForEvent("popup"), eski.locator("[data-wa-ac]").click()]); await acilan.waitForLoadState(); await acilan.close(); bekle("cevap verene ikinci mesaj", new URL(wa).searchParams.get("text").startsWith("Çok teşekkür ederim.")); await eski.locator("[data-sonuc=cevap]").click(); await m.locator("#waGecmis .fr-status", { hasText: "Görüşüldü" }).waitFor(); }
+    // Tek tek mail: metin firma adıyla dolar, gitmeyen mailin nedeni yazar, geçilen sıradan düşer
+    await m.goto(B + "/firmalar/ekle"); await m.fill("[name=CompanyName]", "Tek Mail Kafe"); await m.fill("[name=Email]", "tek@ornek.invalid"); await m.locator("form:has([name=CompanyName]) button[type=submit]").first().click(); await m.waitForLoadState();
+    { await m.goto(B + "/tek-mail"); const f = m.locator("#tmListe li", { hasText: "Tek Mail Kafe" }); await f.locator("[data-yaz]").click(); bekle("tek mail firma adıyla dolar", (await f.locator("input").inputValue()).startsWith("Tek Mail Kafe için") && (await f.locator("textarea").inputValue()).startsWith("Merhaba, nasılsınız?"));
+      await f.locator("[data-gonder]").click(); await m.waitForFunction(() => [...document.querySelectorAll("#tmListe [role=alert]")].some(x => x.textContent), null, { timeout: 30000 }); bekle("tek mail gitmezse nedeni yazar", /bağlanılamadı|Mail ayarları/.test(await f.locator("[role=alert]").innerText()));
+      await m.screenshot({ path: shot + "/tek.png" }); await f.locator("[data-gec]").click(); await f.waitFor({ state: "detached" }); await m.goto(B + "/tek-mail"); bekle("geçilen firma geçmişte", (await m.innerText("#tmGecmis")).includes("Tek Mail Kafe")); }
     // Şablon listesi: önizle, kullan; firma değişince yazı durur; kaydedilen kopya tasarımlı kalır
     const cerceve = () => m.getAttribute(".mail-onizle", "srcdoc");
     await m.goto(B + "/mail-sablonlari"); const satir = m.locator("tbody tr", { hasText: "QR Menü Tanıtımı" }).first();
@@ -175,7 +180,7 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     // Bütün ekranlar, bütün boyutlar
     const L = {
         z: ["", "iletisim", "konu/firma-bulma-programi", "gizlilik", "kullanim-sartlari", "satis-ve-iade", "giris", "kayit", "sifremi-unuttum", "sifre-yenile?t=x", "odeme/sonuc", "odeme/sonuc?hata=1", "yok"],
-        m: ["panel", "firmalar", "firmalar?search=yokboyle", "firmalar?iletisim=cep&site=yok", "firmalar/ekle", "firmalar/detay/2", "firmalar/duzenle/2", "firmalar/cop-kutusu", "firma-ara", "mail", "whatsapp", "sms", "gonderimler", "gonderimler/detay/1", "mail-sablonlari", "mail-sablonlari/ekle", "sms-sablonlari", "paketim", "ayarlar", "ayarlar/mail", "ayarlar/sms", "sifre-degistir"],
+        m: ["panel", "firmalar", "firmalar?search=yokboyle", "firmalar?iletisim=cep&site=yok", "firmalar/ekle", "firmalar/detay/2", "firmalar/duzenle/2", "firmalar/cop-kutusu", "firma-ara", "mail", "tek-mail", "whatsapp", "sms", "gonderimler", "gonderimler/detay/1", "mail-sablonlari", "mail-sablonlari/ekle", "sms-sablonlari", "paketim", "ayarlar", "ayarlar/mail", "ayarlar/sms", "sifre-degistir"],
         p: ["ayarlar", "ayarlar/mail", "mail", "mail-sablonlari", "yonetim", "yonetim/icerik", "yonetim/marka", "yonetim/ayarlar", "yonetim/talepler", "yonetim/kayitlar", "yonetim/sektorler", "yonetim/sektorler/ekle"]
     };
     const durum = { z: undefined, m: await m.context().storageState(), p: await y.context().storageState() };

@@ -41,6 +41,9 @@ namespace FirmaRadar.Helpers
 
             ("mail", "Mail/Index"),
             ("mail/gonder", "Mail/Send"),
+            ("tek-mail", "TekMail/Index"),
+            ("tek-mail/gonder", "TekMail/Send"),
+            ("tek-mail/sonuc", "TekMail/Result"),
             ("sms", "Sms/Index"),
             ("sms/gonder", "Sms/Send"),
             ("whatsapp", "WhatsApp/Index"),

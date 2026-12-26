@@ -1,0 +1,274 @@
+@model List<FirmaRadar.Models.Lead>
+@using FirmaRadar.Helpers
+@inject FirmaRadar.Services.LimitService Limits
+@{
+    ViewData["Title"] = "Tek tek mail";
+    var sektorler = (List<(string Ad, int Adet)>)ViewBag.Sectors;
+    var gecmis = (List<Lead>)ViewBag.History;
+    var son = (Dictionary<int, DateTime>)ViewBag.Last;
+    var secili = ViewBag.Sector as string;
+    var gonderen = ViewBag.Sender as string;
+    var toplam = (int)ViewBag.Total;
+    var bugun = (int)ViewBag.Today;
+    var konular = WhatsAppMesajlari.Konular(Context.Session.GetString("Role") == "SuperAdmin");
+}
+
+@functions {
+    private record Satir(Lead Firma, bool Cevap);
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">Tek tek mail</div>
+        <div class="fr-topbar-subtitle">E-postası olan işletmelere kısa, kişisel mail yazın. Her mail tek kişiye gider.</div>
+    </div>
+}
+
+<partial name="_Mesaj" />
+
+@if (Limits.IsLocked(Context.Session.GetInt32("TenantId"), FirmaRadar.Services.UsageKind.Mail))
+{
+    <div class="card mail-empty-card">
+        <div class="card-body text-center py-5">
+            <div class="mail-empty-icon"><i class="ti ti-lock"></i></div>
+            <h3>Mail göndermek ücretli paketlerde</h3>
+            <p>Deneme hesabında firma arayabilir ve kaydedebilirsiniz. Yazmak için bir paket seçin; kayıtlı firmalarınız aynen kalır.</p>
+            <a href="/paketim" class="btn btn-primary">Paketleri gör</a>
+        </div>
+    </div>
+    return;
+}
+
+@if (gonderen == null)
+{
+    <div class="alert alert-warning">Göndermek için önce mail hesabınızı girin. <a href="/ayarlar/mail">Mail ayarları</a></div>
+}
+
+<div class="wa-duzen">
+    <div class="card">
+        <div class="card-body">
+            <h2 class="wa-baslik">Mailleriniz</h2>
+            <select class="form-select mb-2" id="tmUrun" aria-label="Neyi anlatıyorsunuz?" hidden></select>
+            <div class="wa-durumlar" id="tmDurumlar" role="group" aria-label="Firmanın durumu"></div>
+            <label class="form-label" for="tmKonu">Konu</label>
+            <input id="tmKonu" class="form-control mb-2" maxlength="200" />
+            <label class="form-label" for="tmMesaj">Mesaj</label>
+            <textarea id="tmMesaj" class="form-control" rows="11" maxlength="3000"></textarea>
+            <div class="form-text">Her durumun metni ayrıdır ve bu cihazda saklanır. {FirmaAdi}, {Il}, {Ilce} firmanın bilgisiyle dolar. Sonuna gönderen adınız ve "istemezseniz yanıtlayın" notu eklenir.</div>
+            <button type="button" class="btn btn-secondary btn-sm mt-2" id="tmOrnek">Örnek metne dön</button>
+            <hr />
+            <p class="small mb-1"><strong>Bugün giden mail: <span id="tmBugun">@bugun</span></strong> · önerilen en çok @FirmaRadar.Controllers.TekMailController.DailyAdvice</p>
+            <p class="small text-muted mb-0">Göndermeden önce ilk cümleyi firmaya göre değiştirin. Aynı metni çok sayıda firmaya yollamak toplu mail sayılır ve engellenebilir.@(gonderen == null ? "" : " Gönderen: " + gonderen)</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="wa-baslik mb-0">Sıradaki firmalar <span class="text-muted fw-normal">· <span id="tmKalan">@toplam</span></span></h2>
+                @if (sektorler.Count > 0)
+                {
+                    <form method="get" action="/tek-mail" class="wa-suz">
+                        <select name="sektor" class="form-select" aria-label="Sektör" onchange="this.form.submit()">
+                            <option value="">Bütün sektörler</option>
+                            @foreach (var (ad, adet) in sektorler)
+                            {
+                                <option value="@ad" selected="@(ad == secili)">@ad (@adet)</option>
+                            }
+                        </select>
+                    </form>
+                }
+            </div>
+
+            @if (Model.Count == 0)
+            {
+                <div class="text-center text-muted py-4">
+                    <p>E-postası kayıtlı, mail yazılmamış firma yok. Firma ararken e-postası olanları seçin.</p>
+                    <a href="/firma-ara" class="btn btn-primary">Firma ara</a>
+                </div>
+            }
+            else
+            {
+                <ol class="wa-liste" id="tmListe">
+                    @foreach (var x in Model)
+                    {
+                        <li data-id="@x.Id" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address" data-site='@(Text.SafeUrl(x.Website) != "#" ? "1" : "0")'>
+                            <div class="wa-firma">
+                                <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
+                                <small>@x.Email@(string.IsNullOrWhiteSpace(x.Sector) ? "" : " · " + x.Sector)@(string.IsNullOrWhiteSpace(x.District) ? "" : " · " + x.District)</small>
+                                @{ var site = Text.SafeUrl(x.Website); var harita = Text.SafeUrl(x.GoogleMapsUrl); }
+                                <small>
+                                    @(site != "#" ? "Sitesi var" : "Kayıtlı sitesi yok")
+                                    @if (site != "#" || harita != "#")
+                                    {
+                                        <text>· </text><a class="wa-site" href="@(site != "#" ? site : harita)" target="_blank" rel="noopener noreferrer">@(site != "#" ? "Siteye bak" : "Haritada bak")</a>
+                                    }
+                                </small>
+                                @if (son.TryGetValue(x.Id, out var once))
+                                {
+                                    <small class="text-danger">@once.ToString("dd.MM.yyyy") tarihinde mail gönderildi</small>
+                                }
+                            </div>
+                            @{ await Yaz(new Satir(x, false)); }
+                        </li>
+                    }
+                </ol>
+                @if (toplam > Model.Count)
+                {
+                    <p class="text-muted small mt-3 mb-0">İlk @Model.Count firma gösteriliyor. Bunlar bitince sayfayı yenileyin, devamı gelir.</p>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+@if (gecmis.Count > 0)
+{
+    <div class="card mt-3">
+        <div class="card-body">
+            <h2 class="wa-baslik">Son yazılanlar</h2>
+            <p class="text-muted small">Cevap veren olursa ikinci maili buradan gönderin; firma "Görüşüldü" durumuna geçer. "Çıkar" diye yanıtlayanı "Mail istemiyor" ile işaretleyin.</p>
+            <ul class="wa-liste" id="tmGecmis">
+                @foreach (var x in gecmis)
+                {
+                    <li data-id="@x.Id" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address">
+                        <div class="wa-firma">
+                            <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
+                            @if (x.Status is "Görüşüldü" or "Teklif Gönderildi" or "Müşteri Oldu")
+                            {
+                                <span class="fr-status @LeadStatuses.BadgeClass(x.Status)">@x.Status</span>
+                            }
+                            <small>@(son.TryGetValue(x.Id, out var t) ? t.ToString("dd.MM.yyyy HH:mm") + " · Gönderildi" : x.MailSkippedAt!.Value.ToString("dd.MM.yyyy HH:mm") + " · Geçildi")@(x.UnsubscribedAt != null ? " · İleti istemiyor" : "")</small>
+                        </div>
+                        @if (x.UnsubscribedAt == null)
+                        {
+                            if (son.ContainsKey(x.Id)) { await Yaz(new Satir(x, true)); }
+                            <div class="wa-sonuc">
+                                <form method="post" action="/tek-mail/sonuc" onsubmit="return confirm('Bu firmaya bir daha mail, SMS ve WhatsApp mesajı gönderilmesin mi?')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@x.Id" /><button class="btn btn-secondary btn-sm" name="sonuc" value="istemiyor">Mail istemiyor</button></form>
+                                @if (son.ContainsKey(x.Id))
+                                {
+                                    <a class="btn btn-secondary btn-sm" href="/tek-mail?firma=@x.Id">Yeniden yaz</a>
+                                }
+                                @if (x.MailSkippedAt != null && !son.ContainsKey(x.Id))
+                                {
+                                    <form method="post" action="/tek-mail/sonuc">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@x.Id" /><button class="btn btn-secondary btn-sm" name="sonuc" value="geri">Sıraya geri al</button></form>
+                                }
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+
+<form id="tmGuvenlik" hidden>@Html.AntiForgeryToken()</form>
+
+@{
+    async Task Yaz(Satir s)
+    {
+        <select class="form-select form-select-sm wa-secim" aria-label="@(s.Cevap ? "Cevap verene gidecek mail" : "Bu firmanın durumu")" hidden></select>
+        <button type="button" class="btn btn-primary btn-sm" data-yaz><i class="ti ti-mail me-1"></i>@(s.Cevap ? "Cevap verdi" : "Mail gönder")</button>
+        @if (!s.Cevap)
+        {
+            <button type="button" class="btn btn-secondary btn-sm" data-gec>Uygun değil, geç</button>
+        }
+        <div class="wa-onay tm-yaz" hidden>
+            <small>Kime: @s.Firma.Email</small>
+            <input class="form-control" maxlength="200" aria-label="Konu" />
+            <textarea class="form-control" rows="9" maxlength="3000" aria-label="Mesaj"></textarea>
+            <div class="wa-sonuc">
+                <button type="button" class="btn btn-primary btn-sm" data-gonder data-cevap="@(s.Cevap ? "true" : "false")">Gönder</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-vazgec>Vazgeç</button>
+                <span class="text-danger small" role="alert"></span>
+            </div>
+        </div>
+        await Task.CompletedTask;
+    }
+}
+
+@section Scripts {
+    <script>
+        (() => {
+            const konular = @Json.Serialize(konular), kok = "fr-tm-@(Context.Session.GetInt32("UserId"))-";
+            const $ = id => document.getElementById(id), konuAlan = $("tmKonu"), mesaj = $("tmMesaj"), urunSec = $("tmUrun"), durumKutu = $("tmDurumlar");
+            const oku = k => { try { return localStorage.getItem(kok + k); } catch { return null; } };
+            const sakla = (k, v) => { try { v === null ? localStorage.removeItem(kok + k) : localStorage.setItem(kok + k, v); } catch { } };
+            let urun = konular.find(x => x.kod === oku("urun")) || konular[0], durum = urun.durumlar[0];
+            const yer = d => urun.kod + "-" + d.kod, metin = d => oku(yer(d)) ?? d.metin, baslik = d => oku(yer(d) + "-konu") ?? d.baslik;
+
+            const durumAc = d => {
+                durum = d; mesaj.value = metin(d); konuAlan.value = baslik(d);
+                durumKutu.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.kod === d.kod));
+            };
+            const urunAc = u => {
+                urun = u; sakla("urun", u.kod);
+                durumKutu.replaceChildren(...u.durumlar.map(d => { const b = document.createElement("button"); b.type = "button"; b.dataset.kod = d.kod; b.textContent = d.ad; b.onclick = () => durumAc(d); return b; }));
+                document.querySelectorAll(".wa-secim").forEach(s => {
+                    const site = s.closest("li").dataset.site, uygun = u.durumlar.filter(d => d.site === (site ? site === "1" : null));
+                    s.replaceChildren(...uygun.map(d => new Option(d.ad, d.kod)));
+                    s.hidden = uygun.length < 2;
+                });
+                document.querySelectorAll(".tm-yaz").forEach(x => x.hidden = true);
+                durumAc(u.durumlar[0]);
+            };
+            konular.forEach(k => urunSec.add(new Option(k.ad, k.kod)));
+            urunSec.value = urun.kod; urunSec.hidden = konular.length < 2;
+            urunSec.addEventListener("change", () => urunAc(konular.find(x => x.kod === urunSec.value)));
+            urunAc(urun);
+
+            mesaj.addEventListener("input", () => sakla(yer(durum), mesaj.value));
+            konuAlan.addEventListener("input", () => sakla(yer(durum) + "-konu", konuAlan.value));
+            $("tmOrnek").addEventListener("click", () => { sakla(yer(durum), null); sakla(yer(durum) + "-konu", null); durumAc(durum); });
+
+            const doldur = (f, m) => m.trim().replace(/\{(FirmaAdi|Il|Ilce|Telefon|Email|Adres)\}/g, (_, k) =>
+                ({ FirmaAdi: f.ad, Il: f.il, Ilce: f.ilce, Telefon: f.tel, Email: f.mail, Adres: f.adres })[k] || "");
+            const ac = satir => {
+                const d = urun.durumlar.find(x => x.kod === satir.querySelector(".wa-secim").value), kutu = satir.querySelector(".tm-yaz");
+                durumAc(d);
+                kutu.querySelector("input").value = doldur(satir.dataset, baslik(d));
+                kutu.querySelector("textarea").value = doldur(satir.dataset, metin(d));
+                kutu.querySelector("[role=alert]").textContent = "";
+                kutu.hidden = false;
+            };
+            const say = (id, n) => { const x = $(id); x.textContent = Math.max(0, +x.textContent + n); };
+            const dus = satir => {
+                say("tmKalan", -1);
+                const liste = satir.parentElement; satir.remove();
+                if (!liste.children.length) { const q = new URLSearchParams(location.search); q.delete("firma"); location.href = location.pathname + (q.size ? "?" + q : ""); }
+            };
+            const yolla = (yol, alanlar) => {
+                const veri = new FormData($("tmGuvenlik")); Object.entries(alanlar).forEach(([k, v]) => veri.set(k, v));
+                return fetch(yol, { method: "POST", body: veri, headers: { "X-Requested-With": "fetch" } });
+            };
+
+            document.querySelectorAll("#tmListe, #tmGecmis").forEach(l => {
+                l.addEventListener("change", e => { if (e.target.matches(".wa-secim") && !e.target.closest("li").querySelector(".tm-yaz").hidden) ac(e.target.closest("li")); });
+                l.addEventListener("click", async e => {
+                    const satir = e.target.closest("li"), kutu = satir?.querySelector(".tm-yaz"), uyari = kutu?.querySelector("[role=alert]");
+                    if (!kutu) return;
+                    if (e.target.closest("[data-yaz]")) { ac(satir); const y = kutu.querySelector("textarea"); y.setSelectionRange(0, 0); y.focus(); y.scrollTop = 0; }
+                    if (e.target.closest("[data-vazgec]")) kutu.hidden = true;
+                    const gonder = e.target.closest("[data-gonder]"), gec = e.target.closest("[data-gec]");
+                    if (!gonder && !gec) return;
+
+                    const dugmeler = satir.querySelectorAll("button"); dugmeler.forEach(x => x.disabled = true);
+                    if (gonder) { gonder.textContent = "Gönderiliyor…"; uyari.textContent = ""; }
+                    let hata = "Bağlantı kurulamadı. Gidip gitmediğini görmek için sayfayı yenileyin.";
+                    try {
+                        const y = gonder
+                            ? await yolla("/tek-mail/gonder", { id: satir.dataset.id, subject: kutu.querySelector("input").value, body: kutu.querySelector("textarea").value, cevap: gonder.dataset.cevap })
+                            : await yolla("/tek-mail/sonuc", { id: satir.dataset.id, sonuc: "gec" });
+                        hata = !y.ok ? "İşlem yapılamadı, sayfayı yenileyin." : gonder ? (await y.json()).hata : null;
+                    } catch { }
+                    dugmeler.forEach(x => x.disabled = false);
+                    if (gonder) gonder.textContent = "Gönder";
+                    if (hata) { kutu.hidden = false; uyari.textContent = hata; return; }
+                    if (l.id === "tmGecmis") { location.reload(); return; }
+                    if (gonder) say("tmBugun", 1);
+                    dus(satir);
+                });
+            });
+        })();
+    </script>
+}
