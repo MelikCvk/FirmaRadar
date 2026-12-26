@@ -86,7 +86,7 @@ namespace FirmaRadar.Controllers
             {
                 hata = templateId == null
                     ? await sender.PersonalMailAsync(TenantId, setting, lead, MessageSender.Fill(subject, lead), MessageSender.Fill(body, lead), status)
-                    : await sender.MailAsync(TenantId, setting, lead, subject, body, templateId, links.SiteUrl(Request), status)
+                    : await sender.MailAsync(TenantId, setting, lead, subject, body, templateId, links.SiteUrl(Request), status, single: true)
             });
         }
 

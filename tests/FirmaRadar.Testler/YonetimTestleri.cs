@@ -404,6 +404,11 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         Assert.Equal("ece@ornek.com", o.Mailler[^1].To.Mailboxes.Single().Address);
         Assert.Contains("/mail/qrmenu.png", o.Mailler[^1].HtmlBody);
         Assert.Contains("Merhaba Ece Kafe", o.Mailler[^1].HtmlBody);
+        // Tek kişilik mail toplu diye işaretlenmez; çıkış yolu yine yazar (kampanyadaki başlık öbür testte)
+        Assert.False(o.Mailler[^1].Headers.Contains("List-Unsubscribe") || o.Mailler[^1].Headers.Contains("List-Unsubscribe-Post"));
+        Assert.DoesNotContain("ileti-iptal", o.Mailler[^1].HtmlBody + o.Mailler[^1].TextBody);
+        Assert.Contains("çıkar", WebUtility.HtmlDecode(o.Mailler[^1].HtmlBody));
+        Assert.Contains("çıkar", o.Mailler[^1].TextBody);
         o.Mailler.RemoveAt(o.Mailler.Count - 1);
 
         // Başkasının firmasına yazılamaz

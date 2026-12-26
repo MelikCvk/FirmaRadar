@@ -11,7 +11,8 @@ namespace FirmaRadar.Services
     {
         public static readonly int[] AllowedPorts = [587, 465, 2525, 25];
 
-        public static MimeMessage BuildMessage(TenantMailSetting setting, string toEmail, string subject, string body, string unsubscribeUrl,
+        /// <param name="unsubscribeUrl">null: tek kişiye elle yazılan mail. Toplu gönderim başlığı konmaz, alıcı yanıtlayarak çıkar.</param>
+        public static MimeMessage BuildMessage(TenantMailSetting setting, string toEmail, string subject, string body, string? unsubscribeUrl,
             MailTemplate? design = null, string? heading = null, string siteUrl = "")
         {
             var message = new MimeMessage();
@@ -19,15 +20,18 @@ namespace FirmaRadar.Services
             message.From.Add(new MailboxAddress(setting.SenderName, setting.MailAddress));
             message.To.Add(MailboxAddress.Parse(toEmail));
             message.Subject = subject;
-            message.Headers.Add("List-Unsubscribe", $"<{unsubscribeUrl}>");
-            // Gmail ve Yahoo toplu gönderenden tek tıkla çıkış ister
-            message.Headers.Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+            if (unsubscribeUrl != null)
+            {
+                message.Headers.Add("List-Unsubscribe", $"<{unsubscribeUrl}>");
+                // Gmail ve Yahoo toplu gönderenden tek tıkla çıkış ister
+                message.Headers.Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+            }
             Identify(message, setting);
 
             var sender = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(setting.SenderName) ? setting.MailAddress : setting.SenderName);
 
             var footer = $"<p style=\"margin-top:32px;font-size:12px;color:#6b7480\">Bu e-postayı {sender} gönderdi. " +
-                         $"Bir daha almak istemiyorsanız <a href=\"{WebUtility.HtmlEncode(unsubscribeUrl)}\">listeden çıkabilirsiniz</a>.</p>";
+                         (unsubscribeUrl == null ? WebUtility.HtmlEncode(MessageSender.LeaveNote) + "</p>" : $"Bir daha almak istemiyorsanız <a href=\"{WebUtility.HtmlEncode(unsubscribeUrl)}\">listeden çıkabilirsiniz</a>.</p>");
 
             if (design is { IsDesigned: true })
             {
@@ -36,7 +40,7 @@ namespace FirmaRadar.Services
                 // Düz yazı kopyası: görsel açmayan programlar ve istenmeyen posta denetimleri için
                 message.Body = new MultipartAlternative
                 {
-                    new TextPart("plain") { ContentTransferEncoding = ContentEncoding.QuotedPrintable, Text = $"{heading}\n\n{body}\n\n{(link == "#" ? "" : $"{design.ButtonText}: {link}\n\n")}Listeden çıkmak için: {unsubscribeUrl}" },
+                    new TextPart("plain") { ContentTransferEncoding = ContentEncoding.QuotedPrintable, Text = $"{heading}\n\n{body}\n\n{(link == "#" ? "" : $"{design.ButtonText}: {link}\n\n")}{(unsubscribeUrl == null ? MessageSender.LeaveNote : $"Listeden çıkmak için: {unsubscribeUrl}")}" },
                     new TextPart("html") { ContentTransferEncoding = ContentEncoding.QuotedPrintable, Text = MailDesign.Page(MailDesign.Render(design, heading ?? "", body, senderName, siteUrl), footer) }
                 };
                 return message;

@@ -178,6 +178,7 @@
         <form class="wa-onay tm-yaz" hidden>
             <small>Kime: @s.Firma.Email</small>
             <input type="hidden" name="leadId" value="@s.Firma.Id" />
+            <input type="hidden" name="tekKisi" value="true" />
             @if (tasarimlar.Count > 0)
             {
                 <select class="form-select" name="templateId" aria-label="Görünüm">

@@ -208,7 +208,7 @@ namespace FirmaRadar.Controllers
 
         /// <summary>Yazılmakta olan şablonun önizlemesi. templateId verilirse tasarım kayıtlı şablondan gelir; metin formda yoksa o da. leadId verilirse o firmanın bilgileriyle dolar.</summary>
         [HttpPost]
-        public IActionResult Preview(MailTemplate template, int? templateId, int? leadId, [FromServices] UnsubscribeLinks links, [FromServices] SiteSettings settings)
+        public IActionResult Preview(MailTemplate template, int? templateId, int? leadId, [FromServices] UnsubscribeLinks links, [FromServices] SiteSettings settings, bool tekKisi = false)
         {
             ModelState.Clear();
             var tenantId = CurrentTenantId();
@@ -220,7 +220,7 @@ namespace FirmaRadar.Controllers
             var html = template.IsDesigned
                 ? MailDesign.Render(template, MessageSender.Fill(template.Heading ?? "", lead), body, "Gönderen adınız", links.SiteUrl(Request))
                 : "<div style=\"padding:24px;background:#fff;font:16px/1.6 system-ui,sans-serif\">" + MailDesign.Plain(body) + "</div>";
-            return Content(MailDesign.Page(html, "<p style=\"font-size:12px;color:#6b7480\">Bu e-postayı … gönderdi. Bir daha almak istemiyorsanız listeden çıkabilirsiniz.</p>"), "text/html; charset=utf-8");
+            return Content(MailDesign.Page(html, "<p style=\"font-size:12px;color:#6b7480\">Bu e-postayı … gönderdi. " + (tekKisi ? System.Net.WebUtility.HtmlEncode(MessageSender.LeaveNote) : "Bir daha almak istemiyorsanız listeden çıkabilirsiniz.") + "</p>"), "text/html; charset=utf-8");
         }
 
         /// <summary>Şablonun örneğini, mail ayarındaki hesaptan seçilen adrese gönderir.</summary>
