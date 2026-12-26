@@ -48,36 +48,6 @@ namespace FirmaRadar.Services
         }
 
         /// <summary>
-        /// Sade biçim: düz yazı ile HTML birlikte, kısa metin, en çok bir düğme. Çıkış bağlantısı verilmezse alıcı maili yanıtlayarak çıkar.
-        /// </summary>
-        public static MimeMessage BuildSimple(TenantMailSetting setting, string toEmail, string subject, string text, string? buttonText = null, string? buttonUrl = null, string? unsubscribeUrl = null)
-        {
-            var message = BuildSystemMessage(setting, toEmail, subject, "");
-            var sender = string.IsNullOrWhiteSpace(setting.SenderName) ? setting.MailAddress : setting.SenderName;
-            var link = Text.SafeUrl(buttonUrl);
-            const string leave = "Bir daha yazmamızı istemezseniz bu maili \"çıkar\" diye yanıtlamanız yeterli.";
-            string E(string s) => WebUtility.HtmlEncode(s);
-
-            var paragraphs = string.Concat(text.Replace("\r\n", "\n").Split("\n\n", StringSplitOptions.RemoveEmptyEntries)
-                .Select(x => $"<p style=\"margin:0 0 16px;font-size:16px;line-height:1.6;color:#1f2937\">{E(x.Trim()).Replace("\n", "<br>")}</p>"));
-            var button = link == "#" ? "" : $"<p style=\"margin:8px 0 24px\"><a href=\"{E(link)}\" style=\"display:inline-block;padding:14px 28px;background:#1a9b6c;color:#ffffff;font-size:16px;font-weight:700;text-decoration:none;border-radius:10px\">{E(buttonText ?? "İncele")}</a></p>";
-            var footer = E(leave);
-            if (unsubscribeUrl != null)
-            {
-                message.Headers.Add("List-Unsubscribe", $"<{unsubscribeUrl}>");
-                message.Headers.Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
-                footer = $"Bir daha almak istemiyorsanız <a href=\"{E(unsubscribeUrl)}\">listeden çıkabilirsiniz</a>.";
-            }
-
-            message.Body = new MultipartAlternative
-            {
-                new TextPart("plain") { ContentTransferEncoding = ContentEncoding.QuotedPrintable, Text = $"{text}\n\n{(link == "#" ? "" : $"{link}\n\n")}{sender}\n\n{(unsubscribeUrl == null ? leave : $"Listeden çıkmak için: {unsubscribeUrl}")}" },
-                new TextPart("html") { ContentTransferEncoding = ContentEncoding.QuotedPrintable, Text = $"<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{E(subject)}</title></head>\n<body style=\"margin:0;padding:24px 12px;background:#f1f5f9;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif\">\n<div style=\"max-width:560px;margin:0 auto;padding:28px;background:#ffffff;border-radius:16px\">\n{paragraphs}\n{button}\n<p style=\"margin:0 0 16px;font-size:16px;color:#1f2937\">{E(sender)}</p>\n<p style=\"margin:0;padding-top:16px;border-top:1px solid #e5e7eb;font-size:13px;color:#6b7280\">{footer}</p>\n</div>\n</body></html>" }
-            };
-            return message;
-        }
-
-        /// <summary>
         /// İleti kimliği sunucu bilgisayarının adını değil gönderenin alan adını taşısın. Metinler de her sunucudan bozulmadan geçecek
         /// biçimde kodlanır: yolda yeniden kodlanan mailin DKIM imzası bozulur ve mail spam'e düşer.
         /// </summary>
@@ -119,9 +89,7 @@ namespace FirmaRadar.Services
             using var smtp = new SmtpClient { Timeout = 20_000 };
 
             await smtp.ConnectAsync(setting.SmtpHost, setting.SmtpPort,
-                // Aynı makinedeki mail servisi: bağlantı makineden çıkmaz, sertifika "localhost" adına olmaz
-                setting is { SmtpHost: "localhost", SmtpPort: 25 } ? SecureSocketOptions.None
-                : setting.SmtpPort == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls);
+                setting.SmtpPort == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls);
 
             // Google uygulama şifresini boşluklu gösterir; boşluklar şifreye dahil değildir
             var password = setting.SmtpHost.Equals("smtp.gmail.com", StringComparison.OrdinalIgnoreCase)

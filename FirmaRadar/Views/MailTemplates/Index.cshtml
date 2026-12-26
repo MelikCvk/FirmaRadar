@@ -37,18 +37,10 @@
             <ol class="small mt-3 mb-3">
                 <li><b>İletim testi yap</b>: düz yazıdan tam tasarıma numaralı 4 mail gider.</li>
                 <li>Birkaç dakika sonra Gmail'de <b>in:anywhere "İletim testi"</b> diye arayın; spam ve Tanıtımlar da taranır. Gelmeyen numara sorunun yerini gösterir.</li>
-                @if (isSuperAdmin)
-                {
-                <li><b>Sade biçimi dene</b>: kısa metinli, tek düğmeli mailler gider. Gmail'de <b>in:anywhere "Sade deneme"</b> diye arayın.</li>
-                }
                 <li><b>Geri dönenleri göster</b>: karşı taraf maili reddettiyse nedeni burada yazar. Gönderen kutunuzda yalnızca bu bildirimler okunur.</li>
             </ol>
             <div class="d-flex flex-wrap gap-2">
-                @if (isSuperAdmin)
-                {
-                <button form="denemeForm" formaction="/mail-sablonlari/iletim-testi" name="bicim" value="sade" class="btn btn-primary btn-sm">Sade biçimi dene</button>
-                }
-                <button form="denemeForm" formaction="/mail-sablonlari/iletim-testi" class="btn @(isSuperAdmin ? "btn-secondary" : "btn-primary") btn-sm">İletim testi yap</button>
+                <button form="denemeForm" formaction="/mail-sablonlari/iletim-testi" class="btn btn-primary btn-sm">İletim testi yap</button>
                 <form method="post" action="/mail-sablonlari/geri-donenler">@Html.AntiForgeryToken()<button class="btn btn-secondary btn-sm">Geri dönenleri göster</button></form>
             </div>
         </details>

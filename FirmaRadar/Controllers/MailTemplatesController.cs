@@ -256,7 +256,7 @@ namespace FirmaRadar.Controllers
         /// Aynı adrese düz yazıdan tam tasarıma dört mail yollar. Hangisinin ulaşmadığı, maili neyin durdurduğunu gösterir.
         /// </summary>
         [HttpPost]
-        public async Task<IActionResult> DeliveryTest(string? to, string? bicim, [FromServices] MessageSender sender, [FromServices] EmailService email, [FromServices] UnsubscribeLinks links, [FromServices] AttemptLimiter limiter, [FromServices] SiteSettings settings)
+        public async Task<IActionResult> DeliveryTest(string? to, [FromServices] MessageSender sender, [FromServices] EmailService email, [FromServices] UnsubscribeLinks links, [FromServices] AttemptLimiter limiter, [FromServices] SiteSettings settings)
         {
             var tenantId = CurrentTenantId();
             var key = $"iletim-testi:{tenantId}";
@@ -284,35 +284,15 @@ namespace FirmaRadar.Controllers
                     ("tam tasarım", () => Mail(4, "tam tasarım", template))
                 };
 
-                // Sade biçim: her mail bir öncekine tek bir şey ekler; ilk gelmeyen, maili durduran parçayı gösterir.
-                // Yalnızca yönetici: metin onun ürününü anlatır, son mail sunucunun kendi servisinden gider.
-                var simple = bicim == "sade" && tenantId == null;
-                if (simple)
-                {
-                    const string text = "Merhaba,\n\nKafe ve restoranlara QR menü hazırlıyorum. Fiyat değişince menüyü yeniden bastırmanız gerekmiyor, telefondan güncelliyorsunuz.\n\nİlgilenirseniz bu maili yanıtlayın, size uygun bir saatte kısaca göstereyim.";
-                    const string menu = "https://qrmenu.cevikpos.com/ornek-kafe";
-                    MimeKit.MimeMessage Simple(int no, string kind, string? url = null, string? leave = null) => EmailService.BuildSimple(setting, recipient, $"Sade deneme {no}: {kind}", text, "Örnek menüyü aç", url, leave);
-                    steps =
-                    [
-                        ("bağlantısız", () => Simple(1, "bağlantısız")),
-                        ("düğmeli", () => Simple(2, "düğmeli", menu)),
-                        ("düğme ve çıkış bağlantısı", () => Simple(3, "düğme ve çıkış bağlantısı", menu, site)),
-                        ("düğmeli, sunucunun kendi mail servisi", () => Simple(4, "düğmeli, sunucunun kendi mail servisi", menu))
-                    ];
-                }
-
                 var lines = new List<string> { $"{DateTime.Now:dd.MM.yyyy HH:mm} · {setting.MailAddress} adresinden {recipient} adresine" };
                 foreach (var (kind, build) in steps)
                 {
                     var no = lines.Count;
-                    var route = simple && no == 4
-                        ? new TenantMailSetting { SmtpHost = "localhost", SmtpPort = 25, MailAddress = setting.MailAddress, MailPassword = setting.MailPassword, SenderName = setting.SenderName }
-                        : setting;
-                    try { lines.Add($"{no}. {kind}: sunucu kabul etti ({await email.SendAsync(route, build())})"); }
+                    try { lines.Add($"{no}. {kind}: sunucu kabul etti ({await email.SendAsync(setting, build())})"); }
                     catch (Exception ex)
                     {
                         lines.Add($"{no}. {kind}: GÖNDERİLEMEDİ. {EmailService.Explain(ex)}");
-                        if (ex is MailKit.Security.AuthenticationException or System.Net.Sockets.SocketException or TimeoutException or MailKit.Security.SslHandshakeException && !simple) break; // diğerleri de aynı yerde takılır
+                        if (ex is MailKit.Security.AuthenticationException or System.Net.Sockets.SocketException or TimeoutException or MailKit.Security.SslHandshakeException) break; // diğerleri de aynı yerde takılır
                     }
                 }
 

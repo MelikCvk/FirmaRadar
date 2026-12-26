@@ -375,14 +375,6 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         Assert.Contains("GÖNDERİLEMEDİ. 550 reddedildi", WebUtility.HtmlDecode(await y.Oku("/mail-sablonlari")));
         o.MailHatasi = null;
         o.Mailler.RemoveRange(1, 4);
-        // Sade biçim: düğme ikincide, çıkış bağlantısı yalnızca üçüncüde; çıkış yolu hepsinde yazar
-        await y.GonderSayfadan("/mail-sablonlari", "/mail-sablonlari/iletim-testi", ("to", "ben@gmail.com"), ("bicim", "sade"));
-        var sade = o.Mailler.Skip(1).ToList();
-        Assert.Equal([false, true, true, true], sade.Select(x => x.HtmlBody.Contains("<a href")));
-        Assert.Equal([false, false, true, false], sade.Select(x => x.Headers.Contains("List-Unsubscribe")));
-        Assert.All(sade, x => Assert.Matches("çıkar\" diye|Listeden çıkmak", x.TextBody));
-        Assert.Contains("4. düğmeli, sunucunun kendi mail servisi: sunucu kabul etti", WebUtility.HtmlDecode(await y.Oku("/mail-sablonlari")));
-        o.Mailler.RemoveRange(1, 4);
         // Şifre sayfaya yazılmaz, veritabanında açık durmaz; boş bırakınca silinmez
         await y.Gonder("/ayarlar/mail", ("SmtpHost", "mail.test.co"), ("SmtpPort", "465"), ("MailAddress", "tanitim@test.co"), ("MailPassword", ""), ("SenderName", "Tanıtım"));
         Assert.DoesNotContain("gizli-1", await y.Oku("/ayarlar/mail"));
