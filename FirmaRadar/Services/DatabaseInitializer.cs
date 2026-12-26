@@ -130,12 +130,20 @@ namespace FirmaRadar.Services
             // WhatsApp düğmesi yalnızca metni hiç değiştirilmemiş ürün tasarımlarına bir kez eklenir
             if (!await db.SystemSettings.AnyAsync(x => x.Key == ProductMailTemplates.WhatsAppKey))
             {
-                foreach (var x in ProductMailTemplates.All())
+                foreach (var x in ProductMailTemplates.Previous())
                 {
                     var old = x.Body.Replace(ProductMailTemplates.WhatsAppLine, "");
                     await db.MailTemplates.Where(t => t.IsDesigned && t.LogoUrl == x.LogoUrl && t.Body == old).ExecuteUpdateAsync(s => s.SetProperty(t => t.Body, x.Body));
                 }
                 db.SystemSettings.Add(new SystemSetting { Key = ProductMailTemplates.WhatsAppKey, Value = "1" });
+            }
+
+            // Samimi giriş: yalnızca yöneticinin, metni hiç değiştirilmemiş ürün tasarımlarına bir kez yazılır
+            if (!await db.SystemSettings.AnyAsync(x => x.Key == ProductMailTemplates.IntroKey))
+            {
+                foreach (var (old, x) in ProductMailTemplates.Previous().Zip(ProductMailTemplates.All()))
+                    await db.MailTemplates.Where(t => t.TenantId == null && t.IsDesigned && t.LogoUrl == x.LogoUrl && t.Body == old.Body).ExecuteUpdateAsync(s => s.SetProperty(t => t.Body, x.Body));
+                db.SystemSettings.Add(new SystemSetting { Key = ProductMailTemplates.IntroKey, Value = "1" });
             }
 
             // Eski sürümün herkesçe bilinen varsayılan şifresiyle duran yöneticiler kapatılır
