@@ -10,6 +10,7 @@
     var gonderen = ViewBag.Sender as string;
     var toplam = (int)ViewBag.Total;
     var bugun = (int)ViewBag.Today;
+    var tasarimlar = (List<MailTemplate>)ViewBag.Designs;
     var konular = WhatsAppMesajlari.Konular(Context.Session.GetString("Role") == "SuperAdmin");
 }
 
@@ -54,7 +55,7 @@
             <input id="tmKonu" class="form-control mb-2" maxlength="200" />
             <label class="form-label" for="tmMesaj">Mesaj</label>
             <textarea id="tmMesaj" class="form-control" rows="11" maxlength="3000"></textarea>
-            <div class="form-text">Her durumun metni ayrıdır ve bu cihazda saklanır. {FirmaAdi}, {Il}, {Ilce} firmanın bilgisiyle dolar. Sonuna gönderen adınız ve "istemezseniz yanıtlayın" notu eklenir.</div>
+            <div class="form-text">Her durumun metni ayrıdır ve bu cihazda saklanır. {FirmaAdi}, {Il}, {Ilce} firmanın bilgisiyle dolar. Sonuna gönderen adınız ve "istemezseniz yanıtlayın" notu eklenir. Tasarım şablonunu, Mail gönder'e basınca açılan pencerede seçersiniz.</div>
             <button type="button" class="btn btn-secondary btn-sm mt-2" id="tmOrnek">Örnek metne dön</button>
             <hr />
             <p class="small mb-1"><strong>Bugün giden mail: <span id="tmBugun">@bugun</span></strong> · önerilen en çok @FirmaRadar.Controllers.TekMailController.DailyAdvice</p>
@@ -162,6 +163,7 @@
     </div>
 }
 
+<partial name="_MailOnizle" />
 <form id="tmGuvenlik" hidden>@Html.AntiForgeryToken()</form>
 
 @{
@@ -173,16 +175,31 @@
         {
             <button type="button" class="btn btn-secondary btn-sm" data-gec>Uygun değil, geç</button>
         }
-        <div class="wa-onay tm-yaz" hidden>
+        <form class="wa-onay tm-yaz" hidden>
             <small>Kime: @s.Firma.Email</small>
-            <input class="form-control" maxlength="200" aria-label="Konu" />
-            <textarea class="form-control" rows="9" maxlength="3000" aria-label="Mesaj"></textarea>
+            <input type="hidden" name="leadId" value="@s.Firma.Id" />
+            @if (tasarimlar.Count > 0)
+            {
+                <select class="form-select" name="templateId" aria-label="Görünüm">
+                    <option value="">Düz yazı (önerilen)</option>
+                    <optgroup label="Tasarım şablonları">
+                        @foreach (var t in tasarimlar)
+                        {
+                            <option value="@t.Id">@t.TemplateName</option>
+                        }
+                    </optgroup>
+                </select>
+                <small class="tm-uyari" hidden>Tasarımlı mailler barındırma firmanızın toplu mail engeline takılabilir. Firmalara göndermeden önce kendi adresinizde deneyin.</small>
+            }
+            <input class="form-control" name="subject" maxlength="200" aria-label="Konu" />
+            <textarea class="form-control" name="body" rows="9" maxlength="3000" aria-label="Mesaj"></textarea>
             <div class="wa-sonuc">
                 <button type="button" class="btn btn-primary btn-sm" data-gonder data-cevap="@(s.Cevap ? "true" : "false")">Gönder</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-mail-onizle hidden>Önizle</button>
                 <button type="button" class="btn btn-secondary btn-sm" data-vazgec>Vazgeç</button>
                 <span class="text-danger small" role="alert"></span>
             </div>
-        </div>
+        </form>
         await Task.CompletedTask;
     }
 }
@@ -190,6 +207,7 @@
 @section Scripts {
     <script>
         (() => {
+            const tasarimlar = @Json.Serialize(tasarimlar.Select(x => new { x.Id, x.Subject, x.Body }));
             const konular = @Json.Serialize(konular), kok = "fr-tm-@(Context.Session.GetInt32("UserId"))-";
             const $ = id => document.getElementById(id), konuAlan = $("tmKonu"), mesaj = $("tmMesaj"), urunSec = $("tmUrun"), durumKutu = $("tmDurumlar");
             const oku = k => { try { return localStorage.getItem(kok + k); } catch { return null; } };
@@ -223,11 +241,19 @@
 
             const doldur = (f, m) => m.trim().replace(/\{(FirmaAdi|Il|Ilce|Telefon|Email|Adres)\}/g, (_, k) =>
                 ({ FirmaAdi: f.ad, Il: f.il, Ilce: f.ilce, Telefon: f.tel, Email: f.mail, Adres: f.adres })[k] || "");
+            // Seçilen görünümün konu ve metni kutuya gelir; tasarımın kendisi gönderirken eklenir
+            const gorunum = (satir, konu, yazi) => {
+                const kutu = satir.querySelector(".tm-yaz"), tasarimli = !!kutu.templateId?.value;
+                kutu.subject.value = doldur(satir.dataset, konu);
+                kutu.body.value = doldur(satir.dataset, yazi);
+                kutu.querySelector("[data-mail-onizle]").hidden = !tasarimli;
+                if (kutu.templateId) kutu.querySelector(".tm-uyari").hidden = !tasarimli;
+            };
             const ac = satir => {
                 const d = urun.durumlar.find(x => x.kod === satir.querySelector(".wa-secim").value), kutu = satir.querySelector(".tm-yaz");
                 durumAc(d);
-                kutu.querySelector("input").value = doldur(satir.dataset, baslik(d));
-                kutu.querySelector("textarea").value = doldur(satir.dataset, metin(d));
+                if (kutu.templateId) kutu.templateId.value = "";
+                gorunum(satir, baslik(d), metin(d));
                 kutu.querySelector("[role=alert]").textContent = "";
                 kutu.hidden = false;
             };
@@ -243,7 +269,15 @@
             };
 
             document.querySelectorAll("#tmListe, #tmGecmis").forEach(l => {
-                l.addEventListener("change", e => { if (e.target.matches(".wa-secim") && !e.target.closest("li").querySelector(".tm-yaz").hidden) ac(e.target.closest("li")); });
+                l.addEventListener("submit", e => { if (e.target.matches(".tm-yaz")) e.preventDefault(); });
+                l.addEventListener("change", e => {
+                    if (e.target.name === "templateId") {
+                        const satir = e.target.closest("li"), t = tasarimlar.find(x => x.id === +e.target.value), d = urun.durumlar.find(x => x.kod === satir.querySelector(".wa-secim").value);
+                        gorunum(satir, t ? t.subject : baslik(d), t ? t.body : metin(d));
+                        return;
+                    }
+                    if (e.target.matches(".wa-secim") && !e.target.closest("li").querySelector(".tm-yaz").hidden) ac(e.target.closest("li"));
+                });
                 l.addEventListener("click", async e => {
                     const satir = e.target.closest("li"), kutu = satir?.querySelector(".tm-yaz"), uyari = kutu?.querySelector("[role=alert]");
                     if (!kutu) return;
@@ -257,7 +291,7 @@
                     let hata = "Bağlantı kurulamadı. Gidip gitmediğini görmek için sayfayı yenileyin.";
                     try {
                         const y = gonder
-                            ? await yolla("/tek-mail/gonder", { id: satir.dataset.id, subject: kutu.querySelector("input").value, body: kutu.querySelector("textarea").value, cevap: gonder.dataset.cevap })
+                            ? await yolla("/tek-mail/gonder", { id: satir.dataset.id, subject: kutu.subject.value, body: kutu.body.value, templateId: kutu.templateId?.value || "", cevap: gonder.dataset.cevap })
                             : await yolla("/tek-mail/sonuc", { id: satir.dataset.id, sonuc: "gec" });
                         hata = !y.ok ? "İşlem yapılamadı, sayfayı yenileyin." : gonder ? (await y.json()).hata : null;
                     } catch { }

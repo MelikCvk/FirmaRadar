@@ -11,7 +11,7 @@ namespace FirmaRadar.Controllers
     /// Firmalara tek tek, elle gözden geçirilen düz yazı mail. Toplu gönderim Mail kampanyalarındadır;
     /// burada bilerek "hepsine gönder" yok: barındırma firmaları toplu tanıtımı engelliyor.
     /// </summary>
-    public class TekMailController(AppDbContext db, LimitService limits, MessageSender sender) : Controller
+    public class TekMailController(AppDbContext db, LimitService limits, MessageSender sender, UnsubscribeLinks links) : Controller
     {
         public const int PageSize = 30, DailyAdvice = 15;
 
@@ -21,6 +21,15 @@ namespace FirmaRadar.Controllers
         {
             var tenantId = TenantId;
             return db.Leads.Where(x => x.TenantId == tenantId);
+        }
+
+        /// <summary>Kullanılabilen tasarımlı şablonlar; hesabın kendi şablonları önce.</summary>
+        private IQueryable<MailTemplate> Designs()
+        {
+            var tenantId = TenantId;
+            return db.MailTemplates.AsNoTracking().Where(x => x.IsActive && x.IsDesigned && (x.TenantId == tenantId && !x.IsSystemTemplate ||
+                x.IsSystemTemplate && !db.TenantMailTemplatePreferences.Any(p => p.TenantId == tenantId && p.MailTemplateId == x.Id && p.IsHidden)))
+                .OrderBy(x => x.IsSystemTemplate).ThenBy(x => x.TemplateName);
         }
 
         private static string Key(string? email) => (email ?? "").Trim().ToLowerInvariant();
@@ -48,13 +57,14 @@ namespace FirmaRadar.Controllers
             ViewBag.Last = last;
             ViewBag.History = leads.Where(x => last.ContainsKey(x.Id) || x.MailSkippedAt != null)
                 .OrderByDescending(x => last.TryGetValue(x.Id, out var at) ? at : x.MailSkippedAt).Take(50).ToList();
+            ViewBag.Designs = await Designs().ToListAsync();
             ViewBag.Sender = (await sender.MailSettingAsync(tenantId))?.MailAddress;
             return View(queue.Take(PageSize).ToList());
         }
 
-        /// <summary>Tek firmaya gönderir. cevap: firma yanıt verdi, bu ikinci mail; durum Görüşüldü olur.</summary>
+        /// <summary>Tek firmaya gönderir. templateId verilirse mail o tasarımla gider. cevap: firma yanıt verdi, bu ikinci mail; durum Görüşüldü olur.</summary>
         [HttpPost]
-        public async Task<IActionResult> Send(int id, string? subject, string? body, bool cevap = false)
+        public async Task<IActionResult> Send(int id, string? subject, string? body, int? templateId, bool cevap = false)
         {
             if (limits.IsLocked(TenantId, UsageKind.Mail)) return StatusCode(403);
             if (await Mine().FirstOrDefaultAsync(x => x.Id == id) is not { } lead) return NotFound();
@@ -65,11 +75,19 @@ namespace FirmaRadar.Controllers
             if (body.Length is 0 or > 3000) return Json(new { hata = "Mesaj yazın (en fazla 3000 karakter)." });
             if (await sender.MailSettingAsync(TenantId) is not { } setting) return Json(new { hata = MessageSender.NoMailSetting });
 
+            if (templateId != null && !await Designs().AnyAsync(x => x.Id == templateId)) return Json(new { hata = "Şablon bulunamadı. Sayfayı yenileyin." });
+
             // Çift tıklama ya da sayfayı yenileme aynı maili iki kez göndermesin
             var justNow = DateTime.Now.AddMinutes(-1);
             if (await db.EmailLogs.AnyAsync(x => x.LeadId == id && x.IsSuccess && x.SentAt > justNow)) return Json(new { hata = "Bu firmaya az önce mail gönderildi." });
 
-            return Json(new { hata = await sender.PersonalMailAsync(TenantId, setting, lead, MessageSender.Fill(subject, lead), MessageSender.Fill(body, lead), cevap ? "Görüşüldü" : "Mail Atıldı") });
+            var status = cevap ? "Görüşüldü" : "Mail Atıldı";
+            return Json(new
+            {
+                hata = templateId == null
+                    ? await sender.PersonalMailAsync(TenantId, setting, lead, MessageSender.Fill(subject, lead), MessageSender.Fill(body, lead), status)
+                    : await sender.MailAsync(TenantId, setting, lead, subject, body, templateId, links.SiteUrl(Request), status)
+            });
         }
 
         /// <summary>sonuc: gec (uygun değil), geri (geçileni sıraya al), istemiyor.</summary>

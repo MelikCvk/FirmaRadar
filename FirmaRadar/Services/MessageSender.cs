@@ -35,7 +35,7 @@ namespace FirmaRadar.Services
             db.TenantSmsSettings.AsNoTracking().FirstOrDefaultAsync(x => x.TenantId == tenantId && x.IsActive);
 
         /// <summary>Hata metni; gönderildiyse null.</summary>
-        public async Task<string?> MailAsync(int? tenantId, TenantMailSetting setting, Lead lead, string subject, string body, int? templateId, string siteUrl)
+        public async Task<string?> MailAsync(int? tenantId, TenantMailSetting setting, Lead lead, string subject, string body, int? templateId, string siteUrl, string status = "Mail Atıldı")
         {
             if (string.IsNullOrEmpty(lead.Email)) return "Firmanın e-posta adresi yok.";
             if (lead.UnsubscribedAt != null) return "Bu firma ileti almak istemiyor (listeden çıktı).";
@@ -48,7 +48,7 @@ namespace FirmaRadar.Services
             try { message = EmailService.BuildMessage(setting, lead.Email, subject, Fill(body, lead), links.Create(siteUrl, lead.Id), design, Fill(design?.Heading ?? "", lead), siteUrl); }
             catch (MimeKit.ParseException) { return "Firmanın e-posta adresi geçersiz: " + lead.Email; }
 
-            var error = await DeliverAsync(tenantId, setting, lead, lead.Email, subject, message, "Mail Atıldı");
+            var error = await DeliverAsync(tenantId, setting, lead, lead.Email, subject, message, status);
 
             if (error == null && templateId != null)
                 await db.MailTemplates.Where(x => x.Id == templateId && (x.IsSystemTemplate || x.TenantId == tenantId))

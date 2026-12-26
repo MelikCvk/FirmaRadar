@@ -392,6 +392,20 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         Assert.DoesNotContain("Can Kafe", await Sira());
         Assert.Contains("almak istemiyor", System.Text.RegularExpressions.Regex.Unescape(await Yolla(c)));
 
+        // Tasarım şablonu tek firmaya da gider; başka hesabın şablonu kullanılamaz
+        var e = Ekle("Ece Kafe", "ece@ornek.com");
+        var sablon = o.Db(d => d.MailTemplates.Single(x => x.TemplateName == "QR Menü Tanıtımı" && x.TenantId == null).Id);
+        var gizli = o.Db(d => { var s = new MailTemplate { TenantId = id, TemplateName = "Müşterinin Tasarımı", Subject = "a", Body = "b", Heading = "c", IsDesigned = true }; d.MailTemplates.Add(s); d.SaveChanges(); return s.Id; });
+        Assert.Contains("QR Menü Tanıtımı", await Sira());
+        Assert.DoesNotContain("Müşterinin Tasarımı", await Sira());
+        async Task<string> Tasarimli(int no) => await (await y.GonderSayfadan("/tek-mail", "/tek-mail/gonder", ("id", $"{e}"), ("subject", "{FirmaAdi} için"), ("body", "Merhaba {FirmaAdi}"), ("templateId", $"{no}"))).Content.ReadAsStringAsync();
+        Assert.Contains("Şablon bulunamadı", System.Text.RegularExpressions.Regex.Unescape(await Tasarimli(gizli)));
+        Assert.Equal("{\"hata\":null}", await Tasarimli(sablon));
+        Assert.Equal("ece@ornek.com", o.Mailler[^1].To.Mailboxes.Single().Address);
+        Assert.Contains("/mail/qrmenu.png", o.Mailler[^1].HtmlBody);
+        Assert.Contains("Merhaba Ece Kafe", o.Mailler[^1].HtmlBody);
+        o.Mailler.RemoveAt(o.Mailler.Count - 1);
+
         // Başkasının firmasına yazılamaz
         Assert.Equal(HttpStatusCode.NotFound, (await y.GonderSayfadan("/tek-mail", "/tek-mail/gonder", ("id", $"{yabanci}"), ("subject", "a"), ("body", "b"))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await t.GonderSayfadan("/tek-mail", "/tek-mail/sonuc", ("id", $"{a}"), ("sonuc", "gec"))).StatusCode);
