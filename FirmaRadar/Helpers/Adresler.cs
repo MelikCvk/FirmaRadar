@@ -10,6 +10,8 @@ namespace FirmaRadar.Helpers
         [
             ("iletisim", "Landing/Contact"),
             ("konu/{id}", "Landing/Topic"),
+            ("firma-listesi", "Landing/Lists"),
+            ("firma-listesi/{id}", "Landing/List"),
             ("demo-iste", "Landing/Demo"),
             ("giris", "Account/Login"),
             ("kayit", "Account/Register"),

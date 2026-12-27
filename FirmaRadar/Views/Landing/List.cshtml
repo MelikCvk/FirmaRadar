@@ -1,0 +1,83 @@
+@model FirmaRadar.Services.AcikVeri.Ozet
+@{
+    Layout = "_SiteDuzen";
+    var veri = (FirmaRadar.Services.AcikVeri.Dosya)ViewBag.Veri;
+    var digerleri = (List<FirmaRadar.Services.AcikVeri.Ozet>)ViewBag.Digerleri;
+    string ad = Model.Sayfa.Ad, il = veri.Il;
+    var enCok = Model.Ilceler[0];
+    int Oran(int x) => (int)Math.Round(100.0 * x / Model.Toplam);
+    var ilk3 = Model.Ilceler.Take(3).Sum(x => x.Sayi);
+    var sira = digerleri.OrderBy(x => Math.Abs(Array.IndexOf(FirmaRadar.Helpers.SektorSayfalari.Liste, x.Sayfa) - Array.IndexOf(FirmaRadar.Helpers.SektorSayfalari.Liste, Model.Sayfa))).Take(6);
+
+    ViewData["Title"] = $"{il} {ad} listesi";
+    ViewData["SeoBaslik"] = $"{il} {ad} listesi: ilçelere göre {Model.Toplam:N0} firma";
+    ViewData["SeoAciklama"] = $"{il} {ad} listesi: {Model.Ilceler.Count} ilçede {Model.Toplam:N0} firma. En çok {enCok.Ad} ilçesinde. Telefon, site ve e-posta oranlarını gör, listeni ücretsiz dene.";
+    ViewData["Kirinti"] = new (string, string)[] { ("Ana sayfa", "/"), ($"{il} firma listeleri", "/firma-listesi"), (Model.Sayfa.Baslik, "/firma-listesi/" + Model.Kod) };
+}
+<article class="yazi-sayfa genis-yazi">
+    <nav class="kirinti" aria-label="Sayfa yolu"><a href="/">Ana sayfa</a> <span aria-hidden="true">/</span> <a href="/firma-listesi">@il firma listeleri</a> <span aria-hidden="true">/</span> @Model.Sayfa.Baslik</nav>
+    <h1>@il @ad listesi</h1>
+    <p class="aciklama">@il genelinde @Model.Ilceler.Count ilçede @Model.Toplam.ToString("N0") @ad kaydı var. En yoğun ilçe @enCok.Ad (@enCok.Sayi.ToString("N0")).</p>
+
+    <dl class="oranlar">
+        <div><dt>Telefonu olan</dt><dd>%@Oran(Model.Telefon)<span>@Model.Telefon.ToString("N0") firma</span></dd></div>
+        <div><dt>İnternet sitesi olan</dt><dd>%@Oran(Model.Site)<span>@Model.Site.ToString("N0") firma</span></dd></div>
+        <div><dt>E-postası olan</dt><dd>%@Oran(Model.Eposta)<span>@Model.Eposta.ToString("N0") firma</span></dd></div>
+    </dl>
+
+    <div class="dugmeler">
+        @if (Ayar.RegistrationOpen)
+        {
+            <a href="/kayit" class="dugme">Listeyi ücretsiz denemeyle aç</a>
+        }
+        <a href="/iletisim" class="dugme cizgi">Beni arayın</a>
+    </div>
+
+    <h2>İlçelere göre @ad sayısı</h2>
+    @if (Model.Ilceler.Count > 3)
+    {
+        <p>İlk üç ilçe (@string.Join(", ", Model.Ilceler.Take(3).Select(x => x.Ad))) toplamın %@Oran(ilk3) kadarını oluşturuyor.</p>
+    }
+    <table class="ilce-tablo">
+        <thead><tr><th scope="col">İlçe</th><th scope="col">Firma</th></tr></thead>
+        <tbody>
+            @foreach (var (ilce, sayi) in Model.Ilceler)
+            {
+                <tr><th scope="row">@ilce</th><td><i style="width:@((int)Math.Ceiling(100.0 * sayi / enCok.Sayi))%"></i><b>@sayi.ToString("N0")</b></td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Model.Mahalleler.Count > 3)
+    {
+        <h2>En yoğun mahalleler</h2>
+        <p>@string.Join("; ", Model.Mahalleler.Select(x => $"{x.Ad} ({x.Sayi:N0})")).</p>
+    }
+
+    <h2>Kimler bu listeyi kullanır?</h2>
+    <p>@Model.Sayfa.Kime</p>
+    @if (Model.Toplam - Model.Site > 0)
+    {
+        <p>İnternet sitesi görünmeyen @((Model.Toplam - Model.Site).ToString("N0")) işletme, site ve dijital hizmet satanlar için ayrı bir başlangıç listesi olabilir. Aramada "sitesi olmayan" seçeneğiyle süzülür.</p>
+    }
+
+    <h2>İlk görüşme için öneri</h2>
+    <p>@Model.Sayfa.Ipucu</p>
+
+    <h2>Liste nasıl alınır?</h2>
+    <ol>
+        <li>Hesabınızı açın, Firma Ara ekranında <strong>@Model.Sayfa.Sektor</strong> sektörünü seçin.</li>
+        <li>İlçeleri işaretleyin; isterseniz yalnız e-postası ya da cep telefonu olanları getirin.</li>
+        <li>Uygun firmaları kaydedin, takip edin ya da Excel'e aktarın.</li>
+    </ol>
+
+    <nav class="ilgili" aria-label="Diğer sektörler">
+        <h2>Diğer sektörler</h2>
+        @foreach (var x in sira)
+        {
+            <a href="/firma-listesi/@x.Kod">@il @x.Sayfa.Ad listesi</a>
+        }
+        <a href="/firma-listesi">Bütün sektörler</a>
+    </nav>
+    <partial name="_VeriNotu" model="veri" />
+</article>

@@ -52,12 +52,17 @@ namespace FirmaRadar.Helpers
 
                 """, "text/plain", Encoding.UTF8));
 
-            uygulama.MapGet("/sitemap.xml", (HttpContext c, UnsubscribeLinks links, SiteSettings ayar) =>
+            uygulama.MapGet("/sitemap.xml", (HttpContext c, UnsubscribeLinks links, SiteSettings ayar, AcikVeri veri) =>
             {
                 XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
                 var kok = links.SiteUrl(c.Request);
                 string[] sayfalar = ["/", "/iletisim", .. Konular.Liste.Select(x => "/konu/" + x.Adres), .. ayar.RegistrationOpen ? ["/kayit"] : Array.Empty<string>(), "/gizlilik", "/kullanim-sartlari", "/satis-ve-iade"];
-                var xml = new XElement(ns + "urlset", sayfalar.Select(x => new XElement(ns + "url", new XElement(ns + "loc", kok + x))));
+                var ozetler = veri.Ozetler();
+                // Sürüm "2026-12-16.0" biçimindedir; sayılar o gün değişti
+                var tarih = veri.Bilgi?.Surum.Split('.')[0];
+                XElement Satir(string x, string? gun = null) => new(ns + "url", new XElement(ns + "loc", kok + x), gun == null ? null : new XElement(ns + "lastmod", gun));
+                var xml = new XElement(ns + "urlset", sayfalar.Select(x => Satir(x)),
+                    ozetler.Count == 0 ? null : ozetler.Select(x => "/firma-listesi/" + x.Kod).Prepend("/firma-listesi").Select(x => Satir(x, tarih)));
                 return Results.Text("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" + xml, "application/xml", Encoding.UTF8);
             });
         }

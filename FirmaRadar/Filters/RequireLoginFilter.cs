@@ -23,6 +23,8 @@ namespace FirmaRadar.Filters
             "Landing/Demo",
             "Landing/Contact",
             "Landing/Topic",
+            "Landing/Lists",
+            "Landing/List",
             "Home/Terms",
             "Home/Sales",
             "Billing/Result",

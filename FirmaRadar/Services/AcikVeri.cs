@@ -145,6 +145,70 @@ namespace FirmaRadar.Services
                 mahalleSay.OrderByDescending(x => x.Value).Take(30).Select(x => x.Key).ToList());
         }
 
+        /// <summary>Bir sektörün toplam sayıları; tanıtım sayfaları için. Firma bilgisi içermez.</summary>
+        public record Ozet(SektorSayfalari.Sayfa Sayfa, string Kod, int Toplam, int Telefon, int Site, int Eposta, List<(string Ad, int Sayi)> Ilceler, List<(string Ad, int Sayi)> Mahalleler);
+
+        /// <summary>Bundan az firması olan sektöre sayfa açılmaz; içi boş sayfa Google'da zarar verir.</summary>
+        public const int EnAzFirma = 20;
+
+        private readonly Lock _ozetKilidi = new();
+        private (string Yol, List<Ozet> Liste)? _ozetler;
+
+        /// <summary>Sektör sayfalarının sayıları. Dosya bir kez taranır, yenisi gelene kadar bellekte kalır. Eşleşme Ara ile aynıdır.</summary>
+        public List<Ozet> Ozetler()
+        {
+            if (Bilgi is not { } dosya) return [];
+            lock (_ozetKilidi)
+            {
+                if (_ozetler is { } hazir && hazir.Yol == dosya.Yol) return hazir.Liste;
+                try
+                {
+                    var liste = OzetCikar(dosya);
+                    _ozetler = (dosya.Yol, liste);
+                    return liste;
+                }
+                catch (SqliteException ex)
+                {
+                    logger.LogError(ex, "Sektör özetleri çıkarılamadı");
+                    return [];
+                }
+            }
+        }
+
+        private static List<Ozet> OzetCikar(Dosya dosya)
+        {
+            var kurallar = SektorSayfalari.Liste.Select(s =>
+            {
+                var (kategoriler, kelimeler) = AcikVeriSektor.Bul(s.Sektor);
+                return (Kategoriler: dosya.Kategoriler.Where(x => kategoriler.Any(y => x.Yol.Contains("," + y + ","))).Select(x => x.Ad).ToHashSet(), Kelimeler: kelimeler);
+            }).ToArray();
+            var say = kurallar.Select(_ => (Adet: new int[4], Ilce: new Dictionary<string, int>(), Mahalle: new Dictionary<string, int>())).ToArray();
+
+            using var c = Ac(dosya.Yol);
+            using var k = c.CreateCommand();
+            k.CommandText = "SELECT Kategori, AdSade, Ilce, Mahalle, Telefon IS NOT NULL, Site IS NOT NULL, Eposta IS NOT NULL FROM Firma";
+            using var r = k.ExecuteReader();
+            while (r.Read())
+            {
+                var (kategori, ad) = (r.GetString(0), r.GetString(1));
+                for (var i = 0; i < kurallar.Length; i++)
+                {
+                    if (!kurallar[i].Kategoriler.Contains(kategori) && !kurallar[i].Kelimeler.Any(x => ad.Contains(x, StringComparison.Ordinal))) continue;
+                    var (adet, ilce, mahalle) = say[i];
+                    adet[0]++;
+                    for (var j = 1; j < 4; j++) if (r.GetBoolean(j + 3)) adet[j]++;
+                    ilce[r.GetString(2)] = ilce.GetValueOrDefault(r.GetString(2)) + 1;
+                    if (!r.IsDBNull(3)) { var m = $"{r.GetString(3)}, {r.GetString(2)}"; mahalle[m] = mahalle.GetValueOrDefault(m) + 1; }
+                }
+            }
+
+            static List<(string, int)> Sirala(Dictionary<string, int> x, int en) =>
+                x.OrderByDescending(y => y.Value).ThenBy(y => y.Key, StringComparer.Create(new("tr-TR"), true)).Take(en).Select(y => (y.Key, y.Value)).ToList();
+
+            return SektorSayfalari.Liste.Select((s, i) => new Ozet(s, SektorSayfalari.Kod(dosya.Il, s), say[i].Adet[0], say[i].Adet[1], say[i].Adet[2], say[i].Adet[3], Sirala(say[i].Ilce, 100), Sirala(say[i].Mahalle, 8)))
+                .Where(x => x.Toplam >= EnAzFirma).ToList();
+        }
+
         private static readonly Comparer<(bool Kategori, double Guven, string Id)> Sira = Comparer<(bool Kategori, double Guven, string Id)>.Create((a, b) =>
             a.Kategori != b.Kategori ? a.Kategori.CompareTo(b.Kategori) : a.Guven != b.Guven ? a.Guven.CompareTo(b.Guven) : string.CompareOrdinal(b.Id, a.Id));
 

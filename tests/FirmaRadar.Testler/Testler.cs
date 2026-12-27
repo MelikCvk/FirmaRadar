@@ -329,6 +329,46 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
     }
 
     [Fact]
+    public async Task Sektor_sayfalari_aramayla_ayni_sayiyi_verir_firma_bilgisi_gostermez()
+    {
+        using var o = new Ortam();
+        await o.YoneticiAsync();
+        // Veri yokken sayfa ve bağlantı da yok
+        Assert.Equal(HttpStatusCode.NotFound, (await o.Ac().Al("/firma-listesi")).StatusCode);
+        Assert.DoesNotContain("/firma-listesi", await o.Ac().Oku("/"));
+        Assert.DoesNotContain("/firma-listesi", await o.Ac().Oku("/sitemap.xml"));
+
+        AcikVeriYaz(o.Klasor, "firma-verisi-1.db", [
+            .. Enumerable.Range(0, 30).Select(i => ($"d{i}", $"Gizli Ad {i}", "orthodontics", i < 20 ? "Kadıköy" : "Şişli", "Moda", i < 15 ? "0216 111 22 33" : null, (string?)null)),
+            ("d30", "Kelime Diş Kliniği", "gym", "Şişli", "Moda", null, null), ("k1", "Kahve", "cafe", "Şişli", "Moda", null, null)]);
+
+        var veri = o.Services.GetRequiredService<AcikVeri>();
+        var ozet = Assert.Single(veri.Ozetler()); // 20 firmadan az olan sektöre sayfa açılmaz
+        Assert.Equal(("istanbul-dis-klinigi", 31, 15, 0), (ozet.Kod, ozet.Toplam, ozet.Telefon, ozet.Eposta));
+        Assert.Equal([("Kadıköy", 20), ("Şişli", 11)], ozet.Ilceler);
+        Assert.Equal(veri.Ara(veri.Bilgi!, [], [], ["Diş Kliniği"], false, null, null, 500, (_, _) => false).Toplam, ozet.Toplam);
+
+        var sayfa = await o.Ac().Oku("/firma-listesi/istanbul-dis-klinigi");
+        Assert.Contains("İstanbul diş kliniği listesi", sayfa);
+        Assert.Contains("BreadcrumbList", sayfa);
+        Assert.Contains("rel=\"canonical\" href=\"https://localhost/firma-listesi/istanbul-dis-klinigi\"", sayfa);
+        Assert.DoesNotContain("Gizli Ad", sayfa);
+        Assert.DoesNotContain("0216", sayfa);
+        Assert.Contains("istanbul-dis-klinigi", await o.Ac().Oku("/firma-listesi"));
+        Assert.Contains("/firma-listesi/istanbul-dis-klinigi", await o.Ac().Oku("/"));
+        Assert.Contains("/firma-listesi/istanbul-dis-klinigi</loc>", await o.Ac().Oku("/sitemap.xml"));
+        Assert.Equal(HttpStatusCode.NotFound, (await o.Ac().Al("/firma-listesi/istanbul-kafe")).StatusCode);
+    }
+
+    [Fact]
+    public void Sektor_sayfalarinin_adlari_tabloda_vardir()
+    {
+        Assert.All(SektorSayfalari.Liste, x => Assert.True(AcikVeriSektor.Hepsi.ContainsKey(x.Sektor), x.Sektor));
+        Assert.Equal(SektorSayfalari.Liste.Length, SektorSayfalari.Liste.Select(x => x.Adres).Distinct().Count());
+        Assert.Equal(Konular.Liste.Length, Konular.Liste.Select(x => x.Adres).Distinct().Count());
+    }
+
+    [Fact]
     public async Task Ucretsiz_arama_googlea_gitmez_hak_dusurmez_ve_epostayla_kaydeder()
     {
         using var o = new Ortam();

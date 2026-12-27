@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FirmaRadar.Controllers
 {
-    public class LandingController(AppDbContext db, SiteSettings settings, AuthService auth, AttemptLimiter limiter, SystemMailer mailer) : Controller
+    public class LandingController(AppDbContext db, SiteSettings settings, AuthService auth, AttemptLimiter limiter, SystemMailer mailer, AcikVeri veri) : Controller
     {
         public async Task<IActionResult> Index()
         {
@@ -19,6 +19,8 @@ namespace FirmaRadar.Controllers
                 return RedirectToAction("Setup", "Account");
 
             ViewBag.SectorCount = await db.SectorOptions.CountAsync(x => x.IsActive);
+            ViewBag.Sektorler = veri.Ozetler();
+            ViewBag.Il = veri.Bilgi?.Il;
             return View(await PlansAsync());
         }
 
@@ -27,6 +29,24 @@ namespace FirmaRadar.Controllers
 
         [HttpGet]
         public IActionResult Contact() => View();
+
+        /// <summary>Sektör sayfalarının listesi. Açık veri sunucuda yoksa sayfa da yoktur.</summary>
+        [HttpGet]
+        public IActionResult Lists()
+        {
+            var liste = veri.Ozetler();
+            ViewBag.Veri = veri.Bilgi;
+            return liste.Count > 0 ? View(liste) : NotFound();
+        }
+
+        [HttpGet]
+        public IActionResult List(string id)
+        {
+            var liste = veri.Ozetler();
+            ViewBag.Veri = veri.Bilgi;
+            ViewBag.Digerleri = liste.Where(x => x.Kod != id).ToList();
+            return liste.FirstOrDefault(x => x.Kod == id) is { } ozet ? View(ozet) : NotFound();
+        }
 
         [HttpGet]
         public IActionResult Topic(string id) => Konular.Liste.FirstOrDefault(x => x.Adres == id) is { } konu ? View(konu) : NotFound();

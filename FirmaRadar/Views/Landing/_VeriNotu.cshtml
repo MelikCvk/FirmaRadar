@@ -1,0 +1,2 @@
+@model FirmaRadar.Services.AcikVeri.Dosya
+<p class="kucuk veri-notu">Kaynak: Overture Maps Foundation açık işletme verisi, @(DateTime.TryParse(Model.Surum.Split('.')[0], out var gun) ? gun.ToString("MMMM yyyy", new System.Globalization.CultureInfo("tr-TR")) : Model.Surum) sürümü. Telefon, site ya da e-postasından en az biri bilinen işletmeler sayılır; resmî kayıt değildir, eksik ya da kapanmış işletmeler olabilir.</p>

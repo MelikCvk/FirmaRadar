@@ -181,7 +181,7 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
 
     // Bütün ekranlar, bütün boyutlar
     const L = {
-        z: ["", "iletisim", "konu/firma-bulma-programi", "gizlilik", "kullanim-sartlari", "satis-ve-iade", "giris", "kayit", "sifremi-unuttum", "sifre-yenile?t=x", "odeme/sonuc", "odeme/sonuc?hata=1", "yok"],
+        z: ["", "iletisim", "konu/firma-bulma-programi", "firma-listesi", "firma-listesi/istanbul-dis-klinigi", "gizlilik", "kullanim-sartlari", "satis-ve-iade", "giris", "kayit", "sifremi-unuttum", "sifre-yenile?t=x", "odeme/sonuc", "odeme/sonuc?hata=1", "yok"],
         m: ["panel", "firmalar", "firmalar?search=yokboyle", "firmalar?iletisim=cep&site=yok", "firmalar/ekle", "firmalar/detay/2", "firmalar/duzenle/2", "firmalar/cop-kutusu", "firma-ara", "mail", "tek-mail", "whatsapp", "sms", "gonderimler", "gonderimler/detay/1", "mail-sablonlari", "mail-sablonlari/ekle", "sms-sablonlari", "paketim", "ayarlar", "ayarlar/mail", "ayarlar/sms", "sifre-degistir"],
         p: ["ayarlar", "ayarlar/mail", "mail", "mail-sablonlari", "yonetim", "yonetim/icerik", "yonetim/marka", "yonetim/ayarlar", "yonetim/talepler", "yonetim/kayitlar", "yonetim/sektorler", "yonetim/sektorler/ekle"]
     };

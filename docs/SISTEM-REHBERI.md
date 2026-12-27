@@ -23,6 +23,7 @@ Bir sorun olduğunda önce **Hızlı arıza tablosu**na bakın. Yollar `FirmaRad
 | Logo, renk eski | Yönetim → Marka. Telefona kurulu uygulamanın simgesini telefon geç yeniler |
 | Silinen firma nerede | Firmalarım → Çöp kutusu (30 gün) |
 | Google ile giriş | Yönetim → Site Ayarları → Google ile giriş (Client ID ve secret). Boşsa düğme görünmez |
+| Google'da çıkan sektör sayfaları | `/firma-listesi`; sayılar açık veriden gelir. Yeni sektör: `Helpers/SektorSayfalari.cs`, yeni rehber: `Helpers/Konular.cs` |
 | Hata kayıtları | Yönetim → Kayıtlar |
 
 ## 2. Genel yapı

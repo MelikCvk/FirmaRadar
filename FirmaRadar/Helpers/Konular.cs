@@ -30,6 +30,26 @@ namespace FirmaRadar.Helpers
                     ("Kimin adından gider?", "Mail kendi adresinizden, SMS kendi onaylı başlığınızdan gider. Netgsm, İleti Merkezi, Verimor ve Mutlucell hesapları desteklenir."),
                     ("Aynı firmaya iki kez gider mi?", "Gitmez. Aynı iletiyi almış ya da listeden çıkmış firmalar kendiliğinden atlanır. Gönderim arka planda sürer, sayfayı kapatabilirsiniz."),
                     ("İzin gerekir mi?", "Ticari ileti kuralları (İYS ve KVKK) gönderen firma için geçerlidir. Gereken durumlarda göndermeden önce izin almalısınız. Her mailde listeden çıkma bağlantısı bulunur.")
+                ]),
+            new("potansiyel-musteri-bulma", "Potansiyel müşteri bulma", "Potansiyel müşteri bulma: adım adım rehber",
+                "İşletmelere satış yapanlar için potansiyel müşteri bulma rehberi: doğru sektörü seçme, liste çıkarma, ilk mesaj ve takip.",
+                "Yeni müşteri bulmanın zor yanı aramak değil, doğru firmaları seçip düzenli takip etmektir. Aşağıdaki sıra küçük bir ekiple de uygulanabilir.",
+                [
+                    ("1. Tek sektör ve tek bölge seçin", "Herkese aynı anda ulaşmaya çalışmak mesajı da sıradanlaştırır. Son on müşterinize bakın, en çok hangi sektör ve ilçeden geldiklerini bulun ve oradan başlayın."),
+                    ("2. Kısa ve temiz bir liste çıkarın", "İlk tur için 30 ile 50 firma yeterlidir. Telefonu, sitesi ya da e-postası olmayanları ayırın; aynı firmayı iki kez yazmayın."),
+                    ("3. Mesajı firmaya göre yazın", "Adını kullanın, ne gördüğünüzü bir cümleyle söyleyin ve tek bir soru sorun. Uzun tanıtım metni ilk mesajda okunmaz."),
+                    ("4. Bir kez hatırlatın", "Yanıt gelmezse birkaç gün sonra tek bir hatırlatma yapın, sonra bırakın. İstemeyen firmayı listeden çıkarın."),
+                    ("5. Sonucu yazın", "Kim yanıt verdi, kim teklif istedi, kim ilgilenmedi? Bu notlar bir sonraki turda hangi sektöre ağırlık vereceğinizi söyler."),
+                    ("İzin konusu", "Ticari ileti ve kişisel veri kuralları (İYS ve KVKK) gönderen firma için geçerlidir. Toplu gönderimden önce kendi durumunuzu kontrol edin.")
+                ]),
+            new("musteri-takip-programi", "Müşteri takip programı", "Küçük işletmeler için müşteri takip programı",
+                "Görüştüğünüz firmaları, notları ve gönderdiğiniz mail ve SMS'leri tek listede tutun. Excel tablosu yerine sade müşteri takip programı.",
+                "Müşteri adayları defterde, telefonda ve ayrı ayrı Excel dosyalarında durunca hangisiyle ne konuşulduğu unutulur. Müşteri takip programı hepsini tek listede toplar.",
+                [
+                    ("Neyi takip edersiniz?", "Her firmanın iletişim bilgisi, satış durumu, notları ve ona gönderilen mail ile SMS'ler aynı ekrandadır. Listeyi duruma, sektöre ve iletişim bilgisine göre süzebilirsiniz."),
+                    ("Excel'den farkı ne?", "Aynı firma ikinci kez eklenmez, silinen kayıt 30 gün çöp kutusunda bekler ve gönderimler kendiliğinden firmanın geçmişine yazılır. İstediğiniz an listenizi Excel'e aktarabilirsiniz."),
+                    ("Telefonda çalışır mı?", "Evet. Kurulum gerekmez, tarayıcıdan açılır; isterseniz telefonunuza uygulama gibi ekleyebilirsiniz."),
+                    ("Kimlere uygun?", "İşletmelere satış yapan küçük ekiplere. Karmaşık onay süreçleri olan büyük satış ekipleri için tasarlanmadı.")
                 ])
         ];
     }

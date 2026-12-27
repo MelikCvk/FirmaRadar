@@ -1,0 +1,7 @@
+@model List<FirmaRadar.Services.AcikVeri.Ozet>
+<ul class="sektor-kart">
+    @foreach (var x in Model)
+    {
+        <li><a href="/firma-listesi/@x.Kod"><b>@x.Sayfa.Baslik</b><span>@x.Toplam.ToString("N0") firma</span></a></li>
+    }
+</ul>

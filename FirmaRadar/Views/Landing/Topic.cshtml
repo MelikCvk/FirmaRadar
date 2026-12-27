@@ -3,8 +3,10 @@
     Layout = "_SiteDuzen";
     ViewData["Title"] = Model.Baslik;
     ViewData["SeoAciklama"] = Model.Aciklama;
+    ViewData["Kirinti"] = new (string, string)[] { ("Ana sayfa", "/"), (Model.Menu, "/konu/" + Model.Adres) };
 }
 <article class="yazi-sayfa">
+    <nav class="kirinti" aria-label="Sayfa yolu"><a href="/">Ana sayfa</a> <span aria-hidden="true">/</span> @Model.Menu</nav>
     <h1>@Model.Baslik</h1>
     <p class="aciklama">@Model.Giris</p>
     @foreach (var (baslik, metin) in Model.Bolumler)
@@ -19,4 +21,11 @@
         }
         <a href="/iletisim" class="dugme cizgi">Beni arayın</a>
     </div>
+    <nav class="ilgili" aria-label="İlgili rehberler">
+        <h2>Bunlara da bakın</h2>
+        @foreach (var k in FirmaRadar.Helpers.Konular.Liste.Where(x => x.Adres != Model.Adres))
+        {
+            <a href="/konu/@k.Adres">@k.Baslik</a>
+        }
+    </nav>
 </article>

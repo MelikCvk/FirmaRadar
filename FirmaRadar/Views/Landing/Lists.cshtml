@@ -1,0 +1,25 @@
+@model List<FirmaRadar.Services.AcikVeri.Ozet>
+@{
+    Layout = "_SiteDuzen";
+    var veri = (FirmaRadar.Services.AcikVeri.Dosya)ViewBag.Veri;
+    ViewData["Title"] = $"{veri.Il} firma listeleri";
+    ViewData["SeoBaslik"] = $"{veri.Il} Firma Listesi: sektör ve ilçeye göre · {Marka.Ad}";
+    ViewData["SeoAciklama"] = $"{veri.Il} firma listesi: {veri.Sayi:N0} işletme, {veri.Ilceler.Count} ilçe. Sektörünü seç, ilçe ilçe firma sayısını, telefonu ve sitesi olanların oranını gör.";
+    ViewData["Kirinti"] = new (string, string)[] { ("Ana sayfa", "/"), ($"{veri.Il} firma listeleri", "/firma-listesi") };
+}
+<article class="yazi-sayfa genis-yazi">
+    <nav class="kirinti" aria-label="Sayfa yolu"><a href="/">Ana sayfa</a> <span aria-hidden="true">/</span> Firma listeleri</nav>
+    <h1>@veri.Il firma listesi, sektör sektör</h1>
+    <p class="aciklama">Aramalarda kullandığımız açık veride @veri.Il için iletişim bilgisi olan @veri.Sayi.ToString("N0") işletme var. Sektörünü seç, müşterin hangi ilçede yoğun gör.</p>
+    <partial name="_SektorKartlari" model="Model" />
+    <h2>Aradığın sektör burada yok mu?</h2>
+    <p>Bu sayfada en çok aranan sektörler var. Programın içinde daha fazla hazır sektör bulunur, istersen kendin de yazabilirsin.</p>
+    <div class="dugmeler">
+        @if (Ayar.RegistrationOpen)
+        {
+            <a href="/kayit" class="dugme">14 gün ücretsiz dene</a>
+        }
+        <a href="/konu/potansiyel-musteri-bulma" class="dugme cizgi">Müşteri bulma rehberi</a>
+    </div>
+    <partial name="_VeriNotu" model="veri" />
+</article>

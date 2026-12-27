@@ -1,5 +1,6 @@
 @using System.Text.Json
 @inject FirmaRadar.Services.UnsubscribeLinks Links
+@inject FirmaRadar.Services.AcikVeri Veri
 @{
     var kok = Links.SiteUrl(Context.Request);
     var adres = kok + (Context.Request.Path == "/" ? "/" : Context.Request.Path.ToString().TrimEnd('/'));
@@ -34,6 +35,14 @@
     <partial name="_Simgeler" />
     <partial name="_Yazi" />
     <link rel="stylesheet" href="~/css/tanitim.css" asp-append-version="true" />
+    @if (ViewData["Kirinti"] is (string Ad, string Yol)[] kirinti)
+    {
+        <script type="application/ld+json">@Html.Raw(JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["@context"] = "https://schema.org", ["@type"] = "BreadcrumbList",
+            ["itemListElement"] = kirinti.Select((x, i) => new Dictionary<string, object> { ["@type"] = "ListItem", ["position"] = i + 1, ["name"] = x.Ad, ["item"] = kok + x.Yol })
+        }))</script>
+    }
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
@@ -72,6 +81,10 @@
             <partial name="_Imza" />
         </div>
         <nav aria-label="Konular">
+            @if (Veri.Bilgi is { } acikVeri)
+            {
+                <a href="/firma-listesi">@acikVeri.Il firma listeleri</a>
+            }
             @foreach (var k in FirmaRadar.Helpers.Konular.Liste)
             {
                 <a href="/konu/@k.Adres">@k.Menu</a>

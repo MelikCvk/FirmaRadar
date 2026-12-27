@@ -133,6 +133,16 @@
     </section>
 }
 
+@if (ViewBag.Sektorler is List<FirmaRadar.Services.AcikVeri.Ozet> { Count: > 0 } sektorler)
+{
+    <section class="sektorler" id="sektorler">
+        <h2>Hangi sektörde müşteri arıyorsun?</h2>
+        <p class="aciklama">@ViewBag.Il için ilçe ilçe firma sayıları. Bir sektör seç, müşterin nerede yoğun gör.</p>
+        <partial name="_SektorKartlari" model="sektorler.OrderByDescending(x => x.Toplam).Take(8).ToList()" />
+        <p class="hepsi"><a href="/firma-listesi">Bütün sektörleri gör</a></p>
+    </section>
+}
+
 @if (satis.Count > 0)
 {
     <section id="fiyat" class="fiyatlar">

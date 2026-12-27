@@ -1,3 +1,4 @@
+@inject FirmaRadar.Services.UnsubscribeLinks Links
 @{
     Layout = null;
 }
@@ -7,7 +8,9 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>@Marka.Ad - Kayıt</title>
+    <title>Ücretsiz kayıt · @Marka.Ad</title>
+    <meta name="description" content="@Marka.Ad hesabınızı açın: 14 gün ücretsiz firma arayın, listenizi kaydedin. Kart bilgisi gerekmez." />
+    <link rel="canonical" href="@(Links.SiteUrl(Context.Request))/kayit" />
     <partial name="_Yazi" />
     <partial name="_UygulamaBas" />
     <link rel="stylesheet" href="~/css/simge.css" asp-append-version="true" />
