@@ -16,10 +16,16 @@ namespace FirmaRadar.Helpers
         public static Konu[] Konular(bool yonetici) => yonetici
             ?
             [
-                Urun("qrmenu", "QR Menü ve web sitesi", "QR menü", "QR menüsü", "QR menünüzü", "QR menünüzü de", "Kafe ve restoranlara QR menü hazırlıyorum, fiyat değişince yeniden bastırmak gerekmiyor.", "web sitesi ve QR menü",
-                    "Örnek menü", "https://qrmenu.cevikpos.com/ornek-kafe", "Örnek menüye buradan bakabilirsiniz:\nhttps://qrmenu.cevikpos.com/ornek-kafe\n\nSizin menünüzle nasıl duracağını 10 dakikada göstereyim."),
-                Urun("randevu", "Online randevu ve web sitesi", "online randevu", "online randevusu", "online randevu alabileceğim bir yer", "online randevu sayfanızı da", "İşletmelere online randevu sistemi kuruyorum, müşteriniz boş saati görüp randevusunu kendisi alıyor.", "web sitesi ve online randevu sistemi",
-                    "Randevu sistemi", "https://rendy.com.tr", "Randevu sistemimize buradan bakabilirsiniz:\nhttps://rendy.com.tr\n\nSizin işletmenizde nasıl çalışacağını 10 dakikada göstereyim.")
+                Urun("qrmenu", "QR Menü ve web sitesi", "QR menü", "QR menüsü", "QR menünüzü", "QR menünüzü de", "Kafe ve restoranlara QR menü hazırlıyorum, yalnızca menü göstermiyor:", "web sitesi ve QR menü",
+                    "- Misafir masadan sipariş verir, mutfağa sesli düşer\n- Garson ve hesap çağrısı masa numarasıyla gelir\n- Fiyatı değiştirirsiniz, menüde anında görünür, baskı masrafı olmaz",
+                    "Kurulum ve menü girişi ücretsiz, onu ben yapıyorum.",
+                    "Örnek menü", "https://qrmenu.cevikpos.com/ornek-kafe",
+                    "Örnek menüyü telefonunuzdan deneyebilirsiniz:\nhttps://qrmenu.cevikpos.com/ornek-kafe\n\nMenü 20 dilde açılıyor, turist misafir kendi dilinde okuyor. Basılı menünüzün fotoğrafını atmanız yeterli, ürünleri ve fiyatları ücretsiz giriyorum.\n\nSizin menünüzle nasıl duracağını 10 dakikada göstereyim."),
+                Urun("randevu", "Online randevu ve web sitesi", "online randevu", "online randevusu", "online randevu alabileceğim bir yer", "online randevu sayfanızı da", "İşletmelere online randevu sistemi kuruyorum, siz çalışırken randevuyu o alıyor:", "web sitesi ve online randevu sistemi",
+                    "- Müşteri boş saati görür, gece bile randevusunu kendisi alır\n- WhatsApp'tan hatırlatma gider, unutulan randevu azalır\n- Aynı saate iki kişi yazılmaz, kasa ve gün sonu hazır gelir",
+                    "14 gün ücretsiz deneyebilirsiniz, kart istemiyor.",
+                    "Randevu sistemi", "https://rendy.com.tr",
+                    "Randevu sistemimize buradan bakabilirsiniz:\nhttps://rendy.com.tr\n\nHatırlatmalar randevudan 1 gün ve 2 saat önce kendiliğinden gidiyor, isterseniz kapora da alabiliyorsunuz. 14 gün ücretsiz, kart istemiyor.\n\nSizin işletmenizde nasıl çalışacağını 10 dakikada göstereyim.")
             ]
             :
             [
@@ -31,17 +37,17 @@ namespace FirmaRadar.Helpers
                 ])
             ];
 
-        private static Konu Urun(string kod, string ad, string kisa, string etiket, string goremedim, string ikisi, string isim, string birlikte, string urunAdi, string urunAdresi, string tanitim) => new(kod, ad,
+        private static Konu Urun(string kod, string ad, string kisa, string etiket, string goremedim, string ikisi, string isim, string birlikte, string kazanc, string teklif, string urunAdi, string urunAdresi, string tanitim) => new(kod, ad,
         [
             new("urunyok", $"Sitesi var, {etiket} yok", true,
-                $"Merhaba, nasılsınız?\n\nWeb sitenizi incelerken {goremedim} göremedim. Ben bu işle uğraşıyorum. {isim}\n\nİncelemek isterseniz: {urunAdresi}" + Son, $"{{FirmaAdi}} için {kisa}"),
+                $"Merhaba, nasılsınız?\n\nWeb sitenizi incelerken {goremedim} göremedim. {isim}\n\n{kazanc}\n\n{teklif}\n\nİncelemek isterseniz: {urunAdresi}" + Son, $"{{FirmaAdi}} için {kisa}"),
             new("ikisiyok", "İkisi de yok", false,
-                $"Merhaba, nasılsınız?\n\nİnternette işletmenize denk geldim ama web sitenizi de {ikisi} bulamadım. Ben bu işle uğraşıyorum, işletmelere {birlikte} hazırlıyorum.\n\nİncelemek isterseniz:\n{urunAdi}: {urunAdresi}\nWeb sitesi: {SiteAdresi}" + Son, $"{{FirmaAdi}} için web sitesi ve {kisa}"),
+                $"Merhaba, nasılsınız?\n\nİnternette işletmenize denk geldim ama web sitenizi de {ikisi} bulamadım. İşletmelere {birlikte} hazırlıyorum:\n\n{kazanc}\n- Web siteniz adresinizi, telefonunuzu ve işinizi tek yerde gösterir\n\n{teklif.Replace("Kurulum ve", "QR menüde kurulum ve").Replace("14 gün", "Randevu sistemini 14 gün")}\n\nİncelemek isterseniz:\n{urunAdi}: {urunAdresi}\nWeb sitesi: {SiteAdresi}" + Son, $"{{FirmaAdi}} için web sitesi ve {kisa}"),
             new("siteyok", "Yalnızca sitesi yok", false,
-                "Merhaba, nasılsınız?\n\nİnternette işletmenize denk geldim ama web sitenizi bulamadım. Ben bu işle uğraşıyorum, işletmelere web sitesi hazırlıyorum.\n\nİncelemek isterseniz: " + SiteAdresi + Son, "{FirmaAdi} için web sitesi"),
+                "Merhaba, nasılsınız?\n\nİnternette işletmenize denk geldim ama web sitenizi bulamadım. İşletmelere web sitesi hazırlıyorum:\n\n- Telefonda hızlı açılır, işinizi ve iletişim bilgilerinizi tek yerde gösterir\n- Metin ve görselleri kod bilmeden kendiniz değiştirirsiniz\n- Alan adı, kurumsal e-posta ve bakım gerekirse onunla da ben ilgilenirim\n\nİlk görüşme ve teklif ücretsiz.\n\nİncelemek isterseniz: " + SiteAdresi + Son, "{FirmaAdi} için web sitesi"),
             new("cevapurun", $"Cevap verene: {kisa}", null, Tesekkur + tanitim + Zaman, $"{{FirmaAdi}} için {kisa}"),
             new("cevapsite", "Cevap verene: web sitesi", null,
-                Tesekkur + "Yaptığım işlere buradan bakabilirsiniz:\n" + SiteAdresi + "\n\nSizin için nasıl bir site olabileceğini 10 dakikada anlatayım." + Zaman, "{FirmaAdi} için web sitesi")
+                Tesekkur + "Yaptığım işlere buradan bakabilirsiniz:\n" + SiteAdresi + "\n\nİçerikler hazırsa site genellikle 1-2 haftada yayına alınıyor, teklif ücretsiz.\n\nSizin için nasıl bir site olabileceğini 10 dakikada anlatayım." + Zaman, "{FirmaAdi} için web sitesi")
         ]);
     }
 }

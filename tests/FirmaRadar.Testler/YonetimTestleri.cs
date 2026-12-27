@@ -237,6 +237,34 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
             foreach (var g in new[] { x.LogoUrl, x.ImageUrl }.Where(g => g != null)) Assert.Equal(HttpStatusCode.OK, (await o.Ac().Al(g!)).StatusCode);
     }
 
+    [Fact]
+    public async Task Yeni_tanitim_metni_yalniz_degistirilmemis_yonetici_tasarimina_yazilir()
+    {
+        await using var o = new Ortam();
+        await o.YoneticiAsync();
+        var (_, id, _) = await o.MusteriAsync();
+        var yeni = ProductMailTemplates.All()[0];
+        int Ekle(MailTemplate x, string ad, int? hesap, Action<MailTemplate>? degistir = null)
+        {
+            (x.TemplateName, x.TenantId) = (ad, hesap);
+            degistir?.Invoke(x);
+            return o.Db(d => { d.MailTemplates.Add(x); d.SaveChanges(); return x.Id; });
+        }
+
+        var ilk = Ekle(ProductMailTemplates.Previous()[0], "ilk", null);
+        var samimi = Ekle(ProductMailTemplates.PreviousWarm()[0], "samimi", null, x => x.Subject = "Kendi konum");
+        var elle = Ekle(ProductMailTemplates.PreviousWarm()[0], "elle", null, x => x.Body += " elle");
+        var musteri = Ekle(ProductMailTemplates.PreviousWarm()[0], "musteri", id);
+        o.Db(d => { d.SystemSettings.Remove(d.SystemSettings.Single(x => x.Key == ProductMailTemplates.BenefitKey)); return d.SaveChanges(); });
+        Assert.True(await ActivatorUtilities.CreateInstance<DatabaseInitializer>(o.Services).EnsureReadyAsync());
+
+        MailTemplate Oku(int no) => o.Db(d => d.MailTemplates.Single(x => x.Id == no));
+        Assert.Equal((yeni.Subject, yeni.Heading, yeni.Body, yeni.ButtonUrl), (Oku(ilk).Subject, Oku(ilk).Heading, Oku(ilk).Body, Oku(ilk).ButtonUrl));
+        Assert.Equal(("Kendi konum", yeni.Body), (Oku(samimi).Subject, Oku(samimi).Body));
+        Assert.EndsWith(" elle", Oku(elle).Body);
+        Assert.Equal(ProductMailTemplates.PreviousWarm()[0].Body, Oku(musteri).Body);
+    }
+
     [Theory]
     [InlineData("<p>bilgi [at] firma [dot] com</p>")]
     [InlineData("<p>bilgi(at)firma.com</p>")]

@@ -5,7 +5,7 @@ namespace FirmaRadar.Services
     /// <summary>ÇevikPOS ürünlerinin tanıtım mailleri. Yalnızca yönetici görür; istediği müşteri hesabına kopyalar. Metinler panelden değişir.</summary>
     public static class ProductMailTemplates
     {
-        public const string SeedKey = "MailTasarimi", ImageKey = "MailGorseli", WhatsAppKey = "MailWhatsApp", IntroKey = "MailSamimiGiris";
+        public const string SeedKey = "MailTasarimi", ImageKey = "MailGorseli", WhatsAppKey = "MailWhatsApp", BenefitKey = "MailKazanc";
         public const string WhatsAppLine = "WhatsApp'tan yazın: {WhatsApp}\n\n";
 
         /// <summary>Bütün müşterilerin kullanabileceği ürünsüz tasarım.</summary>
@@ -17,10 +17,76 @@ namespace FirmaRadar.Services
             Body = "Merhaba {FirmaAdi},\n\nSize ürün ve hizmetlerimizi kısaca tanıtmak istiyoruz.\n\n- Birinci avantajınızı yazın\n- İkinci avantajınızı yazın\n- Üçüncü avantajınızı yazın\n\nİlginizi çekerse bu maile yanıt vermeniz yeterli.\n\nİyi çalışmalar."
         };
 
-        public static MailTemplate[] All() => Build(previous: false);
+        /// <param name="Text">Girişten sonraki paragraf.</param>
+        /// <param name="Features">"Özellik: ne kazandırdığı". Her satır ürünün kendi sitesinde yazan bir özelliktir.</param>
+        private record Pitch(string Subject, string Heading, string Text, string[] Features, string? Button = null, string? Url = null);
 
-        /// <summary>Samimi girişten önceki metinler: panelden değiştirilmemiş şablonu tanımak için.</summary>
+        private static readonly Dictionary<string, Pitch> Pitches = new()
+        {
+            ["qrmenu"] = new("{FirmaAdi} için masadan siparişli QR menü", "Misafir masadan sipariş versin, siz servise yetişin",
+                "Bu yalnızca telefonda açılan bir menü değil. Misafiriniz masadaki QR kodu okutur, siparişini verir, garsonu çağırır, hesabı ister.",
+                ["Masadan sipariş: Misafir ürünü seçer, sipariş mutfak ekranına sesli düşer.",
+                 "Garson ve hesap çağrısı: Hangi masanın çağırdığı ekranda görünür, kimse el kaldırıp beklemez.",
+                 "Baskı masrafı yok: Bütün fiyatları tek sayfada değiştirin, menüde anında görünsün.",
+                 "20 dilde menü: Turist misafiriniz menüyü kendi dilinde okur, çeviri kendiliğinden yapılır.",
+                 "Yanında iyi gider: Kahvenin yanına tatlıyı menü önerir, sepetin büyümesine yardım eder.",
+                 "Kurulum bizden: Menünüzü ücretsiz giriyoruz, siz yalnızca QR'ları masaya koyuyorsunuz."],
+                "Örnek menüyü aç", "https://qrmenu.cevikpos.com/ornek-kafe"),
+            ["davetiye"] = new("{FirmaAdi} müşterilerine müzikli dijital davetiye", "Açılınca müziği çalan, kimin geleceğini söyleyen davetiye",
+                "Düğün, nişan, kına ve özel günler için hazırlanır, WhatsApp'tan tek linkle paylaşılır. Misafir hiçbir uygulama indirmez.",
+                ["Müzikli, animasyonlu açılış: Davetiye bir dokunuşla açılır, seçilen müzik çalar.",
+                 "Kaç kişi geleceği belli: Misafir \"Katılacağım\" der, kişi sayısıyla listeye düşer, Excel'e aktarılır.",
+                 "Yol tarifi ve takvim: Misafir tek dokunuşla yolu bulur, tarihi telefonuna kaydeder.",
+                 "Baskı ve kargo beklenmez: Davetiye fotoğraflı önizlemeyle WhatsApp'tan gider.",
+                 "Anı albümü ve hediye (pakete göre): Misafirler fotoğraflarını yükler, IBAN'ı tek dokunuşla kopyalar."]),
+            ["iadego"] = new("{FirmaAdi} için iade ve alacak takibi", "Rafta unutulan iade, firmada kalan paranızdır",
+                "Bozuk, hasarlı ya da tarihi geçen ürünü o anda kaydedin. Firma temsilcisi geldiğinde listeniz ve tutanağınız hazır olsun.",
+                ["10 saniyede kayıt: Firmayı seçin, adedi girin, isterseniz fotoğrafını ekleyin.",
+                 "Alacağınız ortada: Hangi firmada kaç iade ve ne kadar tutar beklediğini tek ekranda görün.",
+                 "Gecikeni hatırlatır: 3 ve 7 günü geçen iadeler renkle işaretlenir, bildirim gelir.",
+                 "Tartışma biter: Teslim alanın adıyla yazdırılabilir tutanak hazırlanır.",
+                 "Bütün şubeler bir arada: Personel kendi şubesini görür, siz hepsini.",
+                 "Muhasebeye hazır: Firma ve şube raporları tek dokunuşla Excel'e aktarılır."]),
+            ["cevikpos"] = new("Yakında: {FirmaAdi} için internetsiz de çalışan kasa", "Yakında: internet kesilse de süren satış",
+                "Adı ÇevikPOS. Kasa, stok ve şubeler tek yazılımda olacak.",
+                ["Kasa durmayacak: İnternet kesilse de satış sürecek, bağlantı gelince veriler buluta aktarılacak.",
+                 "Hızlı satış ekranı: Yoğun saatte müşteri kasada beklemesin diye hazırlanıyor.",
+                 "Şubeler tek merkezde: Satışı ve stoğu şube şube dolaşmadan göreceksiniz."]),
+            ["rendy"] = new("{FirmaAdi} için 7/24 randevu alan sayfa", "Siz çalışırken randevularınız kendiliğinden dolsun",
+                "Müşteriniz boş saatlerinizi görür, uygulama indirmeden randevusunu kendisi alır. Siz telefona değil işinize bakarsınız.",
+                ["7/24 randevu: İşletmeniz kapalıyken de müşteri yerini ayırtır.",
+                 "WhatsApp hatırlatması: 1 gün ve 2 saat önce kendiliğinden gider, unutulan randevuyu azaltır.",
+                 "Online kapora: İsterseniz randevu kaporayla kesinleşir, saatiniz boşa gitmez.",
+                 "Çift randevu yok: Aynı saate iki kişi yazılamaz.",
+                 "Gün sonu hazır: Kasa, kalan seanslar ve personel primi kendiliğinden hesaplanır.",
+                 "14 gün ücretsiz: Kart istenmez, kurulum yaklaşık 10 dakika sürer."],
+                "Ücretsiz deneyin"),
+            ["firmaradar"] = new("{FirmaAdi} için hazır müşteri listesi", "Müşteri aramakla uğraşmayın, listeniz hazır gelsin",
+                "Sektörü ve ilçeyi seçin, firmalar telefonu ve sitesiyle listenize düşsün. Aramadan satışa her şey tek panelde.",
+                ["Tek taramada 600 firmaya kadar: 276 hazır sektörden seçin, birkaç ilçeyi birlikte tarayın.",
+                 "İletişim bilgisi yanında: Telefon ve site gelir, sitesinde e-postası yazan firmanın adresi de bulunur.",
+                 "Tek yerden ulaşın: Mail ve SMS kendi adresinizden, kendi başlığınızdan gider.",
+                 "Kimse iki kez rahatsız edilmez: İletiyi almış ya da listeden çıkmış firma atlanır.",
+                 "Kimde kaldığınız belli: Aranacak, teklif verildi, müşteri oldu; hepsi listede.",
+                 "14 gün ücretsiz: Kart bilgisi istenmez."],
+                "Ücretsiz deneyin")
+        };
+
+        public static MailTemplate[] All() => [.. Build(previous: false).Select(x =>
+        {
+            var p = Pitches[Code(x)];
+            var parts = x.Body.Split("\n\n"); // selam, giriş, metin, maddeler, WhatsApp, kapanış, imza
+            (parts[2], parts[3]) = (p.Text, "- " + string.Join("\n- ", p.Features));
+            (x.Subject, x.Heading, x.Body) = (p.Subject, p.Heading, string.Join("\n\n", parts));
+            (x.ButtonText, x.ButtonUrl) = (p.Button ?? x.ButtonText, p.Url ?? x.ButtonUrl);
+            return x;
+        })];
+
+        private static string Code(MailTemplate x) => Path.GetFileNameWithoutExtension(x.LogoUrl!);
+
+        /// <summary>Önceki sürümlerin metinleri, eskiden yeniye: panelden değiştirilmemiş şablonu tanımak için.</summary>
         public static MailTemplate[] Previous() => Build(previous: true);
+        public static MailTemplate[] PreviousWarm() => Build(previous: false);
 
         private static MailTemplate[] Build(bool previous) =>
         [

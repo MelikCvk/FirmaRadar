@@ -27,6 +27,12 @@ namespace FirmaRadar.Services
             return $"""<a href="{url}" target="_blank" style="color:{color}">{url}</a>{m.Value[url.Length..]}""";
         }).Replace("\n", "<br>\n");
 
+        /// <summary>"Özellik: açıklama" maddesinde açıklama alt satıra, normal kalınlıkta yazılır.</summary>
+        private static string Item(string text) =>
+            text.IndexOf(": ", StringComparison.Ordinal) is > 1 and <= 45 and var i
+                ? $"""{E(text[..i])}<br><span style="font-weight:400;font-size:15px;color:#4a5663">{E(text[(i + 2)..].Trim())}</span>"""
+                : E(text);
+
         private static string ButtonHtml(string text, string url, string color, bool filled)
         {
             var whatsApp = url.StartsWith("https://wa.me/", StringComparison.Ordinal);
@@ -111,7 +117,7 @@ namespace FirmaRadar.Services
                 {
                     if (!list) html.Append("""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px">""");
                     list = true;
-                    html.Append($"""<tr><td width="30" valign="top" style="{Font};padding:7px 0;font-size:17px;line-height:1.5;font-weight:700;color:{color}">&#10003;</td><td style="{Font};padding:7px 0;font-size:16px;line-height:1.5;font-weight:600;color:#1b232d">{E(text[2..])}</td></tr>""");
+                    html.Append($"""<tr><td width="30" valign="top" style="{Font};padding:7px 0;font-size:17px;line-height:1.5;font-weight:700;color:{color}">&#10003;</td><td style="{Font};padding:7px 0;font-size:16px;line-height:1.5;font-weight:600;color:#1b232d">{Item(text[2..])}</td></tr>""");
                     continue;
                 }
 

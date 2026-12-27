@@ -138,12 +138,24 @@ namespace FirmaRadar.Services
                 db.SystemSettings.Add(new SystemSetting { Key = ProductMailTemplates.WhatsAppKey, Value = "1" });
             }
 
-            // Samimi giriş: yalnızca yöneticinin, metni hiç değiştirilmemiş ürün tasarımlarına bir kez yazılır
-            if (!await db.SystemSettings.AnyAsync(x => x.Key == ProductMailTemplates.IntroKey))
+            // Kazanç anlatan metinler: yalnızca yöneticinin, metni hiç değiştirilmemiş ürün tasarımlarına bir kez yazılır.
+            // Konu, başlık ve düğme ayrı ayrı denetlenir; elle değiştirilen alan olduğu gibi kalır.
+            if (!await db.SystemSettings.AnyAsync(x => x.Key == ProductMailTemplates.BenefitKey))
             {
-                foreach (var (old, x) in ProductMailTemplates.Previous().Zip(ProductMailTemplates.All()))
-                    await db.MailTemplates.Where(t => t.TenantId == null && t.IsDesigned && t.LogoUrl == x.LogoUrl && t.Body == old.Body).ExecuteUpdateAsync(s => s.SetProperty(t => t.Body, x.Body));
-                db.SystemSettings.Add(new SystemSetting { Key = ProductMailTemplates.IntroKey, Value = "1" });
+                foreach (var x in ProductMailTemplates.All())
+                {
+                    var old = ProductMailTemplates.Previous().Concat(ProductMailTemplates.PreviousWarm()).Where(o => o.LogoUrl == x.LogoUrl).ToList();
+                    var bodies = old.Select(o => o.Body).ToList();
+                    foreach (var t in await db.MailTemplates.Where(t => t.TenantId == null && t.IsDesigned && t.LogoUrl == x.LogoUrl && bodies.Contains(t.Body)).ToListAsync())
+                    {
+                        t.Body = x.Body;
+                        if (t.Subject == old[0].Subject) t.Subject = x.Subject;
+                        if (t.Heading == old[0].Heading) t.Heading = x.Heading;
+                        if (t.ButtonText == old[0].ButtonText && t.ButtonUrl == old[0].ButtonUrl) (t.ButtonText, t.ButtonUrl) = (x.ButtonText, x.ButtonUrl);
+                    }
+                }
+
+                db.SystemSettings.Add(new SystemSetting { Key = ProductMailTemplates.BenefitKey, Value = "1" });
             }
 
             // Eski sürümün herkesçe bilinen varsayılan şifresiyle duran yöneticiler kapatılır
