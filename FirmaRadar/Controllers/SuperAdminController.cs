@@ -136,7 +136,9 @@ namespace FirmaRadar.Controllers
                 return RedirectToAction("Index");
             }
 
-            user!.FullName = fullName;
+            // E-posta değişince hesap başka kişiye geçmiş olabilir; eski Google bağı kopar
+            if (user!.Email != email) user.GoogleId = null;
+            user.FullName = fullName;
             user.Email = email;
             user.IsActive = isActive;
             await _context.SaveChangesAsync();
@@ -199,8 +201,9 @@ namespace FirmaRadar.Controllers
         }
 
         [HttpGet]
-        public IActionResult Settings([FromServices] SiteSettings settings)
+        public IActionResult Settings([FromServices] SiteSettings settings, [FromServices] UnsubscribeLinks links)
         {
+            ViewBag.GoogleReturnUrl = links.SiteUrl(Request) + GoogleGirisi.DonusYolu;
             ViewBag.CallbackUrl = $"{Request.Scheme}://{Request.Host}/odeme/bildirim";
             return View(settings);
         }
@@ -208,6 +211,13 @@ namespace FirmaRadar.Controllers
         [HttpPost]
         public async Task<IActionResult> Settings([FromServices] SiteSettings settings, IFormCollection form)
         {
+            var googleId = form["GoogleGirisId"].ToString().Trim();
+            if (googleId != "" && !googleId.EndsWith(".apps.googleusercontent.com", StringComparison.Ordinal))
+            {
+                TempData["Error"] = "Google Client ID “.apps.googleusercontent.com” ile bitmeli. Hiçbir ayar değiştirilmedi.";
+                return RedirectToAction("Settings");
+            }
+
             var iban = new string(form["HavaleIban"].ToString().Where(c => !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();
             if (iban != "" && !IbanGecerli(iban))
             {

@@ -1,0 +1,22 @@
+@{
+    Layout = "_GirisDuzen";
+    ViewData["Title"] = "Google'ı bağla";
+}
+<div class="auth-heading">
+    <h1>Google hesabınızı bağlayın</h1>
+    <p>Bu e-postayla açılmış bir hesap var. Güvenliğiniz için şifrenizi bir kez girin; sonraki girişlerde sorulmaz.</p>
+</div>
+@if (ViewBag.Error != null) { <div class="auth-alert auth-alert-danger">@ViewBag.Error</div> }
+<div class="google-kisi"><i class="ti ti-circle-check"></i> <span>@ViewBag.Email</span></div>
+<form method="post" class="auth-form" asp-antiforgery="true">
+    <input type="hidden" autocomplete="username" value="@ViewBag.Email" />
+    <div class="auth-field">
+        <label for="password">Şifre</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" class="form-control auth-control" autofocus required />
+    </div>
+    <button type="submit" class="btn btn-primary auth-submit">Bağla ve giriş yap</button>
+</form>
+<div class="auth-footer">
+    @if (ViewBag.CanReset == true) { <div><a href="/sifremi-unuttum">Şifremi unuttum</a></div> }
+    <div class="mt-2"><a href="/giris">Giriş sayfasına dön</a></div>
+</div>

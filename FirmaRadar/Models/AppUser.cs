@@ -23,6 +23,10 @@ namespace FirmaRadar.Models
         [StringLength(50)]
         public string Role { get; set; } = "User";
 
+        /// <summary>Bağlı Google hesabının değişmeyen numarası; bağlı değilse null.</summary>
+        [StringLength(60)]
+        public string? GoogleId { get; set; }
+
         /// <summary>Kullanım şartlarını kabul ettiği an ve adres.</summary>
         public DateTime? TermsAcceptedAt { get; set; }
 

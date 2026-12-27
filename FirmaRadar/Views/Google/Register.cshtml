@@ -1,0 +1,26 @@
+@{
+    Layout = "_GirisDuzen";
+    ViewData["Title"] = "Kaydı tamamla";
+}
+<div class="auth-heading">
+    <h1>Son bir adım</h1>
+    <p>Google hesabınız doğrulandı. 14 gün ücretsiz, kart bilgisi gerekmez.</p>
+</div>
+@if (ViewBag.Error != null) { <div class="auth-alert auth-alert-danger">@ViewBag.Error</div> }
+<div class="google-kisi"><i class="ti ti-circle-check"></i> <span>@ViewBag.Email</span></div>
+<form method="post" class="auth-form" asp-antiforgery="true">
+    <div class="auth-field">
+        <label for="companyName">Firma adı</label>
+        <input id="companyName" name="companyName" value="@ViewBag.CompanyName" maxlength="200" class="form-control auth-control" autocomplete="organization" autofocus required />
+    </div>
+    <div class="auth-field">
+        <label for="fullName">Ad Soyad</label>
+        <input id="fullName" name="fullName" value="@ViewBag.FullName" maxlength="150" class="form-control auth-control" autocomplete="name" required />
+    </div>
+    <label class="auth-onay">
+        <input type="checkbox" name="terms" value="true" required />
+        <span><a href="/kullanim-sartlari" target="_blank">Kullanım şartlarını</a> kabul ediyorum, <a href="/gizlilik" target="_blank">KVKK aydınlatma metnini</a> okudum.</span>
+    </label>
+    <button type="submit" class="btn btn-primary auth-submit">Hesabımı aç</button>
+</form>
+<div class="auth-footer"><a href="/giris">Vazgeç, giriş sayfasına dön</a></div>

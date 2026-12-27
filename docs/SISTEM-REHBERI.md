@@ -22,6 +22,7 @@ Bir sorun olduğunda önce **Hızlı arıza tablosu**na bakın. Yollar `FirmaRad
 | Ana sayfada yazı yanlış | Yönetim → Site içeriği |
 | Logo, renk eski | Yönetim → Marka. Telefona kurulu uygulamanın simgesini telefon geç yeniler |
 | Silinen firma nerede | Firmalarım → Çöp kutusu (30 gün) |
+| Google ile giriş | Yönetim → Site Ayarları → Google ile giriş (Client ID ve secret). Boşsa düğme görünmez |
 | Hata kayıtları | Yönetim → Kayıtlar |
 
 ## 2. Genel yapı

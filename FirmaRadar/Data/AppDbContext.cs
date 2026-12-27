@@ -63,6 +63,8 @@ namespace FirmaRadar.Data
             modelBuilder.Entity<BulkJob>().HasIndex(x => x.Status);
             modelBuilder.Entity<Lead>().HasMany<BulkJobItem>().WithOne(x => x.Lead).OnDelete(DeleteBehavior.Cascade);
 
+            modelBuilder.Entity<AppUser>().HasIndex(x => x.GoogleId).IsUnique();
+
             // AppUser.Email → unique index (login hızlanır + race condition önlenir)
             modelBuilder.Entity<AppUser>()
                 .HasIndex(u => u.Email)

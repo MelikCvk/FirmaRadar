@@ -23,11 +23,20 @@ namespace FirmaRadar.Helpers
             return $"pbkdf2:{Convert.ToHexString(salt)}:{Convert.ToHexString(hash)}";
         }
 
+        private const string NoPasswordPrefix = "yok:";
+
+        /// <summary>Google ile açılan hesap: hiçbir şifreyle eşleşmez. Rastgele kısım oturum damgası içindir.</summary>
+        public static string NoPassword() => NoPasswordPrefix + Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+
+        public static bool HasPassword(string storedHash) => !storedHash.StartsWith(NoPasswordPrefix, StringComparison.Ordinal);
+
         /// <summary>Eski (tuzsuz) kayıt mı? Başarılı girişte yenilenir.</summary>
         public static bool NeedsRehash(string storedHash) => !storedHash.StartsWith("pbkdf2:", StringComparison.Ordinal);
 
         public static bool Verify(string password, string storedHash)
         {
+            if (!HasPassword(storedHash)) return false;
+
             // Legacy SHA-256 (tuzsuz) — eski kayıtları da doğrula
             if (NeedsRehash(storedHash))
             {

@@ -14,7 +14,7 @@ namespace FirmaRadar.Controllers
     {
         public const int MinPasswordLength = 8;
         public const int TrialDays = 14;
-        private static readonly TimeSpan LoginWindow = TimeSpan.FromMinutes(15);
+        public static readonly TimeSpan LoginWindow = TimeSpan.FromMinutes(15);
 
         // Kayıtlı olmayan e-postada da aynı süre harcanır; yanıt süresinden hesap varlığı anlaşılmaz
         private static readonly string DummyHash = PasswordHelper.Hash(Guid.NewGuid().ToString());
@@ -47,7 +47,7 @@ namespace FirmaRadar.Controllers
             if (await DatabaseInitializer.NeedsSetupAsync(_context))
                 return RedirectToAction("Setup");
 
-            return LoginView();
+            return LoginView(TempData["Error"] as string);
         }
 
         private ViewResult LoginView(string? error = null)
@@ -122,46 +122,18 @@ namespace FirmaRadar.Controllers
                 return View("Register");
             }
 
-            if (string.IsNullOrWhiteSpace(companyName) || string.IsNullOrWhiteSpace(fullName))
-                return Fail("Tüm alanlar zorunludur.");
-
-            if (companyName.Trim().Length > 200 || fullName.Trim().Length > 150)
-                return Fail("Firma adı veya ad soyad çok uzun.");
-
-            if (!terms)
-                return Fail("Kayıt için kullanım şartlarını kabul edin.");
-
-            var error = ValidateCredentials(ref email, password);
+            var error = ValidateNames(companyName, fullName, terms) ?? ValidateCredentials(ref email, password);
             if (error != null)
                 return Fail(error);
 
             var key = $"kayit:{ClientIp}";
             if (_limiter.IsBlocked(key, 5))
-                return Fail("Kısa sürede çok fazla hesap açıldı. Bir saat sonra tekrar deneyin.");
+                return Fail(TooManyRegistrations);
 
             if (await _context.AppUsers.AnyAsync(x => x.Email == email))
                 return Fail("Bu e-posta zaten kayıtlı.");
 
-            var tenant = new Tenant { CompanyName = companyName.Trim(), PackageName = SubscriptionPlan.Trial };
-            var planId = await _context.SubscriptionPlans.Where(x => x.PlanName == tenant.PackageName).Select(x => x.Id).FirstAsync();
-
-            // Hepsi tek seferde kaydedilir; yarım hesap kalmaz
-            _context.AppUsers.Add(new AppUser
-            {
-                Tenant = tenant,
-                FullName = fullName.Trim(),
-                Email = email,
-                PasswordHash = PasswordHelper.Hash(password),
-                Role = "Admin",
-                TermsAcceptedAt = DateTime.Now,
-                TermsIpAddress = ClientIp
-            });
-            _context.TenantSubscriptions.Add(new TenantSubscription
-            {
-                Tenant = tenant,
-                SubscriptionPlanId = planId,
-                EndsAt = DateTime.Now.AddDays(TrialDays)
-            });
+            var tenant = (await NewCustomerAsync(_context, companyName, fullName, email, PasswordHelper.Hash(password), ClientIp)).Tenant!;
 
             try { await _context.SaveChangesAsync(); }
             catch (DbUpdateException) { return Fail("Bu e-posta zaten kayıtlı."); }
@@ -171,6 +143,40 @@ namespace FirmaRadar.Controllers
 
             TempData["Success"] = "Hesabınız oluşturuldu. Giriş yapabilirsiniz.";
             return RedirectToAction("Login");
+        }
+
+        public const string TooManyRegistrations = "Kısa sürede çok fazla hesap açıldı. Bir saat sonra tekrar deneyin.";
+
+        public static string? ValidateNames(string? companyName, string? fullName, bool terms)
+        {
+            if (string.IsNullOrWhiteSpace(companyName) || string.IsNullOrWhiteSpace(fullName))
+                return "Tüm alanlar zorunludur.";
+
+            if (companyName.Trim().Length > 200 || fullName.Trim().Length > 150)
+                return "Firma adı veya ad soyad çok uzun.";
+
+            return terms ? null : "Kayıt için kullanım şartlarını kabul edin.";
+        }
+
+        /// <summary>Deneme paketli yeni müşteri ve kullanıcısı. Çağıran tek seferde kaydeder; yarım hesap kalmaz.</summary>
+        public static async Task<AppUser> NewCustomerAsync(AppDbContext context, string companyName, string fullName, string email, string passwordHash, string ip)
+        {
+            var tenant = new Tenant { CompanyName = companyName.Trim(), PackageName = SubscriptionPlan.Trial };
+            var planId = await context.SubscriptionPlans.Where(x => x.PlanName == tenant.PackageName).Select(x => x.Id).FirstAsync();
+            var user = new AppUser
+            {
+                Tenant = tenant,
+                FullName = fullName.Trim(),
+                Email = email,
+                PasswordHash = passwordHash,
+                Role = "Admin",
+                TermsAcceptedAt = DateTime.Now,
+                TermsIpAddress = ip
+            };
+
+            context.AppUsers.Add(user);
+            context.TenantSubscriptions.Add(new TenantSubscription { Tenant = tenant, SubscriptionPlanId = planId, EndsAt = DateTime.Now.AddDays(TrialDays) });
+            return user;
         }
 
         /// <summary>İlk yönetici hesabı. Kod yalnızca sunucudaki App_Data/kurulum-kodu.txt dosyasındadır.</summary>
@@ -232,7 +238,12 @@ namespace FirmaRadar.Controllers
         }
 
         [HttpGet]
-        public IActionResult Password() => View();
+        public async Task<IActionResult> Password()
+        {
+            var id = HttpContext.Session.GetInt32("UserId");
+            ViewBag.HasPassword = PasswordHelper.HasPassword(await _context.AppUsers.Where(x => x.Id == id).Select(x => x.PasswordHash).FirstAsync());
+            return View();
+        }
 
         [HttpPost]
         public async Task<IActionResult> Password(string currentPassword, string newPassword)
@@ -247,7 +258,7 @@ namespace FirmaRadar.Controllers
                 return RedirectToAction("Password");
             }
 
-            if (!PasswordHelper.Verify(currentPassword ?? "", user.PasswordHash))
+            if (PasswordHelper.HasPassword(user.PasswordHash) && !PasswordHelper.Verify(currentPassword ?? "", user.PasswordHash))
             {
                 _limiter.Hit(key, LoginWindow);
                 TempData["Error"] = "Mevcut şifre hatalı.";

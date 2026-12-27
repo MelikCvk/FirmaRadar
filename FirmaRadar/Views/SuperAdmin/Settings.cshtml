@@ -27,6 +27,18 @@
                     <partial name="_AyarAlani" model="f" />
                 }
 
+                @if (group.Key == "Google ile giriş")
+                {
+                    <details class="small">
+                        <summary>Nasıl alınır? (bir kez, yaklaşık 10 dakika)</summary>
+                        <ol class="mt-2 mb-0">
+                            <li>console.cloud.google.com → projenizi seçin → <strong>Google Auth Platform</strong> → uygulama adı ve destek e-postasını girin, kitle olarak <strong>External</strong> seçin.</li>
+                            <li><strong>Audience</strong> bölümünde <strong>Publish app</strong> deyin; yoksa yalnız test kullanıcıları girebilir.</li>
+                            <li><strong>Clients → Create client → Web application</strong>. <strong>Authorized redirect URIs</strong> alanına şunu ekleyin: <code>@ViewBag.GoogleReturnUrl</code></li>
+                            <li>Çıkan Client ID ve Client secret değerlerini buraya yapıştırıp kaydedin. Kimseyle paylaşmayın.</li>
+                        </ol>
+                    </details>
+                }
                 @if (group.Key == "PayTR ödeme")
                 {
                     <div class="text-muted small">Bildirim URL: <code>@ViewBag.CallbackUrl</code></div>

@@ -37,6 +37,8 @@
                     <div class="auth-alert auth-alert-danger">@ViewBag.Error</div>
                 }
 
+                <partial name="_GoogleDugme" model="@("Google ile kayıt ol")" />
+
                 <form method="post" class="auth-form" asp-antiforgery="true">
                     <div class="auth-field">
                         <label for="companyName">Firma adı</label>

@@ -22,6 +22,8 @@ namespace FirmaRadar.Services
             new("GoogleKey", "Google Places anahtarı", "Firma arama", Secret: true),
             new("GoogleSinir", "Aylık en fazla Google isteği", "Firma arama", Max: 7, Help: "Bütün sitenin toplamı; dolunca arama ay sonuna kadar kendiliğinden durur. Google ayda 1.000 isteği ücretsiz verir, 1.000 üstüne çıkarırsanız ücret alınabilir. 60 firmalık arama 3 istektir."),
             new("GoogleMusteriSinir", "Bunun en fazla kaçını müşteriler kullanabilir", "Firma arama", Max: 7, Help: "Bütün müşterilerin aylık toplamı. Dolunca müşteri araması ay başına kadar durur, sizinki sürer. Paket sattıkça yükseltin."),
+            new("GoogleGirisId", "Client ID", "Google ile giriş", Help: "“.apps.googleusercontent.com” ile biter. İki alan da doluysa giriş ve kayıt ekranında Google düğmesi çıkar."),
+            new("GoogleGirisGizli", "Client secret", "Google ile giriş", Secret: true),
             new("SmtpHost", "SMTP sunucusu", "Sistem maili", Help: "Yönetici olarak gönderdiğiniz tanıtım mailleri, şifre sıfırlama ve bildirimler bu hesaptan gider. Müşteriler kendi hesabını kullanır."),
             new("SmtpPort", "SMTP portu", "Sistem maili", Help: "587 veya 465"),
             new("SmtpAdres", "Gönderen e-posta", "Sistem maili"),
