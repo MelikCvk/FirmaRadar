@@ -5,7 +5,7 @@ namespace FirmaRadar.Services
     /// <summary>ÇevikPOS ürünlerinin tanıtım mailleri. Yalnızca yönetici görür; istediği müşteri hesabına kopyalar. Metinler panelden değişir.</summary>
     public static class ProductMailTemplates
     {
-        public const string SeedKey = "MailTasarimi", ImageKey = "MailGorseli", WhatsAppKey = "MailWhatsApp", BenefitKey = "MailKazanc";
+        public const string SeedKey = "MailTasarimi", ImageKey = "MailGorseli", WhatsAppKey = "MailWhatsApp", BenefitKey = "MailKazanc2";
         public const string WhatsAppLine = "WhatsApp'tan yazın: {WhatsApp}\n\n";
 
         /// <summary>Bütün müşterilerin kullanabileceği ürünsüz tasarım.</summary>
@@ -23,13 +23,15 @@ namespace FirmaRadar.Services
 
         private static readonly Dictionary<string, Pitch> Pitches = new()
         {
-            ["qrmenu"] = new("{FirmaAdi} için masadan siparişli QR menü", "Misafir masadan sipariş versin, siz servise yetişin",
-                "Bu yalnızca telefonda açılan bir menü değil. Misafiriniz masadaki QR kodu okutur, siparişini verir, garsonu çağırır, hesabı ister.",
-                ["Masadan sipariş: Misafir ürünü seçer, sipariş mutfak ekranına sesli düşer.",
-                 "Garson ve hesap çağrısı: Hangi masanın çağırdığı ekranda görünür, kimse el kaldırıp beklemez.",
+            ["qrmenu"] = new("{FirmaAdi} için masadan mutfağa sipariş sistemi", "Sipariş masadan mutfağa, bara ve garsona anında düşsün",
+                "Bu yalnızca telefonda açılan bir menü değil. Misafiriniz QR kodu okutup siparişini verir; mutfak, bar ve garson kendi ekranında kendi işini görür.",
+                ["Masadan sipariş: Misafir ürünü ve porsiyonu seçer, notunu yazar, garson beklemeden gönderir.",
+                 "Mutfak ekranı: Sipariş masa numarasıyla sesli düşer, misafir hazır olduğunu telefonundan görür.",
+                 "Bar ekranı: Bar yalnızca kendi içeceklerini görür, mutfağın siparişiyle karışmaz.",
+                 "Garson ekranı: Garson çağıran, hesap isteyen ve servise hazır sipariş aynı ekrana sesli gelir.",
+                 "Ek cihaz almazsınız: Bu ekranlar elinizdeki telefon ya da tablette açılır.",
                  "Baskı masrafı yok: Bütün fiyatları tek sayfada değiştirin, menüde anında görünsün.",
-                 "20 dilde menü: Turist misafiriniz menüyü kendi dilinde okur, çeviri kendiliğinden yapılır.",
-                 "Yanında iyi gider: Kahvenin yanına tatlıyı menü önerir, sepetin büyümesine yardım eder.",
+                 "20 dilde menü: Turist misafiriniz menüyü kendi dilinde okur.",
                  "Kurulum bizden: Menünüzü ücretsiz giriyoruz, siz yalnızca QR'ları masaya koyuyorsunuz."],
                 "Örnek menüyü aç", "https://qrmenu.cevikpos.com/ornek-kafe"),
             ["davetiye"] = new("{FirmaAdi} müşterilerine müzikli dijital davetiye", "Açılınca müziği çalan, kimin geleceğini söyleyen davetiye",
@@ -72,9 +74,22 @@ namespace FirmaRadar.Services
                 "Ücretsiz deneyin")
         };
 
-        public static MailTemplate[] All() => [.. Build(previous: false).Select(x =>
+        /// <summary>QR Menü'nün mutfak, bar ve garson ekranlarından önceki metni; yalnız eski şablonu tanımak için.</summary>
+        private static readonly Pitch FirstQrMenu = new("{FirmaAdi} için masadan siparişli QR menü", "Misafir masadan sipariş versin, siz servise yetişin",
+            "Bu yalnızca telefonda açılan bir menü değil. Misafiriniz masadaki QR kodu okutur, siparişini verir, garsonu çağırır, hesabı ister.",
+            ["Masadan sipariş: Misafir ürünü seçer, sipariş mutfak ekranına sesli düşer.",
+             "Garson ve hesap çağrısı: Hangi masanın çağırdığı ekranda görünür, kimse el kaldırıp beklemez.",
+             "Baskı masrafı yok: Bütün fiyatları tek sayfada değiştirin, menüde anında görünsün.",
+             "20 dilde menü: Turist misafiriniz menüyü kendi dilinde okur, çeviri kendiliğinden yapılır.",
+             "Yanında iyi gider: Kahvenin yanına tatlıyı menü önerir, sepetin büyümesine yardım eder.",
+             "Kurulum bizden: Menünüzü ücretsiz giriyoruz, siz yalnızca QR'ları masaya koyuyorsunuz."],
+            "Örnek menüyü aç", "https://qrmenu.cevikpos.com/ornek-kafe");
+
+        public static MailTemplate[] All() => Pitched(Pitches);
+
+        private static MailTemplate[] Pitched(IReadOnlyDictionary<string, Pitch> pitches) => [.. Build(previous: false).Select(x =>
         {
-            var p = Pitches[Code(x)];
+            var p = pitches[Code(x)];
             var parts = x.Body.Split("\n\n"); // selam, giriş, metin, maddeler, WhatsApp, kapanış, imza
             (parts[2], parts[3]) = (p.Text, "- " + string.Join("\n- ", p.Features));
             (x.Subject, x.Heading, x.Body) = (p.Subject, p.Heading, string.Join("\n\n", parts));
@@ -87,6 +102,7 @@ namespace FirmaRadar.Services
         /// <summary>Önceki sürümlerin metinleri, eskiden yeniye: panelden değiştirilmemiş şablonu tanımak için.</summary>
         public static MailTemplate[] Previous() => Build(previous: true);
         public static MailTemplate[] PreviousWarm() => Build(previous: false);
+        public static MailTemplate[] PreviousBenefit() => Pitched(new Dictionary<string, Pitch>(Pitches) { ["qrmenu"] = FirstQrMenu });
 
         private static MailTemplate[] Build(bool previous) =>
         [

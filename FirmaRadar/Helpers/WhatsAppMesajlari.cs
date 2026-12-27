@@ -16,11 +16,11 @@ namespace FirmaRadar.Helpers
         public static Konu[] Konular(bool yonetici) => yonetici
             ?
             [
-                Urun("qrmenu", "QR Menü ve web sitesi", "QR menü", "QR menüsü", "QR menünüzü", "QR menünüzü de", "Kafe ve restoranlara QR menü hazırlıyorum, yalnızca menü göstermiyor:", "web sitesi ve QR menü",
-                    "- Misafir masadan sipariş verir, mutfağa sesli düşer\n- Garson ve hesap çağrısı masa numarasıyla gelir\n- Fiyatı değiştirirsiniz, menüde anında görünür, baskı masrafı olmaz",
+                Urun("qrmenu", "QR Menü ve web sitesi", "QR menü", "QR menüsü", "QR menünüzü", "QR menünüzü de", "Kafe ve restoranlara QR menü hazırlıyorum, yalnızca menü göstermiyor, siparişi de alıyor:", "web sitesi ve QR menü",
+                    "- Misafir masadan sipariş verir, mutfak ekranına sesli düşer\n- Bar kendi ekranında yalnızca içecekleri görür\n- Garson; çağrıları, hesap isteyenleri ve hazır siparişleri tek ekranda görür\n- Fiyatı değiştirirsiniz, menüde anında görünür, baskı masrafı olmaz",
                     "Kurulum ve menü girişi ücretsiz, onu ben yapıyorum.",
                     "Örnek menü", "https://qrmenu.cevikpos.com/ornek-kafe",
-                    "Örnek menüyü telefonunuzdan deneyebilirsiniz:\nhttps://qrmenu.cevikpos.com/ornek-kafe\n\nMenü 20 dilde açılıyor, turist misafir kendi dilinde okuyor. Basılı menünüzün fotoğrafını atmanız yeterli, ürünleri ve fiyatları ücretsiz giriyorum.\n\nSizin menünüzle nasıl duracağını 10 dakikada göstereyim."),
+                    "Örnek menüyü telefonunuzdan deneyebilirsiniz:\nhttps://qrmenu.cevikpos.com/ornek-kafe\n\nMutfak, bar ve garson ekranları elinizdeki telefon ya da tablette açılıyor, ek cihaz gerekmiyor. Menü 20 dilde, turist misafir kendi dilinde okuyor. Basılı menünüzün fotoğrafını atmanız yeterli, ürünleri ve fiyatları ücretsiz giriyorum.\n\nSizin menünüzle nasıl duracağını 10 dakikada göstereyim."),
                 Urun("randevu", "Online randevu ve web sitesi", "online randevu", "online randevusu", "online randevu alabileceğim bir yer", "online randevu sayfanızı da", "İşletmelere online randevu sistemi kuruyorum, siz çalışırken randevuyu o alıyor:", "web sitesi ve online randevu sistemi",
                     "- Müşteri boş saati görür, gece bile randevusunu kendisi alır\n- WhatsApp'tan hatırlatma gider, unutulan randevu azalır\n- Aynı saate iki kişi yazılmaz, kasa ve gün sonu hazır gelir",
                     "14 gün ücretsiz deneyebilirsiniz, kart istemiyor.",

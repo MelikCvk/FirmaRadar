@@ -253,6 +253,7 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
 
         var ilk = Ekle(ProductMailTemplates.Previous()[0], "ilk", null);
         var samimi = Ekle(ProductMailTemplates.PreviousWarm()[0], "samimi", null, x => x.Subject = "Kendi konum");
+        var kazanc = Ekle(ProductMailTemplates.PreviousBenefit()[0], "kazanc", null);
         var elle = Ekle(ProductMailTemplates.PreviousWarm()[0], "elle", null, x => x.Body += " elle");
         var musteri = Ekle(ProductMailTemplates.PreviousWarm()[0], "musteri", id);
         o.Db(d => { d.SystemSettings.Remove(d.SystemSettings.Single(x => x.Key == ProductMailTemplates.BenefitKey)); return d.SaveChanges(); });
@@ -260,6 +261,8 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
 
         MailTemplate Oku(int no) => o.Db(d => d.MailTemplates.Single(x => x.Id == no));
         Assert.Equal((yeni.Subject, yeni.Heading, yeni.Body, yeni.ButtonUrl), (Oku(ilk).Subject, Oku(ilk).Heading, Oku(ilk).Body, Oku(ilk).ButtonUrl));
+        Assert.NotEqual(yeni.Body, ProductMailTemplates.PreviousBenefit()[0].Body);
+        Assert.Equal((yeni.Subject, yeni.Heading, yeni.Body), (Oku(kazanc).Subject, Oku(kazanc).Heading, Oku(kazanc).Body));
         Assert.Equal(("Kendi konum", yeni.Body), (Oku(samimi).Subject, Oku(samimi).Body));
         Assert.EndsWith(" elle", Oku(elle).Body);
         Assert.Equal(ProductMailTemplates.PreviousWarm()[0].Body, Oku(musteri).Body);

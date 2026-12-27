@@ -144,14 +144,14 @@ namespace FirmaRadar.Services
             {
                 foreach (var x in ProductMailTemplates.All())
                 {
-                    var old = ProductMailTemplates.Previous().Concat(ProductMailTemplates.PreviousWarm()).Where(o => o.LogoUrl == x.LogoUrl).ToList();
+                    var old = ProductMailTemplates.Previous().Concat(ProductMailTemplates.PreviousWarm()).Concat(ProductMailTemplates.PreviousBenefit()).Where(o => o.LogoUrl == x.LogoUrl).ToList();
                     var bodies = old.Select(o => o.Body).ToList();
                     foreach (var t in await db.MailTemplates.Where(t => t.TenantId == null && t.IsDesigned && t.LogoUrl == x.LogoUrl && bodies.Contains(t.Body)).ToListAsync())
                     {
                         t.Body = x.Body;
-                        if (t.Subject == old[0].Subject) t.Subject = x.Subject;
-                        if (t.Heading == old[0].Heading) t.Heading = x.Heading;
-                        if (t.ButtonText == old[0].ButtonText && t.ButtonUrl == old[0].ButtonUrl) (t.ButtonText, t.ButtonUrl) = (x.ButtonText, x.ButtonUrl);
+                        if (old.Any(o => o.Subject == t.Subject)) t.Subject = x.Subject;
+                        if (old.Any(o => o.Heading == t.Heading)) t.Heading = x.Heading;
+                        if (old.Any(o => o.ButtonText == t.ButtonText && o.ButtonUrl == t.ButtonUrl)) (t.ButtonText, t.ButtonUrl) = (x.ButtonText, x.ButtonUrl);
                     }
                 }
 
