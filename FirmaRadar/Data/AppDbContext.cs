@@ -37,6 +37,7 @@ namespace FirmaRadar.Data
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
         public DbSet<DemoRequest> DemoRequests { get; set; }
         public DbSet<PaymentOrder> PaymentOrders { get; set; }
+        public DbSet<IndirimKuponu> IndirimKuponlari { get; set; }
         public DbSet<BulkJob> BulkJobs { get; set; }
         public DbSet<BulkJobItem> BulkJobItems { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
@@ -58,6 +59,7 @@ namespace FirmaRadar.Data
             modelBuilder.Entity<PaymentOrder>().Property(x => x.Method).HasDefaultValue("Kart");
             modelBuilder.Entity<Lead>().HasIndex(l => l.EmailStatus);
             modelBuilder.Entity<PaymentOrder>().HasIndex(x => x.OrderNo).IsUnique();
+            modelBuilder.Entity<IndirimKuponu>().HasIndex(x => x.Kod).IsUnique();
             modelBuilder.Entity<PasswordResetToken>().HasIndex(x => x.TokenHash).IsUnique();
             modelBuilder.Entity<BulkJobItem>().HasIndex(x => new { x.BulkJobId, x.Status });
             modelBuilder.Entity<BulkJob>().HasIndex(x => x.Status);

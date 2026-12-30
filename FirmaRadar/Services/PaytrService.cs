@@ -17,13 +17,19 @@ namespace FirmaRadar.Services
         public static string Sign(string key, string text) =>
             Convert.ToBase64String(HMACSHA256.HashData(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(text)));
 
-        public async Task<(PaymentOrder Order, string? Token, string? Error)> StartAsync(AppUser user, Tenant tenant, SubscriptionPlan plan, string ip, string siteUrl)
+        public async Task<(PaymentOrder Order, string? Token, string? Error)> StartAsync(AppUser user, Tenant tenant, SubscriptionPlan plan, string ip, string siteUrl, IndirimKuponu? kupon = null)
         {
             var order = new PaymentOrder
             {
                 OrderNo = "FR" + Convert.ToHexString(RandomNumberGenerator.GetBytes(12)),
                 TenantId = tenant.Id, SubscriptionPlanId = plan.Id, PlanName = plan.PlanName, Amount = Math.Round(plan.MonthlyPrice, 2)
             };
+            if (kupon != null)
+            {
+                order.Discount = kupon.IndirimTutari(order.Amount);
+                order.Amount -= order.Discount;
+                order.Coupon = kupon.Kod;
+            }
             db.PaymentOrders.Add(order);
             await db.SaveChangesAsync();
 

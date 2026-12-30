@@ -1,0 +1,71 @@
+/* Kampanya duyurusu (Yönetim → Kampanya; js/kampanya.js). QR Menü / Rendy ile aynı yapı; renk markadan gelir. */
+.kmp { --kmp-v: var(--marka, var(--marka, #0d9488)); font-family: inherit; }
+.kmp-pencere { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(28, 25, 23, .55); opacity: 0; transition: opacity .25s; }
+.kmp-pencere.acik { opacity: 1; }
+.kmp-kart { position: relative; width: min(400px, 100%); padding: 30px 24px 22px; border-radius: 24px; background: #fff; color: #1c1917; text-align: center; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .45); }
+.kmp-pencere .kmp-kart { transform: translateY(16px) scale(.97); transition: transform .3s cubic-bezier(.2, .9, .3, 1.2); }
+.kmp-pencere.acik .kmp-kart { transform: none; }
+.kmp-kose { position: fixed; left: 16px; bottom: 16px; z-index: 1000; width: min(330px, calc(100vw - 32px)); opacity: 0; transform: translateY(20px); transition: opacity .3s, transform .3s; }
+.kmp-kose.acik { opacity: 1; transform: none; }
+.kmp-kose .kmp-kart { padding: 22px 18px 18px; text-align: left; border: 1px solid #e6eaf0; }
+.kmp-kose .kmp-baslik { font-size: 18px; }
+.kmp-rozet { margin: 0 0 6px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--kmp-v); }
+.kmp-baslik { margin: 0 0 8px; font-size: 24px; line-height: 1.2; font-weight: 800; }
+.kmp-metin { margin: 0 0 14px; color: #57534e; font-size: 15px; line-height: 1.5; }
+.kmp-alt { margin: 10px 0 0; font-size: 13px; color: #78716c; }
+.kmp-kapat { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #f5f5f4; color: #57534e; font-size: 22px; line-height: 1; cursor: pointer; }
+.kmp-kod { display: inline-flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px; border: 2px dashed var(--kmp-v); border-radius: 12px; background: var(--marka-acik, #f0fdfa); color: #1c1917; font: inherit; cursor: pointer; }
+.kmp-kod span { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 800; letter-spacing: .08em; }
+.kmp-kod em { font-style: normal; font-size: 12px; font-weight: 800; padding: 6px 10px; border-radius: 8px; background: var(--kmp-v); color: #fff; }
+.kmp-kod.kopyalandi { border-style: solid; border-color: #16a34a; background: #f0fdf4; }
+.kmp-kod.kopyalandi em { background: #16a34a; }
+.kmp-kod-buyuk { width: 100%; justify-content: space-between; padding: 8px 8px 8px 16px; }
+.kmp-kod-buyuk span { font-size: 22px; }
+.kmp-kod-buyuk em { font-size: 14px; padding: 10px 14px; }
+.kmp-dugme { width: 100%; margin-top: 14px; }
+.kmp-kose .kmp-kod-buyuk span { font-size: 18px; }
+/* Şerit ve kayan yazı: sayfanın en üstünde sabit bant */
+.kmp-serit, .kmp-kayan { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; transform: translateY(-100%); transition: transform .3s; }
+.kmp-serit.acik, .kmp-kayan.acik { transform: none; }
+body.kmp-bantli { padding-top: 52px; }
+.kmp-bant { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; padding: 6px 48px 6px 16px; background: linear-gradient(90deg, var(--marka, var(--marka, #0d9488)), var(--marka-koyu, #0f766e)); color: #fff; font-size: 14px; }
+.kmp-bant-yazi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kmp-bant-ek { opacity: .85; margin-left: 4px; }
+.kmp-bant .kmp-kod { flex-shrink: 0; padding: 3px 3px 3px 10px; border-color: rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .12); color: #fff; }
+.kmp-bant .kmp-kod em { background: #fff; color: var(--marka, var(--marka, #0d9488)); padding: 4px 8px; }
+.kmp-bant-dugme { flex-shrink: 0; padding: 7px 14px; border-radius: 99px; background: #1c1917; color: #fff; font-weight: 700; font-size: 13px; text-decoration: none; }
+.kmp-bant .kmp-kapat { top: 50%; right: 8px; transform: translateY(-50%); width: 30px; height: 30px; background: rgba(255, 255, 255, .18); color: #fff; font-size: 20px; }
+.kmp-kayan .kmp-bant { justify-content: flex-start; padding: 6px 10px 6px 0; }
+.kmp-akis-kap { flex: 1 1 auto; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 92%, transparent); }
+.kmp-akis { display: flex; width: max-content; white-space: nowrap; animation: kmp-ak 28s linear infinite; }
+.kmp-kayan .kmp-kapat { position: static; transform: none; flex-shrink: 0; }
+.kmp-akis-parca { padding-right: 8px; }
+.kmp-akis:hover { animation-play-state: paused; }
+@keyframes kmp-ak { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .kmp-akis { animation: none; } }
+@media (max-width: 640px) {
+    .kmp-bant { gap: 8px; font-size: 13px; padding-right: 42px; }
+    .kmp-bant-ek, .kmp-serit .kmp-bant-dugme { display: none; }
+    .kmp-kayan .kmp-bant-dugme { display: none; }
+    .kmp-kose .kmp-metin { display: none; }
+    .kmp-kose .kmp-kart { padding: 16px 14px 14px; }
+    .kmp-kose .kmp-baslik { padding-right: 34px; font-size: 16px; }
+    .kmp-kose { left: 10px; right: 10px; width: auto; bottom: 84px; } /* WhatsApp düğmesinin üstünde */
+}
+.kmp-secim { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; }
+.kmp-secim legend { margin-bottom: 8px; font-weight: 700; }
+.kmp-secenek { display: grid; gap: 6px; justify-items: center; padding: 10px; border: 1px solid #e7e5e4; border-radius: 14px; cursor: pointer; text-align: center; font-size: 13px; }
+.kmp-secenek:has(input:checked) { border-color: var(--marka, var(--marka, #0d9488)); box-shadow: 0 0 0 2px rgba(var(--marka-rgb, 13, 148, 136), .15); }
+.kmp-ornek { position: relative; display: block; width: 100%; max-width: 130px; height: 70px; border-radius: 8px; background: #f5f5f4; overflow: hidden; }
+.kmp-ornek i { position: absolute; background: var(--marka, #14b8a6); border-radius: 3px; }
+.kmp-ornek-pencere i { left: 28%; right: 28%; top: 18%; bottom: 18%; border-radius: 6px; box-shadow: 0 0 0 40px rgba(28, 25, 23, .25); background: #fff; border: 2px solid var(--marka, #14b8a6); }
+.kmp-ornek-serit i { left: 0; right: 0; top: 0; height: 14px; border-radius: 0; }
+.kmp-ornek-kayan i { left: 0; right: 0; top: 0; height: 14px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--marka, #14b8a6) 0 14px, var(--marka-acik, #99f6e4) 14px 20px); }
+.kmp-ornek-kose i { left: 8px; bottom: 8px; width: 44%; height: 34%; border-radius: 5px; }
+.kmp-kart:focus { outline: none; }
+.kmp-serit, .kmp-kayan, .kmp-pencere, .kmp-kose { z-index: 1040; }
+body.kmp-bantli .ust, body.kmp-bantli .fr-topbar-sticky { top: 52px; }
+.kmp-rozet .ti { font-size: 1.1em; vertical-align: -2px; }
+.kmp-secim { margin-bottom: .5rem; }
+.kmp-dugme { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; margin-top: 14px; border-radius: 12px; background: var(--marka, #1f9d6b); color: #fff !important; font-weight: 700; text-decoration: none !important; }
+.kmp-dugme:hover { background: var(--marka-koyu, #17805a); }

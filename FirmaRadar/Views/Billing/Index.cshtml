@@ -5,6 +5,8 @@
     var current = ViewBag.Plan as SubscriptionPlan;
     var endsAt = ViewBag.EndsAt as DateTime?;
     var orders = (List<PaymentOrder>)ViewBag.Orders;
+    var kupon = ViewBag.Kupon as IndirimKuponu;
+    var satis = (bool)ViewBag.CanBuy || (bool)ViewBag.CanTransfer;
 }
 
 @section PageHeader {
@@ -28,6 +30,30 @@
 </div>
 
 
+@if (satis)
+{
+    <div class="card kupon-kart mt-3" id="kupon">
+        <div class="card-body">
+            <form method="get" action="/paketim#kupon" class="kupon-satir">
+                <label for="kuponKodu" class="form-label fw-semibold mb-1"><i class="ti ti-tags"></i> İndirim kodunuz var mı?</label>
+                <div class="d-flex gap-2">
+                    <input id="kuponKodu" name="kupon" class="form-control kupon-girdi" maxlength="20" autocomplete="off" spellcheck="false" placeholder="ör. YENI15" value="@ViewBag.KuponKodu" />
+                    <button class="btn btn-outline-primary">Uygula</button>
+                    @if (kupon != null) { <a class="btn btn-link" href="/paketim">Kaldır</a> }
+                </div>
+            </form>
+            @if (kupon != null)
+            {
+                <div class="alert alert-success py-2 small mt-2 mb-0" role="status"><strong>@kupon.Kod</strong> uygulandı: @kupon.Aciklama. İndirimli fiyatlar aşağıda.</div>
+            }
+            else if (ViewBag.KuponHata is string kh)
+            {
+                <div class="alert alert-danger py-2 small mt-2 mb-0" role="alert">@kh</div>
+            }
+        </div>
+    </div>
+}
+
 <div class="row g-4 mt-1">
     @foreach (var plan in Model)
     {
@@ -35,7 +61,14 @@
             <div class="billing-plan-card d-flex flex-column @(plan.IsPopular ? "one-cikan" : "")">
                     <div class="billing-plan-head">
                         <h2>@plan.PlanName @if (!string.IsNullOrEmpty(plan.Badge)) { <span class="paket-rozet">@plan.Badge</span> }</h2>
-                        <div class="billing-price">@plan.MonthlyPrice.ToString("#,0.##") TL <span>/ ay</span></div>
+                        @if (kupon != null && kupon.Uyar(plan) && plan.MonthlyPrice > 0)
+                        {
+                            <div class="billing-price"><s class="fiyat-eski">@plan.MonthlyPrice.ToString("#,0.##") TL</s> @((plan.MonthlyPrice - kupon.IndirimTutari(Math.Round(plan.MonthlyPrice, 2))).ToString("#,0.##")) TL <span>/ ay</span></div>
+                        }
+                        else
+                        {
+                            <div class="billing-price">@plan.MonthlyPrice.ToString("#,0.##") TL <span>/ ay</span></div>
+                        }
                     </div>
                     <div class="billing-limit-list">
                         <div><i class="ti ti-building-store"></i><span>@(plan.IsUnlimited ? "Sınırsız firma" : $"{plan.LeadLimit:N0} firma")</span></div>
@@ -47,6 +80,7 @@
                     {
                         <form method="post" asp-action="@(ViewBag.CanBuy ? "Start" : "Transfer")" class="mt-auto">
                             <input type="hidden" name="planId" value="@plan.Id" />
+                            @if (kupon != null && kupon.Uyar(plan)) { <input type="hidden" name="kupon" value="@kupon.Kod" /> }
                             <label class="d-flex gap-2 small mb-3">
                                 <input type="checkbox" name="terms" value="true" required />
                                 <span><a asp-controller="Home" asp-action="Sales" target="_blank">Satış sözleşmesini</a> kabul ediyorum, hizmet hemen başlasın.</span>
@@ -92,7 +126,8 @@ else if (endsAt != null)
                         <tr>
                             <td>@x.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
                             <td>@x.PlanName@(x.Method == PaymentOrder.Transfer ? $" · havale {x.OrderNo}" : "")</td>
-                            <td>@x.Amount.ToString("0.00") TL</td>
+                            <td>@x.Amount.ToString("0.00") TL
+                                @if (x.Coupon != null) { <div class="small text-muted">@x.Coupon · −@x.Discount.ToString("0.00") TL</div> }</td>
                             <td>@x.Status</td>
                         </tr>
                     }

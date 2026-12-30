@@ -1,0 +1,51 @@
+@model FirmaRadar.Services.KampanyaDuyurusu.Duyuru
+@* Kampanya duyurusu. Seçilen görünümler sırayla: önce pencere / köşe kartı, kapatılıp kaydırınca üst bant (şerit ya da kayan yazı).
+   Üst bandı kapatan bu kampanyayı o tarayıcıda bir daha görmez (kampanya.js). *@
+@{
+    var d = Model;
+    var adres = (string?)ViewData["KampanyaAdres"] ?? d.Adres;
+    var dugme = (string?)ViewData["KampanyaDugme"] ?? d.Dugme;
+}
+@foreach (var bicim in d.Bicimler)
+{
+    var bant = bicim is "serit" or "kayan";
+    <div class="kmp kmp-@bicim" data-kmp data-surum="@d.Surum" data-bicim="@bicim" data-asama="@(bant ? "bant" : "ilk")"
+         role="@(bicim == "pencere" ? "dialog" : "region")" aria-label="Kampanya" @(bicim == "pencere" ? "aria-modal=true" : "") hidden>
+    @if (bant)
+    {
+        <div class="kmp-bant">
+            @if (bicim == "kayan")
+            {
+                <div class="kmp-akis-kap" aria-hidden="true"><div class="kmp-akis">
+                    @for (var t = 0; t < 4; t++)
+                    {
+                        <span class="kmp-akis-parca"><strong>@d.Baslik</strong> · Kod: <b>@d.Kod</b> · @d.Aciklama@(d.SonGun is { } s1 ? $" · son gün {s1}" : "") &nbsp;&nbsp;•&nbsp;&nbsp;</span>
+                    }
+                </div></div>
+                <span class="visually-hidden">@d.Baslik. İndirim kodu @d.Kod.</span>
+            }
+            else
+            {
+                <span class="kmp-bant-yazi"><strong>@d.Baslik</strong> <span class="kmp-bant-ek">@d.Aciklama</span></span>
+            }
+            <button type="button" class="kmp-kod" data-kmp-kopyala="@d.Kod" title="Kodu kopyala"><span>@d.Kod</span><em>Kopyala</em></button>
+            @if (adres.Length > 0 && dugme.Length > 0) { <a class="kmp-bant-dugme" href="@adres">@dugme</a> }
+            <button type="button" class="kmp-kapat" data-kmp-kapat aria-label="Kapat">×</button>
+        </div>
+    }
+    else
+    {
+        <div class="kmp-kart" tabindex="-1">
+            <button type="button" class="kmp-kapat" data-kmp-kapat aria-label="Kapat">×</button>
+            <p class="kmp-rozet"><i class="ti ti-tags"></i> Kampanya</p>
+            <h2 class="kmp-baslik">@d.Baslik</h2>
+            @if (d.Metin.Length > 0) { <p class="kmp-metin">@d.Metin</p> }
+            <button type="button" class="kmp-kod kmp-kod-buyuk" data-kmp-kopyala="@d.Kod"><span>@d.Kod</span><em>Kopyala</em></button>
+            <p class="kmp-alt">@d.Aciklama@(d.SonGun is { } s ? $" · son gün {s}" : "")</p>
+            @if (adres.Length > 0 && dugme.Length > 0) { <a class="btn btn-primary kmp-dugme" href="@adres">@dugme</a> }
+        </div>
+    }
+    </div>
+}
+<link rel="stylesheet" href="~/css/kampanya.css" asp-append-version="true" />
+<script src="~/js/kampanya.js" asp-append-version="true" defer></script>

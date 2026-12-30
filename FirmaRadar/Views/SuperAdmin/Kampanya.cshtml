@@ -1,0 +1,95 @@
+@using FirmaRadar.Services
+@{
+    ViewData["Title"] = "Kampanya";
+    var kuponlar = (List<(IndirimKuponu Kupon, int Kullanim)>)ViewBag.Kuponlar;
+    var kmp = (KampanyaDuyurusu.Ayar)ViewBag.Kampanya;
+    var (yayinda, durumYazi) = ((bool, string))ViewBag.Durum;
+    var planlar = (List<SubscriptionPlan>)ViewBag.Plans;
+    var aktifler = kuponlar.Where(x => x.Kupon.Aktif).ToList();
+}
+
+@section PageHeader {
+    <div>
+        <div class="fr-topbar-title">Kampanya</div>
+        <div class="fr-topbar-subtitle">İndirim kodları ve sitede duyuru.</div>
+    </div>
+}
+
+<partial name="_Mesaj" />
+<partial name="_YonetimSekmeleri" model="@("kampanya")" />
+
+<div class="card mb-4" id="kuponlar">
+    <div class="card-body">
+        <h5 class="mb-1">İndirim kodları</h5>
+        <p class="text-muted small">Satış görüşmesinde “size özel kod” verin. Müşteri Paketim'de kodu girer, indirimli tutarı görür ve öyle öder (kart ya da havale). Bir müşteri aynı kodu bir kez kullanır; başarısız ödemeler kullanım sayılmaz.</p>
+        @if (kuponlar.Count > 0)
+        {
+            <div class="list-group mb-3">
+                @foreach (var (k, kullanim) in kuponlar)
+                {
+                    var doldu = k.SonTarih < DateTime.Now || (k.Sinir is { } sn && kullanim >= sn);
+                    <div class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2 @(k.Aktif && !doldu ? "" : "opacity-50")">
+                        <div>
+                            <div class="fw-semibold"><code class="fs-6">@k.Kod</code> · @k.Aciklama</div>
+                            <div class="small text-muted">@kullanim@(k.Sinir is { } s ? $" / {s}" : "") kullanım@(k.SonTarih is { } t ? $" · son gün {t:dd.MM.yyyy}" : "")@(k.Aktif ? (doldu ? " · süresi/hakkı doldu" : "") : " · durduruldu")</div>
+                        </div>
+                        <form method="post" action="/yonetim/kampanya/kod-durum/@k.Id" asp-antiforgery="true">
+                            <input type="hidden" name="aktif" value="@((!k.Aktif).ToString().ToLowerInvariant())" />
+                            <button class="btn btn-sm btn-outline-secondary">@(k.Aktif ? "Durdur" : "Yeniden aç")</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+        <form method="post" action="/yonetim/kampanya/kod-ekle" asp-antiforgery="true" class="row g-2">
+            <div class="col-6 col-md-4"><label class="form-label small" for="kKod">Kod</label><input class="form-control kupon-girdi" id="kKod" name="kod" maxlength="20" required placeholder="YENI15" autocomplete="off" spellcheck="false" /></div>
+            <div class="col-6 col-md-4"><label class="form-label small" for="kTur">İndirim türü</label><select class="form-select" id="kTur" name="tur"><option value="yuzde">Yüzde (%)</option><option value="tutar">Tutar (TL)</option></select></div>
+            <div class="col-6 col-md-4"><label class="form-label small" for="kDeger">İndirim</label><input class="form-control" id="kDeger" name="deger" inputmode="decimal" required placeholder="15" /></div>
+            <div class="col-6 col-md-4"><label class="form-label small" for="kPaket">Geçerli paket</label><select class="form-select" id="kPaket" name="planId"><option value="">Hepsi</option>@foreach (var p in planlar) { <option value="@p.Id">Yalnız @p.PlanName</option> }</select></div>
+            <div class="col-6 col-md-4"><label class="form-label small" for="kSon">Son gün <span class="text-muted">(isteğe bağlı)</span></label><input class="form-control" id="kSon" name="sonGun" type="date" /></div>
+            <div class="col-6 col-md-4"><label class="form-label small" for="kSinir">Kullanım sınırı <span class="text-muted">(boş = sınırsız)</span></label><input class="form-control" id="kSinir" name="sinir" type="number" min="1" inputmode="numeric" /></div>
+            <div class="col-12"><button class="btn btn-primary"><i class="ti ti-plus me-1"></i>Kodu ekle</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-4" id="kampanya">
+    <div class="card-body">
+        <h5 class="mb-1">Kampanya duyurusu</h5>
+        <p class="text-muted small">Tanıtım sitesinde ve yeni müşterilerin panelinde bir indirim kodunu duyurun. Ziyaretçi kodu tek dokunuşla kopyalar; panelde “Paketim'de kullan” kodu kendisi girer. Kapatan kişiye bir daha çıkmaz; her kaydettiğinizde yeniden görünür. Ödemesi olan müşterilere panelde gösterilmez.</p>
+        <div class="alert @(yayinda ? "alert-success" : "alert-secondary") py-2 small" role="status"><strong>@(yayinda ? "● " : "○ ")</strong>@durumYazi</div>
+        @if (TempData["KampanyaHata"] is string kh) { <div class="alert alert-danger py-2 small" role="alert">@kh</div> }
+        @if (TempData["KampanyaMesaj"] is string km) { <div class="alert alert-success py-2 small" role="status">@km</div> }
+        <form method="post" action="/yonetim/kampanya/kaydet" asp-antiforgery="true">
+            <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="kmpAcik" name="acik" value="true" checked="@kmp.Acik" /><label class="form-check-label fw-semibold" for="kmpAcik">Duyuruyu yayınla</label></div>
+            <div class="small fw-semibold mb-2">Görünüm <span class="text-muted fw-normal">(birden çok seçebilirsiniz)</span></div>
+            <div class="kmp-secim mb-2">
+                @foreach (var (kod, ad) in KampanyaDuyurusu.Bicimler)
+                {
+                    <label class="kmp-secenek"><input type="checkbox" name="bicim" value="@kod" checked="@kmp.Bicim.Contains(kod)" /> <span class="kmp-ornek kmp-ornek-@kod" aria-hidden="true"><i></i></span> <span>@ad</span></label>
+                }
+            </div>
+            <p class="small text-muted">Birlikte seçerseniz önce pencere (ya da köşe kartı) açılır; ziyaretçi kapatıp sayfayı gezmeye başlayınca üstte şerit / kayan yazı belirir. Şerit ile kayan yazıdan yalnız biri seçilebilir.</p>
+            <div class="row g-2">
+                <div class="col-md-6"><label class="form-label small" for="kmpKod">İndirim kodu</label>
+                    <select class="form-select" id="kmpKod" name="kod">
+                        @if (aktifler.Count == 0) { <option value="">Önce yukarıdan bir kod ekleyin</option> }
+                        @foreach (var (k, _) in aktifler) { <option value="@k.Kod" selected="@(k.Kod == kmp.Kod)">@k.Kod · @k.Aciklama</option> }
+                    </select></div>
+                <div class="col-md-6"><label class="form-label small" for="kmpYer">Nerede görünsün</label>
+                    <select class="form-select" id="kmpYer" name="yer">
+                        @foreach (var (kod, ad) in KampanyaDuyurusu.Yerler) { <option value="@kod" selected="@(kmp.Yer == kod)">@ad</option> }
+                    </select></div>
+                <div class="col-12"><label class="form-label small" for="kmpBaslik">Başlık</label><input class="form-control" id="kmpBaslik" name="baslik" value="@kmp.Baslik" maxlength="80" required /></div>
+                <div class="col-12"><label class="form-label small" for="kmpMetin">Açıklama <span class="text-muted">(pencere ve köşe kartında)</span></label><input class="form-control" id="kmpMetin" name="metin" value="@kmp.Metin" maxlength="200" /></div>
+                <div class="col-md-6"><label class="form-label small" for="kmpDugme">Düğme yazısı <span class="text-muted">(tanıtım sitesinde)</span></label><input class="form-control" id="kmpDugme" name="dugme" value="@kmp.Dugme" maxlength="30" /></div>
+                <div class="col-md-6"><label class="form-label small" for="kmpAdres">Düğme bağlantısı</label><input class="form-control" id="kmpAdres" name="adres" value="@kmp.Adres" maxlength="200" placeholder="/kayit" /></div>
+                <div class="col-12 d-flex gap-2">
+                    <button class="btn btn-primary">Kaydet</button>
+                    @if (yayinda) { <a class="btn btn-outline-secondary" href="/?kampanya-onizle=1" target="_blank" rel="noopener">Sitede gör</a> }
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+<link rel="stylesheet" href="~/css/kampanya.css" asp-append-version="true" />

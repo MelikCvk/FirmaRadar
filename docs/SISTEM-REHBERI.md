@@ -87,3 +87,9 @@ Ayrıntı: `YAYIN.md`. `master`'a push testleri çalıştırır, geçerse yayın
 - `Helpers/FirmaAlani.cs` ürünü sektörden, alanı site sonucundan bulur. Siteye ulaşılamazsa ya da içerik okunamazsa "yok" denmez, firma "Elle bakılacak" alanına düşer.
 - Alan Firmalarım'dan elle değiştirilir (`/firmalar/alan`). Site adresi değişirse firmaya yeniden bakılır.
 - Tek tek mail ve WhatsApp ekranlarında her firmaya kendi ürününün metni seçilir. Ürünü zaten olan ve belirsiz firmalar "hepsini seç" ile işaretlenmez.
+
+## İndirim kodları ve kampanya duyurusu (Yönetim → Kampanya)
+- Kod: `Models/IndirimKuponu.cs`, iş kuralı `Services/KuponServisi.cs`. 3–20 karakter (A-Z, 0-9, -), yüzde (1–90) ya da tutar; isteğe bağlı paket, son gün (o günün sonu), kullanım sınırı, durdur/aç.
+- İndirim fiyatın %90'ını geçmez, en az 1 TL ödenir. Müşteri bir kodu bir kez kullanır. Kullanım sayılan: başarısız olmayan kart ödemesi ve havale siparişi; müşterinin kendi bekleyen havalesi kendi hakkını yemez.
+- Akış: Paketim `?kupon=KOD` → indirimli fiyat → kart (`PaytrService.StartAsync`) ya da havale; `PaymentOrder.Coupon` / `Discount` saklanır.
+- Duyuru: `Services/KampanyaDuyurusu.cs` (SystemSettings `kampanya.*`), parça `Views/Shared/_KampanyaDuyurusu.cshtml`, `wwwroot/js/kampanya.js`, `wwwroot/css/kampanya.css`. Görünümler: pencere, şerit, kayan yazı, köşe kartı (şerit ile kayan birlikte olmaz). Yer: site / panel / ikisi. Kod geçerli değilse duyuru kendiliğinden kalkar. Panelde yalnız ödemesi olmayan müşteriye, Paketim dışında çıkar. Her kayıtta sürüm artar; kapatan ziyaretçiye yeni kayda kadar çıkmaz. Önizleme: `/?kampanya-onizle=1`.

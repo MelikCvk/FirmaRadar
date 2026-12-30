@@ -68,6 +68,8 @@ builder.Services.AddHostedService(s => s.GetRequiredService<BulkWorker>());
 builder.Services.AddScoped<MessageSender>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<PaytrService>();
+builder.Services.AddScoped<KuponServisi>();
+builder.Services.AddScoped<KampanyaDuyurusu>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<GoogleGirisi>();
 builder.Services.AddSingleton<GoogleQuota>();

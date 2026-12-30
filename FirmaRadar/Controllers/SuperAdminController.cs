@@ -339,6 +339,46 @@ namespace FirmaRadar.Controllers
             return RedirectToAction("Settings");
         }
 
+        public async Task<IActionResult> Kampanya([FromServices] KuponServisi kuponlar, [FromServices] KampanyaDuyurusu kampanya)
+        {
+            ViewBag.Kuponlar = await kuponlar.ListeAsync();
+            ViewBag.Kampanya = await kampanya.OkuAsync();
+            ViewBag.Durum = await kampanya.DurumAsync();
+            ViewBag.Plans = await _context.SubscriptionPlans.AsNoTracking().Where(x => x.MonthlyPrice > 0 && x.PlanName != SubscriptionPlan.Trial).OrderBy(x => x.SortOrder).ToListAsync();
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> KuponEkle(string? kod, string? tur, string? deger, int? planId, string? sonGun, string? sinir, [FromServices] KuponServisi kuponlar)
+        {
+            if (await kuponlar.EkleAsync(kod, tur, deger, planId, sonGun, sinir) is { } hata)
+                TempData["Error"] = hata;
+            else
+            {
+                TempData["Success"] = $"{KuponServisi.Temizle(kod)} kodu eklendi. Müşteriler Paketim'de bu kodu girerek indirim alır.";
+                await _audit.WriteAsync($"İndirim kodu eklendi: {KuponServisi.Temizle(kod)}");
+            }
+            return Redirect("/yonetim/kampanya#kuponlar");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> KuponDurum(int id, bool aktif, [FromServices] KuponServisi kuponlar)
+        {
+            await kuponlar.AktifAsync(id, aktif);
+            TempData["Success"] = aktif ? "Kod yeniden açıldı." : "Kod durduruldu; artık kullanılamaz.";
+            return Redirect("/yonetim/kampanya#kuponlar");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> KampanyaKaydet(bool acik, string[]? bicim, string? yer, string? baslik, string? metin, string? kod, string? dugme, string? adres, [FromServices] KampanyaDuyurusu kampanya)
+        {
+            if (await kampanya.KaydetAsync(acik, bicim, yer, baslik, metin, kod, dugme, adres) is { } hata)
+                TempData["KampanyaHata"] = hata;
+            else
+                TempData["KampanyaMesaj"] = acik ? "Kaydedildi. Görmek için “Sitede gör”e dokunun." : "Kaydedildi; duyuru kapalı.";
+            return Redirect("/yonetim/kampanya#kampanya");
+        }
+
         public IActionResult Demos() => View(_context.DemoRequests.AsNoTracking().OrderBy(x => x.IsHandled).ThenByDescending(x => x.Id).Take(200).ToList());
 
         [HttpPost]

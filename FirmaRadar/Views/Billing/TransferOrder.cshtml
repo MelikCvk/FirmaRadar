@@ -35,6 +35,7 @@
         else
         {
             <h1>@Model.Amount.ToString("#,0.00") TL</h1>
+            @if (Model.Coupon != null) { <p><strong>@Model.Coupon</strong> kodu ile @Model.Discount.ToString("#,0.00") TL indirim uygulandı.</p> }
             <p>Tutarı aşağıdaki hesaba gönderin, açıklamaya kodu yazın, sonra "Ödemeyi yaptım" deyin.</p>
         }
     </div>

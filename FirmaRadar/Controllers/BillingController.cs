@@ -7,16 +7,30 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FirmaRadar.Controllers
 {
-    public class BillingController(AppDbContext db, PaytrService paytr, SiteSettings settings, LimitService limits, UnsubscribeLinks links, AttemptLimiter limiter) : Controller
+    public class BillingController(AppDbContext db, PaytrService paytr, SiteSettings settings, LimitService limits, UnsubscribeLinks links, AttemptLimiter limiter, KuponServisi kuponlar) : Controller
     {
+        /// <summary>Formdan gelen indirim kodunu doğrular; kod yoksa (null, null).</summary>
+        private async Task<(IndirimKuponu? Kupon, string? Hata)> KuponAsync(string? kod, int tenantId, SubscriptionPlan plan, int? haricSiparis = null)
+        {
+            if (string.IsNullOrWhiteSpace(kod)) return (null, null);
+            var (k, hata) = await kuponlar.BulAsync(kod, tenantId, haricSiparis);
+            return hata != null ? (null, hata) : KuponServisi.UygunlukHatasi(k!, plan) is { } uh ? (null, uh) : (k, null);
+        }
+
         private int? TenantId => HttpContext.Session.GetInt32("TenantId");
 
         private static bool HasEnd(IEnumerable<TenantSubscription> active) => active.Any() && active.All(x => x.EndsAt != null);
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? kupon)
         {
             if (TenantId is not { } id)
                 return RedirectToAction("Index", "SuperAdmin");
+
+            if (!string.IsNullOrWhiteSpace(kupon) && kupon.Length <= 30)
+            {
+                ViewBag.KuponKodu = KuponServisi.Temizle(kupon);
+                (ViewBag.Kupon, ViewBag.KuponHata) = await kuponlar.BulAsync(kupon, id);
+            }
 
             var active = await db.TenantSubscriptions.AsNoTracking().Where(x => x.TenantId == id && x.IsActive).ToListAsync();
 
@@ -34,12 +48,12 @@ namespace FirmaRadar.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Start(int planId, bool terms)
+        public async Task<IActionResult> Start(int planId, bool terms, string? kupon)
         {
             IActionResult Fail(string message)
             {
                 TempData["Error"] = message;
-                return RedirectToAction("Index");
+                return string.IsNullOrWhiteSpace(kupon) ? RedirectToAction("Index") : RedirectToAction("Index", new { kupon });
             }
 
             if (TenantId is not { } id || !settings.PaytrReady)
@@ -54,6 +68,10 @@ namespace FirmaRadar.Controllers
             if (plan == null || !HasEnd(await db.TenantSubscriptions.AsNoTracking().Where(x => x.TenantId == id && x.IsActive).ToListAsync()))
                 return Fail("Bu paket satın alınamıyor.");
 
+            var (indirim, kuponHata) = await KuponAsync(kupon, id, plan);
+            if (kuponHata != null)
+                return Fail(kuponHata);
+
             var key = $"odeme:{id}";
             if (limiter.IsBlocked(key, 20))
                 return Fail("Çok fazla ödeme denemesi yapıldı. Bir saat sonra tekrar deneyin.");
@@ -63,7 +81,7 @@ namespace FirmaRadar.Controllers
             var user = await db.AppUsers.AsNoTracking().Include(x => x.Tenant).FirstAsync(x => x.Id == userId);
             var ip = HttpContext.Connection.RemoteIpAddress is { } a ? (a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a).ToString() : "127.0.0.1";
 
-            var (order, token, error) = await paytr.StartAsync(user, user.Tenant!, plan, ip, links.SiteUrl(Request));
+            var (order, token, error) = await paytr.StartAsync(user, user.Tenant!, plan, ip, links.SiteUrl(Request), indirim);
             if (token == null)
                 return Fail(error!);
 
@@ -76,12 +94,12 @@ namespace FirmaRadar.Controllers
 
         /// <summary>Havale ile sipariş açar. Paket, yönetici ödemeyi onaylayınca başlar.</summary>
         [HttpPost]
-        public async Task<IActionResult> Transfer(int planId, bool terms)
+        public async Task<IActionResult> Transfer(int planId, bool terms, string? kupon)
         {
             IActionResult Fail(string message)
             {
                 TempData["Error"] = message;
-                return RedirectToAction("Index");
+                return string.IsNullOrWhiteSpace(kupon) ? RedirectToAction("Index") : RedirectToAction("Index", new { kupon });
             }
 
             if (TenantId is not { } id || !settings.HavaleHazir)
@@ -97,6 +115,11 @@ namespace FirmaRadar.Controllers
 
             // Bekleyen sipariş varsa yenisi açılmaz, seçilen pakete göre güncellenir
             var order = await db.PaymentOrders.FirstOrDefaultAsync(x => x.TenantId == id && x.Method == PaymentOrder.Transfer && x.Status == PaymentOrder.Pending);
+
+            // Bekleyen sipariş kodu zaten kullanıyorsa kendi hakkını yemesin (çift tıklama, paket değiştirme)
+            var (indirim, kuponHata) = await KuponAsync(kupon, id, plan, order?.Id);
+            if (kuponHata != null)
+                return Fail(kuponHata);
             if (order == null)
             {
                 string no;
@@ -108,6 +131,9 @@ namespace FirmaRadar.Controllers
             order.SubscriptionPlanId = plan.Id;
             order.PlanName = plan.PlanName;
             order.Amount = Math.Round(plan.MonthlyPrice, 2);
+            order.Discount = indirim?.IndirimTutari(order.Amount) ?? 0;
+            order.Amount -= order.Discount;
+            order.Coupon = indirim?.Kod;
             order.CreatedAt = DateTime.Now;
             await db.SaveChangesAsync();
             return RedirectToAction("TransferOrder", new { id = order.OrderNo });
@@ -134,7 +160,7 @@ namespace FirmaRadar.Controllers
                 await db.SaveChangesAsync();
                 if (settings.SupportEmail != "")
                     mailer.Queue(settings.SupportEmail, "Havale bildirimi: " + order.OrderNo,
-                        $"{order.Tenant!.CompanyName}\n{order.PlanName} · {order.Amount:0.00} TL\nAçıklama kodu: {order.OrderNo}\n\nHesabınızı kontrol edip Yönetim ekranından onaylayın.");
+                        $"{order.Tenant!.CompanyName}\n{order.PlanName} · {order.Amount:0.00} TL{(order.Coupon != null ? $" ({order.Coupon} kodu ile {order.Discount:0.00} TL indirim)" : "")}\nAçıklama kodu: {order.OrderNo}\n\nHesabınızı kontrol edip Yönetim ekranından onaylayın.");
             }
 
             return RedirectToAction("TransferOrder", new { id });

@@ -3180,3 +3180,7 @@ img.fr-brand-icon, img.auth-brand-icon { background: none; box-shadow: none; obj
     .lead-summary-card { order: -1; margin-bottom: 12px; }
     .lead-detail-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* İndirim kodu (Paketim) */
+.kupon-girdi { text-transform: uppercase; letter-spacing: .06em; font-weight: 600; max-width: 22rem; }
+.fiyat-eski { color: var(--bs-secondary-color, #6b7280); font-size: .6em; font-weight: 600; margin-right: .2rem; }

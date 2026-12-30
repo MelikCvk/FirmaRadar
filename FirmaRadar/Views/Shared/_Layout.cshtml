@@ -176,6 +176,17 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
+    @* Kampanya duyurusu: yalnız henüz ödemesi olmayan müşteriye; Paketim'de çıkmaz *@
+    @if (!superAdmin && kiraci is { } kmpKiraci && controller != "Billing")
+    {
+        var kmpServis = Context.RequestServices.GetRequiredService<FirmaRadar.Services.KampanyaDuyurusu>();
+        if (await kmpServis.GetirAsync("panel") is { } kmp && !await kmpServis.OdemesiVarAsync(kmpKiraci))
+        {
+            ViewData["KampanyaAdres"] = "/paketim?kupon=" + Uri.EscapeDataString(kmp.Kod) + "#kupon";
+            ViewData["KampanyaDugme"] = "Paketim'de kullan";
+            <partial name="_KampanyaDuyurusu" model="kmp" />
+        }
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

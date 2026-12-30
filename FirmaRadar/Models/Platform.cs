@@ -50,6 +50,9 @@ namespace FirmaRadar.Models
         [StringLength(300)] public string? Error { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public DateTime? PaidAt { get; set; }
+        /// <summary>Kullanılan indirim kodu; <see cref="Amount"/> indirimli tutardır.</summary>
+        [StringLength(20)] public string? Coupon { get; set; }
+        public decimal Discount { get; set; }
         public Tenant? Tenant { get; set; }
     }
 

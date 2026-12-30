@@ -49,7 +49,7 @@
                 <div class="havale-onay">
                     <div>
                         <strong>@x.Tenant?.CompanyName</strong>
-                        <span>@x.PlanName · @x.Amount.ToString("#,0.00") TL · kod @x.OrderNo · @x.CreatedAt.ToString("dd.MM HH:mm")</span>
+                        <span>@x.PlanName · @x.Amount.ToString("#,0.00") TL @(x.Coupon != null ? $"({x.Coupon} indirimi)" : "") · kod @x.OrderNo · @x.CreatedAt.ToString("dd.MM HH:mm")</span>
                     </div>
                     <span class="fr-status @(x.Status == PaymentOrder.Reported ? "fr-status-customer" : "fr-status-new")">@(x.Status == PaymentOrder.Reported ? "Ödedim dedi" : "Ödeme bekleniyor")</span>
                     <div class="d-flex gap-2">

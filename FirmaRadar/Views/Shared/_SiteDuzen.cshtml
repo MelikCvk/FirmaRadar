@@ -97,6 +97,12 @@
             <a href="/satis-ve-iade">Satış ve iade</a>
         </nav>
     </footer>
+    @* Kampanya duyurusu (Yönetim → Kampanya) *@
+    @if (Context.Session.GetInt32("TenantId") == null
+         && await Context.RequestServices.GetRequiredService<FirmaRadar.Services.KampanyaDuyurusu>().GetirAsync("site") is { } kampanya)
+    {
+        <partial name="_KampanyaDuyurusu" model="kampanya" />
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

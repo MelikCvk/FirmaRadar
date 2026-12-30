@@ -295,6 +295,52 @@ namespace FirmaRadar.Migrations
                     b.ToTable("ErrorLogs");
                 });
 
+            modelBuilder.Entity("FirmaRadar.Models.IndirimKuponu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Aktif")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Deger")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Kod")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PlanName")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Sinir")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("SonTarih")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SubscriptionPlanId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kod")
+                        .IsUnique();
+
+                    b.ToTable("IndirimKuponlari");
+                });
+
             modelBuilder.Entity("FirmaRadar.Models.Lead", b =>
                 {
                     b.Property<int>("Id")
@@ -528,8 +574,15 @@ namespace FirmaRadar.Migrations
                     b.Property<double>("Amount")
                         .HasColumnType("REAL");
 
+                    b.Property<string>("Coupon")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<double>("Discount")
+                        .HasColumnType("REAL");
 
                     b.Property<string>("Error")
                         .HasMaxLength(300)
