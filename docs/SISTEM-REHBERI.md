@@ -72,3 +72,11 @@ Ayrıntı: `YAYIN.md`. `master`'a push testleri çalıştırır, geçerse yayın
 ## 7. Testler
 
 `tests/FirmaRadar.Testler` (sunucu tarafı), `araclar/gez/gez.js` (gerçek tarayıcı, 5 ekran boyu). `.github/scripts/yedek.sh` yerel bir FTPS sunucusuyla denenebilir (`FTP_SERVER`).
+
+## Bugün listesi ve takip günü
+
+- Kurallar `Helpers/Takip.cs` içindedir; tek alan `Lead.FollowUpAt`.
+- İlk mesajdan (mail, SMS, WhatsApp) 3 gün sonra cevap işaretlenmediyse firma bir kez hatırlatmaya düşer. Hatırlatma yazılınca, cevap gelince ya da "Gerek yok" denince kapanır.
+- Elle gün verilen firma o gün "Aranacak" listesindedir. Sonuç düğmeleri (`/firmalar/takip/{id}`) durumu, günü ve notu birlikte işler.
+- Hiçbir şey kendiliğinden gönderilmez.
+- Seçilen firmalar `/tek-mail?firmalar=1,2` ve `/whatsapp?firmalar=1,2` adresleriyle taşınır (en çok 30); `tur=hatirlatma` hatırlatma metnini seçer.

@@ -255,7 +255,9 @@ namespace FirmaRadar.Controllers
             existingLead.City = lead.City;
             existingLead.District = lead.District;
             existingLead.Sector = lead.Sector;
-            existingLead.Status = string.IsNullOrWhiteSpace(lead.Status) ? "Yeni" : lead.Status;
+            var status = string.IsNullOrWhiteSpace(lead.Status) ? "Yeni" : lead.Status;
+            if (existingLead.Status != status) existingLead.FollowUpAt = null; // eski duruma ait takip günü kalmasın
+            existingLead.Status = status;
             existingLead.Notes = lead.Notes;
             existingLead.UpdatedAt = DateTime.Now;
 
@@ -263,6 +265,78 @@ namespace FirmaRadar.Controllers
 
             TempData["Success"] = "Firma güncellendi.";
             return RedirectToAction("Index");
+        }
+
+        /// <summary>sonuc: acmadi (yarın yine ara), gorusuldu, teklif (istedi, yarın takip et), musteri, ilgilenmedi, tarih (o gün ara), gerekyok (hatırlatmayı kapat).</summary>
+        [HttpPost]
+        public IActionResult FollowUp(int id, string? sonuc, DateOnly? tarih, string? donus)
+        {
+            var lead = GetAuthorizedLeads(asNoTracking: false).FirstOrDefault(x => x.Id == id);
+
+            if (lead == null)
+            {
+                TempData["Error"] = "Firma bulunamadı.";
+                return RedirectToAction("Index");
+            }
+
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var back = donus == "panel" ? RedirectToAction("Index", "Home") : RedirectToAction("Details", new { id });
+
+            if (sonuc == "tarih" && (tarih == null || tarih < today || tarih > today.AddYears(1)))
+            {
+                TempData["Error"] = "Bugün ya da sonrası için bir gün seçin.";
+                return back;
+            }
+
+            // Görüşülmüş ya da teklif verilmiş firma "Aranacak"a geri düşmez; günü gelince yine arama listesine girer
+            var early = lead.Status is not ("Görüşüldü" or "Teklif Gönderildi" or "Müşteri Oldu");
+            var tomorrow = DateTime.Today.AddDays(1);
+            string? note;
+
+            switch (sonuc)
+            {
+                case "acmadi":
+                    (lead.FollowUpAt, note) = (tomorrow, "Arandı, açmadı");
+                    if (early) lead.Status = "Aranacak";
+                    break;
+                case "tarih":
+                    (lead.FollowUpAt, note) = (tarih!.Value.ToDateTime(TimeOnly.MinValue), $"{tarih:dd.MM.yyyy} günü aranacak");
+                    if (early) lead.Status = "Aranacak";
+                    break;
+                case "gorusuldu":
+                    (lead.FollowUpAt, note) = (null, "Görüşüldü");
+                    if (early) lead.Status = "Görüşüldü";
+                    break;
+                case "teklif":
+                    (lead.FollowUpAt, note) = (tomorrow, "Teklif istedi");
+                    if (early) lead.Status = "Görüşüldü";
+                    break;
+                case "musteri":
+                    (lead.FollowUpAt, lead.Status, note) = (null, "Müşteri Oldu", "Müşteri oldu");
+                    break;
+                case "ilgilenmedi":
+                    (lead.FollowUpAt, lead.Status, note) = (null, "İlgilenmedi", "İlgilenmedi");
+                    break;
+                case "gerekyok":
+                    (lead.FollowUpAt, note) = (null, null);
+                    break;
+                default:
+                    return BadRequest();
+            }
+
+            if (note != null) lead.Notes = $"{lead.Notes?.TrimEnd()}\n{today:dd.MM.yyyy}: {note}.".TrimStart();
+            lead.UpdatedAt = DateTime.Now;
+            _context.SaveChanges();
+
+            TempData["Success"] = $"{lead.CompanyName}: " + sonuc switch
+            {
+                "acmadi" => "yarın yeniden aranacak.",
+                "tarih" => $"{tarih:dd.MM.yyyy} günü aranacak.",
+                "teklif" => "teklif istedi, yarın listenizde.",
+                "gerekyok" => "hatırlatma kapatıldı.",
+                _ => note!.ToLower(new System.Globalization.CultureInfo("tr-TR")) + "."
+            };
+            return back;
         }
 
         /// <summary>Firma telefonla ya da yüz yüze "bana yazmayın" derse elle işaretlenir.</summary>

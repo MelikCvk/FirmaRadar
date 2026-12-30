@@ -1,0 +1,28 @@
+@* Tek dokunuşla görüşme sonucu. Panelde az kullanılanlar "Diğer" altındadır; firma sayfasında hepsi açıktır. *@
+@model FirmaRadar.Models.Lead
+@{
+    var panelden = ViewContext.RouteData.Values["controller"]?.ToString() == "Home";
+    var adres = "/firmalar/takip/" + Model.Id;
+    var donus = panelden ? "panel" : "";
+}
+<div class="takip @(panelden ? "" : "takip-acik")">
+    <form method="post" action="@adres" class="takip-dugmeler">
+        @Html.AntiForgeryToken()<input type="hidden" name="donus" value="@donus" />
+        <button class="btn btn-secondary btn-sm" name="sonuc" value="acmadi">Açmadı, yarın ara</button>
+        <button class="btn btn-secondary btn-sm" name="sonuc" value="gorusuldu">Görüştüm</button>
+    </form>
+    <details open="@(!panelden)">
+        <summary class="btn btn-secondary btn-sm">Diğer</summary>
+        <form method="post" action="@adres" class="takip-dugmeler">
+            @Html.AntiForgeryToken()<input type="hidden" name="donus" value="@donus" />
+            <button class="btn btn-secondary btn-sm" name="sonuc" value="teklif">Teklif istedi</button>
+            <button class="btn btn-secondary btn-sm" name="sonuc" value="musteri">Müşteri oldu</button>
+            <button class="btn btn-secondary btn-sm" name="sonuc" value="ilgilenmedi">İlgilenmedi</button>
+        </form>
+        <form method="post" action="@adres" class="takip-gun">
+            @Html.AntiForgeryToken()<input type="hidden" name="donus" value="@donus" />
+            <input type="date" name="tarih" class="form-control form-control-sm" required min="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" aria-label="Aranacak gün" />
+            <button class="btn btn-secondary btn-sm" name="sonuc" value="tarih">Seçilen gün ara</button>
+        </form>
+    </details>
+</div>

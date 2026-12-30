@@ -1,4 +1,5 @@
 using FirmaRadar.Data;
+using FirmaRadar.Helpers;
 using FirmaRadar.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -38,6 +39,20 @@ namespace FirmaRadar.Controllers
             var month = new DateTime(today.Year, today.Month, 1);
             ViewBag.ThisMonthLeads = leads.Count(x => x.CreatedAt >= month);
             ViewBag.RecentLeads = leads.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(8).ToList();
+
+            // Bugün: yönetici de yalnızca kendi eklediği firmaları takip eder
+            var mine = _context.Leads.AsNoTracking().Where(x => x.TenantId == tenantId);
+            var calls = Takip.Aranacaklar(mine);
+            var reminders = Takip.Hatirlatilacaklar(mine);
+            ViewBag.CallCount = calls.Count();
+            ViewBag.Calls = calls.OrderBy(x => x.FollowUpAt ?? today).ThenBy(x => x.Id).Take(Takip.EnCok).ToList();
+            ViewBag.ReminderCount = reminders.Count();
+            ViewBag.Reminders = reminders.OrderBy(x => x.FollowUpAt).ThenBy(x => x.Id).Take(Takip.EnCok).ToList();
+
+            var fresh = mine.Where(x => x.Status == "Yeni" && x.UnsubscribedAt == null);
+            ViewBag.NewWithEmail = fresh.Where(x => x.Email != null && x.Email != "" && x.MailSkippedAt == null).Select(x => x.Email!.ToLower()).Distinct().Count();
+            ViewBag.NewWithMobile = fresh.Where(x => (x.Email == null || x.Email == "") && x.WhatsAppAt == null && x.Phone != null && x.Phone != "")
+                .Select(x => x.Phone).ToList().Select(Phone.ToMobile).Where(x => x != null).Distinct().Count();
 
             // Durumu sonradan değişen firma da sayılsın diye oran gönderim kaydından hesaplanır
             int total = ViewBag.TotalLeads;

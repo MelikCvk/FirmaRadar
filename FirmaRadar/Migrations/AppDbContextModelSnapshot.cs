@@ -335,6 +335,9 @@ namespace FirmaRadar.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("FollowUpAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("GoogleMapsUrl")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");

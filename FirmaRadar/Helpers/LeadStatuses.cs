@@ -21,7 +21,14 @@ namespace FirmaRadar.Helpers
         public static void MarkContacted(Lead lead, string status)
         {
             if (lead.Status is "Yeni" or "Mail Atıldı" or "SMS Gönderildi" or "WhatsApp Yazıldı")
+            {
+                // İlk mesajdan sonra bir hatırlatma kurulur; günü gelmişken yeniden yazıldıysa ya da cevap geldiyse kapanır
+                if (status == "Görüşüldü") lead.FollowUpAt = null;
+                else if (lead.Status == "Yeni") lead.FollowUpAt = DateTime.Today.AddDays(Takip.HatirlatmaGunu);
+                else if (lead.FollowUpAt < DateTime.Today.AddDays(1)) lead.FollowUpAt = null;
+
                 lead.Status = status;
+            }
 
             lead.UpdatedAt = DateTime.Now;
         }

@@ -17,6 +17,8 @@
     string Yon(string alan) => sort == alan ? alan + "-ters" : alan;
     Microsoft.AspNetCore.Html.IHtmlContent Ok(string alan) => new Microsoft.AspNetCore.Html.HtmlString(sort == alan ? "<i class=\"ti ti-chevron-up\"></i>" : sort == alan + "-ters" ? "<i class=\"ti ti-chevron-down\"></i>" : "");
 
+    bool Yazilabilir(FirmaRadar.Models.Lead x) => x.UnsubscribedAt == null && (!string.IsNullOrWhiteSpace(x.Email) || Phone.ToMobile(x.Phone) != null);
+
     string DisplayStatus(string? status)
     {
         return status switch
@@ -136,6 +138,17 @@
         </div>
     </div>
 
+    @if (Model.Any(Yazilabilir))
+    {
+        <div class="sira-kutu secim-cubugu" id="flCubuk">
+            <label class="sira-hepsi"><input type="checkbox" class="form-check-input" id="flHepsi" /> <span id="flSayi">Yazmak için firma seçin</span></label>
+            <div class="wa-sonuc" id="flDugmeler" hidden>
+                <a class="btn btn-primary btn-sm" id="flMail"><i class="ti ti-mail me-1"></i>Mail gönder <span></span></a>
+                <a class="btn btn-primary btn-sm" id="flWa"><i class="ti ti-brand-whatsapp me-1"></i>WhatsApp'tan yaz <span></span></a>
+            </div>
+        </div>
+    }
+
     <div class="card leads-table-card">
         <div class="card-body p-0">
             @if (Model.Any())
@@ -177,7 +190,14 @@
                                 <tr>
                                     <td>
                                         <div class="leads-company-cell">
-                                            <strong>@item.CompanyName</strong>
+                                            @if (Yazilabilir(item))
+                                            {
+                                                <label class="leads-sec"><input type="checkbox" class="form-check-input" data-fl="@item.Id" data-mail="@(string.IsNullOrWhiteSpace(item.Email) ? null : "1")" data-wa="@(Phone.ToMobile(item.Phone) == null ? null : "1")" /><strong>@item.CompanyName</strong></label>
+                                            }
+                                            else
+                                            {
+                                                <strong>@item.CompanyName</strong>
+                                            }
                                             @if (!string.IsNullOrWhiteSpace(item.Sector))
                                             {
                                                 <span>@item.Sector</span>
@@ -268,3 +288,29 @@
         </div>
     }
 </div>
+
+
+@section Scripts {
+    <script>
+        (() => {
+            const $ = id => document.getElementById(id), kutular = [...document.querySelectorAll("[data-fl]")], hepsi = $("flHepsi");
+            if (!hepsi) return;
+            const tazele = () => {
+                const s = kutular.filter(x => x.checked);
+                hepsi.checked = s.length === kutular.length; hepsi.indeterminate = s.length > 0 && !hepsi.checked;
+                $("flSayi").textContent = s.length ? `${s.length} firma seçildi` : "Yazmak için firma seçin";
+                $("flDugmeler").hidden = !s.length;
+                $("flCubuk").classList.toggle("dolu", s.length > 0);
+                for (const [id, alan, adres] of [["flMail", "mail", "/tek-mail"], ["flWa", "wa", "/whatsapp"]]) {
+                    const uygun = s.filter(x => x.dataset[alan]);
+                    $(id).hidden = !uygun.length; $(id).lastElementChild.textContent = `(${uygun.length})`;
+                    $(id).href = `${adres}?firmalar=${uygun.map(x => x.dataset.fl).join(",")}`;
+                }
+            };
+            hepsi.addEventListener("change", () => { kutular.forEach(x => x.checked = hepsi.checked); tazele(); });
+            kutular.forEach(x => x.addEventListener("change", tazele));
+            // Geri tuşuyla dönünce tarayıcı seçimleri geri getirir
+            addEventListener("pageshow", tazele);
+        })();
+    </script>
+}

@@ -9,6 +9,8 @@
     var secili = ViewBag.Sector as string;
     var gonderen = ViewBag.Sender as string;
     var toplam = (int)ViewBag.Total;
+    var secilen = (int)ViewBag.Picked;
+    var hatirlatma = (bool)ViewBag.Reminder;
     var bugun = (int)ViewBag.Today;
     var tasarimlar = (List<MailTemplate>)ViewBag.Designs;
     var metinler = (List<MailTemplate>)ViewBag.Texts;
@@ -82,6 +84,11 @@
                 }
             </div>
 
+            @if (secilen > 0)
+            {
+                <div class="sira-bilgi"><span>@(hatirlatma ? "Hatırlatma: " : "")Seçtiğiniz @secilen firmadan @toplam tanesi burada.@(toplam < secilen ? " Diğerlerinin e-postası yok, adresi aynı ya da ileti istemiyor." : "")</span> <a href="/tek-mail">Bütün listeye dön</a></div>
+            }
+
             @if (Model.Count == 0)
             {
                 <div class="text-center text-muted py-4">
@@ -128,8 +135,8 @@
                 <ol class="wa-liste" id="tmListe">
                     @foreach (var x in Model)
                     {
-                        <li data-id="@x.Id" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address" data-site='@(Text.SafeUrl(x.Website) != "#" ? "1" : "0")'>
-                            <label class="sira-sec"><input type="checkbox" class="form-check-input" data-sec aria-label="@x.CompanyName seç" /></label>
+                        <li data-id="@x.Id" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address" data-site='@(Text.SafeUrl(x.Website) != "#" ? "1" : "0")' data-hatirlat="@(hatirlatma ? "1" : null)">
+                            <label class="sira-sec"><input type="checkbox" class="form-check-input" data-sec checked="@(secilen > 0 && !(son.TryGetValue(x.Id, out var sonMail) && sonMail >= DateTime.Today))" aria-label="@x.CompanyName seç" /></label>
                             <div class="wa-firma">
                                 <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
                                 <small>@x.Email@(string.IsNullOrWhiteSpace(x.Sector) ? "" : " · " + x.Sector)@(string.IsNullOrWhiteSpace(x.District) ? "" : " · " + x.District)</small>
@@ -261,12 +268,12 @@
                 urun = u; sakla("urun", u.kod);
                 durumKutu.replaceChildren(...u.durumlar.map(d => { const b = document.createElement("button"); b.type = "button"; b.dataset.kod = d.kod; b.textContent = d.ad; b.onclick = () => durumAc(d); return b; }));
                 document.querySelectorAll(".wa-secim").forEach(s => {
-                    const site = s.closest("li").dataset.site, uygun = u.durumlar.filter(d => d.site === (site ? site === "1" : null));
+                    const li = s.closest("li"), site = li.dataset.site, uygun = u.durumlar.filter(d => li.dataset.hatirlat ? d.hatirlat : !d.hatirlat && d.site === (site ? site === "1" : null));
                     s.replaceChildren(...uygun.map(d => new Option(d.ad, d.kod)));
                     s.hidden = uygun.length < 2;
                 });
                 document.querySelectorAll(".tm-yaz").forEach(x => x.hidden = true);
-                durumAc(u.durumlar[0]);
+                durumAc((@Json.Serialize(hatirlatma) && u.durumlar.find(d => d.hatirlat)) || u.durumlar[0]);
             };
             konular.forEach(k => urunSec.add(new Option(k.ad, k.kod)));
             urunSec.value = urun.kod; urunSec.hidden = konular.length < 2;
@@ -394,7 +401,7 @@
                 // Firma tek başına gönderilip ya da geçilip listeden düşünce sayı da düşsün
                 new MutationObserver(tazele).observe(liste, { childList: true });
                 kutu.addEventListener("submit", e => e.preventDefault());
-                dur.addEventListener("click", () => { if (!calisiyor) { location.reload(); return; } durdu = true; dur.disabled = true; uyan?.(); });
+                dur.addEventListener("click", () => { if (!calisiyor) { location.href = "/tek-mail"; return; } durdu = true; dur.disabled = true; uyan?.(); });
                 addEventListener("beforeunload", e => { if (calisiyor) e.preventDefault(); });
 
                 $("tsBasla").addEventListener("click", async () => {

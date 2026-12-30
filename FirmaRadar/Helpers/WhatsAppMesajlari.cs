@@ -5,12 +5,17 @@ namespace FirmaRadar.Helpers
     {
         /// <param name="Site">true: sitesi olan firmaya, false: olmayana önerilen ilk mesaj. null: cevap verene gönderilen ikinci mesaj.</param>
         /// <param name="Baslik">Tek tek mailde konu satırı.</param>
-        public record Durum(string Kod, string Ad, bool? Site, string Metin, string Baslik);
+        /// <param name="Hatirlat">Cevap vermeyene bir kez giden kısa hatırlatma.</param>
+        public record Durum(string Kod, string Ad, bool? Site, string Metin, string Baslik, bool Hatirlat = false);
         public record Konu(string Kod, string Ad, Durum[] Durumlar);
 
         private const string Son = "\n\nMüsaitseniz ve ilgilenirseniz, kısaca göstermek için size uygun bir gün ve saat rica ederim. İlgilenmezseniz hiç sorun değil, yazmanız yeterli.";
         private const string SiteAdresi = "https://cevikpos.com/web-cozumleri";
         private const string Tesekkur = "Çok teşekkür ederim. ", Zaman = " Size hangi gün ve saat uyar?";
+
+        private static Durum Hatirlatma(string inceleme) => new("hatirlat", "Hatırlatma", null,
+            "Merhaba, birkaç gün önce size yazmıştım, gözünüzden kaçmış olabilir diye bir kez hatırlatmak istedim." + inceleme + "\n\nİlgilenirseniz size uygun bir zamanda kısaca anlatırım. İlgilenmezseniz hiç sorun değil, yazmanız yeterli.",
+            "{FirmaAdi} için kısa bir hatırlatma", true);
 
         // Yönetici kendi ürünlerini tanıtır; müşterinin ne sattığı bilinmediği için ona genel metin verilir
         public static Konu[] Konular(bool yonetici) => yonetici
@@ -33,7 +38,8 @@ namespace FirmaRadar.Helpers
                 [
                     new("sitevar", "Sitesi var", true, "Merhaba, nasılsınız?\n\nWeb sitenizi inceledim. İşinize yarayabileceğini düşündüğüm bir ürünümüz var, kısaca anlatmak isterim." + Son, "{FirmaAdi} için kısa bir bilgi"),
                     new("siteyok", "Sitesi yok", false, "Merhaba, nasılsınız?\n\nİnternette işletmenize denk geldim. İşinize yarayabileceğini düşündüğüm bir ürünümüz var, kısaca anlatmak isterim." + Son, "{FirmaAdi} için kısa bir bilgi"),
-                    new("cevap", "Cevap verene", null, Tesekkur + "Size özel nasıl olacağını 10 dakikada göstereyim." + Zaman, "{FirmaAdi} için görüşme")
+                    new("cevap", "Cevap verene", null, Tesekkur + "Size özel nasıl olacağını 10 dakikada göstereyim." + Zaman, "{FirmaAdi} için görüşme"),
+                    Hatirlatma("")
                 ])
             ];
 
@@ -47,7 +53,8 @@ namespace FirmaRadar.Helpers
                 "Merhaba, nasılsınız?\n\nİnternette işletmenize denk geldim ama web sitenizi bulamadım. İşletmelere web sitesi hazırlıyorum:\n\n- Telefonda hızlı açılır, işinizi ve iletişim bilgilerinizi tek yerde gösterir\n- Metin ve görselleri kod bilmeden kendiniz değiştirirsiniz\n- Alan adı, kurumsal e-posta ve bakım gerekirse onunla da ben ilgilenirim\n\nİlk görüşme ve teklif ücretsiz.\n\nİncelemek isterseniz: " + SiteAdresi + Son, "{FirmaAdi} için web sitesi"),
             new("cevapurun", $"Cevap verene: {kisa}", null, Tesekkur + tanitim + Zaman, $"{{FirmaAdi}} için {kisa}"),
             new("cevapsite", "Cevap verene: web sitesi", null,
-                Tesekkur + "Yaptığım işlere buradan bakabilirsiniz:\n" + SiteAdresi + "\n\nİçerikler hazırsa site genellikle 1-2 haftada yayına alınıyor, teklif ücretsiz.\n\nSizin için nasıl bir site olabileceğini 10 dakikada anlatayım." + Zaman, "{FirmaAdi} için web sitesi")
+                Tesekkur + "Yaptığım işlere buradan bakabilirsiniz:\n" + SiteAdresi + "\n\nİçerikler hazırsa site genellikle 1-2 haftada yayına alınıyor, teklif ücretsiz.\n\nSizin için nasıl bir site olabileceğini 10 dakikada anlatayım." + Zaman, "{FirmaAdi} için web sitesi"),
+            Hatirlatma($"\n\nİncelemek isterseniz: {urunAdresi}")
         ]);
     }
 }

@@ -12,21 +12,24 @@
 
     var baslikVar = IsSectionDefined("PageHeader");
 
+    var gonder = controller is "Mail" or "Sms" or "Bulk" or "WhatsApp" or "TekMail";
+    var sablon = controller is "MailTemplates" or "SmsTemplates";
+
     // (adres, ad, simge, seçili mi)
     var menu = new List<(string Adres, string Ad, string Simge, bool Secili)>
     {
-        ("/panel", "Dashboard", "layout-dashboard", controller == "Home"),
-        ("/firmalar", "Firmalarım", "building", controller == "Leads" && action != "Create"),
+        ("/panel", "Panel", "layout-dashboard", controller == "Home"),
+        ("/firmalar", "Firmalarım", "building", controller == "Leads"),
         ("/firma-ara", "Firma ara", "search", controller == "Search"),
-        ("/firmalar/ekle", "Firma ekle", "plus", yer == "Leads/Create"),
-        ("/mail", "Mail kampanyaları", "mail", controller == "Mail"),
-        ("/tek-mail", "Tek tek mail", "edit", controller == "TekMail"),
-        ("/whatsapp", "WhatsApp", "brand-whatsapp", controller == "WhatsApp"),
-        ("/sms", "SMS kampanyaları", "message", controller == "Sms"),
-        ("/gonderimler", "Gönderimler", "send", controller == "Bulk"),
-        ("/mail-sablonlari", "Mail şablonları", "template", controller == "MailTemplates"),
-        ("/sms-sablonlari", "SMS şablonları", "message-cog", controller == "SmsTemplates")
+        ("/tek-mail", "Gönder", "send", gonder),
+        ("/mail-sablonlari", "Şablonlar", "template", sablon)
     };
+
+    // Aynı işin ekranları tek menü satırında; aralarında sayfanın üstündeki sekmelerle geçilir
+    (string Adres, string Ad, bool Secili)[] sekmeler = gonder
+        ? [("/tek-mail", "Tek tek mail", controller == "TekMail"), ("/whatsapp", "WhatsApp", controller == "WhatsApp"), ("/mail", "Mail kampanyası", controller == "Mail"),
+           ("/sms", "SMS", controller == "Sms"), ("/gonderimler", "Gönderim geçmişi", controller == "Bulk")]
+        : sablon ? [("/mail-sablonlari", "Mail şablonları", controller == "MailTemplates"), ("/sms-sablonlari", "SMS şablonları", controller == "SmsTemplates")] : [];
 
     if (superAdmin)
     {
@@ -39,7 +42,6 @@
 
     menu.Add(("/ayarlar", "Ayarlar", "settings", controller is "Settings" or "MailSettings" or "SmsSettings" || yer == "Account/Password"));
 
-    var gonder = controller is "Mail" or "Sms" or "Bulk" or "WhatsApp" or "TekMail";
     var alt = menu.Where(x => x.Adres is "/panel" or "/firmalar" or "/firma-ara").ToList();
 }
 <!DOCTYPE html>
@@ -129,6 +131,16 @@
                 </div>
             </header>
 
+            @if (sekmeler.Length > 0)
+            {
+                <nav class="fr-ust-sekme" aria-label="@(gonder ? "Gönderim yolları" : "Şablon türleri")">
+                    @foreach (var x in sekmeler)
+                    {
+                        <a href="@x.Adres" class="@(x.Secili ? "active" : "")" aria-current="@(x.Secili ? "page" : null)">@x.Ad</a>
+                    }
+                </nav>
+            }
+
             <section class="fr-content">
                 @RenderBody()
             </section>
@@ -142,7 +154,7 @@
         {
             <a href="@x.Adres" class="@(x.Secili ? "active" : "")" aria-current="@(x.Secili ? "page" : null)"><i class="ti ti-@x.Simge"></i>@(x.Adres switch { "/firma-ara" => "Ara", "/panel" => "Panel", "/firmalar" => "Firmalar", _ => x.Ad })</a>
         }
-        <a href="/mail" class="@(gonder ? "active" : "")"><i class="ti ti-send"></i>Gönder</a>
+        <a href="/tek-mail" class="@(gonder ? "active" : "")"><i class="ti ti-send"></i>Gönder</a>
         <button type="button" data-daha-ac class="@(!gonder && !alt.Any(x => x.Secili) ? "active" : "")"><i class="ti ti-menu-2"></i>Menü</button>
     </nav>
 
@@ -152,7 +164,7 @@
             <button type="button" aria-label="Kapat" data-daha-kapat>×</button>
         </div>
         <nav class="fr-menu" aria-label="Bütün sayfalar">
-            @foreach (var x in menu.Except(alt))
+            @foreach (var x in menu.Except(alt).Where(x => x.Adres != "/tek-mail"))
             {
                 <a href="@x.Adres" class="fr-menu-item @(x.Secili ? "active" : "")"><i class="ti ti-@x.Simge"></i>@x.Ad</a>
             }

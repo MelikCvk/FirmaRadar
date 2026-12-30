@@ -2,20 +2,23 @@
 @{
     var plan = ViewBag.Plan as SubscriptionPlan;
     var usage = ViewBag.Usage as TenantUsage;
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = "Panel";
     var recentLeads = ViewBag.RecentLeads as List<Lead> ?? new List<Lead>();
 }
 
 <div class="dashboard-page">
     <div class="dash-header">
         <div>
-            <h1 class="page-title">Dashboard</h1>
-            <p class="page-subtitle mb-0">Firma havuzunuzu, kampanya durumunu ve paket kullanımını tek ekrandan takip edin.</p>
+            <h1 class="page-title">Panel</h1>
+            <p class="page-subtitle mb-0">Bugün yapılacaklar, firmalarınız ve paket kullanımınız.</p>
         </div>
         <a asp-controller="Search" asp-action="Index" class="btn btn-primary">
             <i class="ti ti-search me-1"></i> Yeni arama
         </a>
     </div>
+
+    <partial name="_Mesaj" />
+    <partial name="_Bugun" />
 
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-xl-3">

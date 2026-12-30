@@ -1,0 +1,121 @@
+@using FirmaRadar.Helpers
+@using FirmaRadar.Models
+@{
+    var ara = (List<Lead>)ViewBag.Calls;
+    var hatirlat = (List<Lead>)ViewBag.Reminders;
+    int araSayi = ViewBag.CallCount, hatirlatSayi = ViewBag.ReminderCount, yeniMail = ViewBag.NewWithEmail, yeniWa = ViewBag.NewWithMobile;
+    const int gorunen = 3;
+
+    // Hatırlatma, ilk mesajın gittiği yerden yapılır; orası yoksa öbüründen
+    bool Wa(Lead x) => Phone.ToMobile(x.Phone) != null && (x.Status != "Mail Atıldı" || string.IsNullOrWhiteSpace(x.Email));
+    var mailli = hatirlat.Where(x => !Wa(x) && !string.IsNullOrWhiteSpace(x.Email)).ToList();
+    var waLi = hatirlat.Where(Wa).ToList();
+    string Gecikme(DateTime? gun) => gun == null ? "" : (DateTime.Today - gun.Value.Date).Days is var g && g <= 0 ? "Bugün" : g + " gün gecikti";
+    string Alt(Lead x) => string.Join(" · ", new[] { x.Sector, x.District, Gecikme(x.FollowUpAt) }.Where(y => !string.IsNullOrWhiteSpace(y)));
+}
+
+<section class="card dash-section-card bugun" id="bugun">
+    <div class="card-body">
+        <div class="dash-section-head">
+            <div><h2>Bugün</h2><p>@(araSayi + hatirlatSayi == 0 ? "Bekleyen arama ya da hatırlatma yok." : "Sırayla bitirin; işaretlediğiniz firma listeden düşer.")</p></div>
+        </div>
+
+        @if (araSayi > 0)
+        {
+            <div class="bugun-baslik"><h3><i class="ti ti-phone"></i>Aranacak <span>@araSayi</span></h3></div>
+            <ul class="bugun-liste" id="bgAra">
+                @foreach (var x in ara.Take(gorunen)) { await AraSatiri(x); }
+            </ul>
+            if (ara.Count > gorunen)
+            {
+                <details class="bugun-devam"><summary>@(ara.Count - gorunen) firma daha</summary>
+                    <ul class="bugun-liste">@foreach (var x in ara.Skip(gorunen)) { await AraSatiri(x); }</ul>
+                </details>
+            }
+        }
+
+        @if (hatirlatSayi > 0)
+        {
+            <div class="bugun-baslik">
+                <h3><i class="ti ti-send"></i>Hatırlatılacak <span>@hatirlatSayi</span></h3>
+                <div class="bugun-toplu">
+                    @if (mailli.Count > 1)
+                    {
+                        <a class="btn btn-primary btn-sm" href="/tek-mail?tur=hatirlatma&firmalar=@string.Join(',', mailli.Select(x => x.Id))">Sırayla mail (@mailli.Count)</a>
+                    }
+                    @if (waLi.Count > 1)
+                    {
+                        <a class="btn btn-primary btn-sm" href="/whatsapp?tur=hatirlatma&firmalar=@string.Join(',', waLi.Select(x => x.Id))">Sırayla WhatsApp (@waLi.Count)</a>
+                    }
+                </div>
+            </div>
+            <p class="bugun-not">Yazalı @Takip.HatirlatmaGunu gün oldu, cevap işaretlenmedi. Her firma yalnızca bir kez hatırlatmaya düşer.</p>
+            <ul class="bugun-liste" id="bgHatirlat">
+                @foreach (var x in hatirlat.Take(gorunen)) { await HatirlatSatiri(x); }
+            </ul>
+            if (hatirlat.Count > gorunen)
+            {
+                <details class="bugun-devam"><summary>@(hatirlat.Count - gorunen) firma daha</summary>
+                    <ul class="bugun-liste">@foreach (var x in hatirlat.Skip(gorunen)) { await HatirlatSatiri(x); }</ul>
+                </details>
+            }
+        }
+        @if (araSayi > ara.Count || hatirlatSayi > hatirlat.Count)
+        {
+            <p class="bugun-not">Her bölümün ilk @Takip.EnCok firması gösteriliyor. Bunlar bitince devamı gelir.</p>
+        }
+
+        <div class="bugun-baslik"><h3><i class="ti ti-building-plus"></i>Yazılmamış yeni firma <span>@(yeniMail + yeniWa)</span></h3></div>
+        <div class="bugun-yeni">
+            @if (yeniMail > 0)
+            {
+                <a class="btn btn-secondary" href="/tek-mail"><i class="ti ti-mail me-1"></i>Mail yaz (@yeniMail)</a>
+            }
+            @if (yeniWa > 0)
+            {
+                <a class="btn btn-secondary" href="/whatsapp"><i class="ti ti-brand-whatsapp me-1"></i>WhatsApp'tan yaz (@yeniWa)</a>
+            }
+            @if (yeniMail + yeniWa == 0)
+            {
+                <a class="btn btn-secondary" href="/firma-ara"><i class="ti ti-search me-1"></i>Yeni firma bul</a>
+            }
+        </div>
+    </div>
+</section>
+
+@{
+    async Task AraSatiri(Lead x)
+    {
+        <li>
+            <div class="bugun-firma"><a href="/firmalar/detay/@x.Id">@x.CompanyName</a><small>@Alt(x)</small></div>
+            @if (!string.IsNullOrWhiteSpace(x.Phone))
+            {
+                <a class="btn btn-primary btn-sm" href="tel:@(new string(x.Phone.Where(c => char.IsDigit(c) || c == '+').ToArray()))"><i class="ti ti-phone me-1"></i>@x.Phone</a>
+            }
+            <div class="bugun-sonuc"><partial name="_TakipDugmeleri" model="x" /></div>
+        </li>
+        await Task.CompletedTask;
+    }
+
+    async Task HatirlatSatiri(Lead x)
+    {
+        <li>
+            <div class="bugun-firma"><a href="/firmalar/detay/@x.Id">@x.CompanyName</a><small>@(x.Status == "Mail Atıldı" ? "Mail gönderildi" : x.Status == "SMS Gönderildi" ? "SMS gönderildi" : "WhatsApp yazıldı") · @Alt(x)</small></div>
+            <form method="post" action="/firmalar/takip/@x.Id" class="takip-dugmeler">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="donus" value="panel" />
+                @if (Wa(x))
+                {
+                    <a class="btn btn-primary btn-sm" href="/whatsapp?tur=hatirlatma&firmalar=@x.Id">WhatsApp'tan yaz</a>
+                }
+                else if (!string.IsNullOrWhiteSpace(x.Email))
+                {
+                    <a class="btn btn-primary btn-sm" href="/tek-mail?tur=hatirlatma&firmalar=@x.Id">Mail yaz</a>
+                }
+                <button class="btn btn-secondary btn-sm" name="sonuc" value="gorusuldu">Cevap verdi</button>
+                <button class="btn btn-secondary btn-sm" name="sonuc" value="gerekyok">Gerek yok</button>
+            </form>
+        </li>
+        await Task.CompletedTask;
+    }
+}

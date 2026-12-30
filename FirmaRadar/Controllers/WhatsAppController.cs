@@ -25,7 +25,7 @@ namespace FirmaRadar.Controllers
             return db.Leads.Where(x => x.TenantId == tenantId);
         }
 
-        public async Task<IActionResult> Index(string? sektor = null, int? firma = null, string? kim = null)
+        public async Task<IActionResult> Index(string? sektor = null, int? firma = null, string? kim = null, string? firmalar = null, string? tur = null)
         {
             var leads = await Mine().AsNoTracking().Where(x => x.Phone != null && x.Phone != "").OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync();
 
@@ -47,6 +47,13 @@ namespace FirmaRadar.Controllers
             // Firma sayfasından gelindiyse o firma en başta; daha önce yazılmış olsa da açılır
             if (firma != null && leads.FirstOrDefault(x => x.Id == firma && x.UnsubscribedAt == null && Phone.ToMobile(x.Phone) != null) is { } first)
                 queue = queue.Where(x => x.Id != first.Id).Prepend(first).ToList();
+
+            // Firmalarım'dan ya da panelden seçilenler: yalnızca onlar, daha önce yazılmış olsa da
+            var picked = Takip.Secilenler(firmalar);
+            if (picked.Count > 0)
+                queue = leads.Where(x => picked.Contains(x.Id) && x.UnsubscribedAt == null && Phone.ToMobile(x.Phone) != null).DistinctBy(x => Phone.ToMobile(x.Phone)).ToList();
+            ViewBag.Picked = picked.Count;
+            ViewBag.Reminder = tur == "hatirlatma";
 
             var tenantId = TenantId;
             ViewBag.Total = queue.Count;
@@ -85,7 +92,7 @@ namespace FirmaRadar.Controllers
                     break;
                 case "geri":
                     (lead.WhatsAppAt, lead.WhatsAppResult) = (null, null);
-                    if (lead.Status == "WhatsApp Yazıldı") lead.Status = "Yeni";
+                    if (lead.Status == "WhatsApp Yazıldı") (lead.Status, lead.FollowUpAt) = ("Yeni", null);
                     break;
                 default:
                     return BadRequest();

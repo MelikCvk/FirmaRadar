@@ -40,7 +40,7 @@ namespace FirmaRadar.Controllers
 
         private static string Key(string? email) => (email ?? "").Trim().ToLowerInvariant();
 
-        public async Task<IActionResult> Index(string? sektor = null, int? firma = null)
+        public async Task<IActionResult> Index(string? sektor = null, int? firma = null, string? firmalar = null, string? tur = null)
         {
             var tenantId = TenantId;
             var leads = await Mine().AsNoTracking().Where(x => x.Email != null && x.Email != "").OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync();
@@ -57,6 +57,13 @@ namespace FirmaRadar.Controllers
 
             if (firma != null && leads.FirstOrDefault(x => x.Id == firma && x.UnsubscribedAt == null) is { } first)
                 queue = queue.Where(x => x.Id != first.Id).Prepend(first).ToList();
+
+            // Firmalarım'dan ya da panelden seçilenler: yalnızca onlar, daha önce yazılmış olsa da
+            var picked = Takip.Secilenler(firmalar);
+            if (picked.Count > 0)
+                queue = leads.Where(x => picked.Contains(x.Id) && x.UnsubscribedAt == null).DistinctBy(x => Key(x.Email)).ToList();
+            ViewBag.Picked = picked.Count;
+            ViewBag.Reminder = tur == "hatirlatma";
 
             ViewBag.Total = queue.Count;
             ViewBag.Today = sent.Count(x => x.SentAt >= DateTime.Today);
