@@ -91,7 +91,7 @@
             }
             else
             {
-                <form class="sira-kutu" id="tsKutu" data-bekle="@FirmaRadar.Controllers.TekMailController.PauseSeconds">
+                <form class="sira-kutu" id="tsKutu">
                     <input type="hidden" name="leadId" /><input type="hidden" name="tekKisi" value="true" /><input type="hidden" name="subject" /><input type="hidden" name="body" />
                     <label class="sira-hepsi"><input type="checkbox" class="form-check-input" id="tsHepsi" /> <span id="tsSayi">Birden çok firmaya sırayla göndermek için seçin</span></label>
                     <div class="sira-ayar" id="tsAyar" hidden>
@@ -105,6 +105,13 @@
                             </select></div>
                         <div><label class="form-label" for="tsMetin">2. Metin</label>
                             <select class="form-select" id="tsMetin"></select></div>
+                        <div class="sira-tam"><label class="form-label" for="tsBekle">3. İki mail arası bekleme</label>
+                            <select class="form-select" id="tsBekle">
+                                @foreach (var sn in FirmaRadar.Controllers.TekMailController.Pauses)
+                                {
+                                    <option value="@sn" selected="@(sn == FirmaRadar.Controllers.TekMailController.DefaultPause)">@(sn < 60 ? sn + " saniye" : sn / 60 + " dakika")@(sn == FirmaRadar.Controllers.TekMailController.DefaultPause ? " (önerilen)" : "")</option>
+                                }
+                            </select></div>
                         <p class="sira-ornek" id="tsOrnek"></p>
                         <p class="small text-danger mb-0" id="tsUyari" hidden></p>
                         <div class="wa-sonuc">
@@ -338,7 +345,7 @@
             // Seçilenlere sırayla: her firmaya ayrı mail, arada bekleme. Sayfa açık kaldıkça sürer.
             const kutu = $("tsKutu");
             if (kutu) {
-                const liste = $("tmListe"), hepsi = $("tsHepsi"), tasarim = $("tsTasarim"), metinSec = $("tsMetin"), dur = $("tsDur"), uyari = $("tsUyari");
+                const liste = $("tmListe"), hepsi = $("tsHepsi"), tasarim = $("tsTasarim"), metinSec = $("tsMetin"), dur = $("tsDur"), uyari = $("tsUyari"), bekleSec = $("tsBekle");
                 const secilenler = () => [...liste.querySelectorAll("[data-sec]:checked")].map(x => x.closest("li"));
                 let calisiyor = false, durdu = false, uyan = null;
 
@@ -354,7 +361,7 @@
                 };
                 const tazele = () => {
                     if (calisiyor) return;
-                    const s = secilenler(), n = s.length, bugunKac = +$("tmBugun").textContent, bekle = +kutu.dataset.bekle;
+                    const s = secilenler(), n = s.length, bugunKac = +$("tmBugun").textContent, bekle = +bekleSec.value;
                     hepsi.checked = n > 0 && n === liste.querySelectorAll("[data-sec]").length; hepsi.indeterminate = n > 0 && !hepsi.checked;
                     $("tsSayi").textContent = n ? `${n} firma seçildi` : "Birden çok firmaya sırayla göndermek için seçin";
                     $("tsAyar").hidden = !n;
@@ -363,7 +370,7 @@
                     const ilk = icerik(s[0]);
                     kutu.leadId.value = s[0].dataset.id; kutu.subject.value = ilk.subject; kutu.body.value = ilk.body;
                     $("tsOrnek").textContent = `İlk mail: ${s[0].dataset.ad} · Konu: ${ilk.subject}`;
-                    $("tsBasla").textContent = `${n} firmaya sırayla gönder` + (n > 1 ? ` (yaklaşık ${Math.max(1, Math.round((n - 1) * bekle / 60))} dk)` : "");
+                    $("tsBasla").textContent = `${n} firmaya sırayla gönder` + (n > 1 ? ` (${(n - 1) * bekle < 90 ? (n - 1) * bekle + " sn" : "yaklaşık " + Math.round((n - 1) * bekle / 60) + " dk"})` : "");
                     const not = [bugunKac + n > @FirmaRadar.Controllers.TekMailController.DailyAdvice ? `Bugünkü toplam ${bugunKac + n} olacak; önerilen en çok @FirmaRadar.Controllers.TekMailController.DailyAdvice.` : "",
                         tasarim.value ? "Tasarımlı mail barındırma firmanızın engeline takılabilir; önce birkaç firmayla deneyin." : ""].filter(Boolean).join(" ");
                     uyari.textContent = not; uyari.hidden = !not;
@@ -375,6 +382,8 @@
                 };
                 const bekle = async sn => { for (; sn > 0 && !durdu; sn--) { $("tsYazi").textContent = $("tsYazi").dataset.ana + ` Sıradaki ${sn} sn sonra.`; await new Promise(r => { uyan = r; setTimeout(r, 1000); }); } };
 
+                if ([...bekleSec.options].some(x => x.value === oku("bekle"))) bekleSec.value = oku("bekle");
+                bekleSec.addEventListener("change", () => { sakla("bekle", bekleSec.value); tazele(); });
                 metinListesi(); tazele();
                 liste.addEventListener("change", e => { if (e.target.matches("[data-sec], .wa-secim")) tazele(); });
                 hepsi.addEventListener("change", () => { liste.querySelectorAll("[data-sec]").forEach(x => x.checked = hepsi.checked); tazele(); });
@@ -390,7 +399,7 @@
 
                 $("tsBasla").addEventListener("click", async () => {
                     // Metinler başta sabitlenir; gönderim sürerken soldaki yazı değişse de karışmaz
-                    const plan = secilenler().map(satir => ({ satir, ...icerik(satir), templateId: tasarim.value })), n = plan.length;
+                    const plan = secilenler().map(satir => ({ satir, ...icerik(satir), templateId: tasarim.value })), n = plan.length, aralik = +bekleSec.value;
                     if (plan.some(x => !x.subject || !x.body)) { uyari.textContent = "Konu ya da mesaj boş. Metni yazıp yeniden deneyin."; uyari.hidden = false; return; }
                     if (!confirm(`${n} firmaya ayrı ayrı mail gidecek. Başlasın mı?`)) return;
                     calisiyor = true; durdu = false;
@@ -412,7 +421,7 @@
                         // Üst üste hata ayar ya da engel demektir; ısrar etmek hesabı kötü gösterir
                         if (ustuste === 2) { son = " Üst üste iki mail gitmediği için durduruldu."; break; }
                         $("tsYazi").dataset.ana = `${giden} gönderildi, ${n - islenen} kaldı.`;
-                        if (islenen < n) await bekle(+kutu.dataset.bekle);
+                        if (islenen < n) await bekle(aralik);
                     }
                     plan.slice(islenen).forEach(x => isaret(x.satir, "Gönderilmedi"));
                     calisiyor = false;

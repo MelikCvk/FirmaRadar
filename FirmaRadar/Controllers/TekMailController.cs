@@ -15,8 +15,9 @@ namespace FirmaRadar.Controllers
     {
         public const int PageSize = 30, DailyAdvice = 15;
 
-        /// <summary>Seçilenlere sırayla gönderirken iki mail arasındaki bekleme.</summary>
-        public const int PauseSeconds = 45;
+        /// <summary>Seçilenlere sırayla gönderirken iki mail arasındaki bekleme seçenekleri (saniye); ilk açılışta DefaultPause seçilidir.</summary>
+        public static readonly int[] Pauses = [20, 45, 60, 120, 300];
+        public const int DefaultPause = 45;
 
         private int? TenantId => HttpContext.Session.GetInt32("TenantId");
 

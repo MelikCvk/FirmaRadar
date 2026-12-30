@@ -171,9 +171,10 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     {
         const giden = []; let hata = null;
         await m.route("**/tek-mail/gonder", r => { const v = Object.fromEntries([...r.request().postData().matchAll(/name="(\w+)"\r\n\r\n([\s\S]*?)\r\n--/g)].map(x => [x[1], x[2]])); giden.push(v); r.fulfill({ json: { hata } }); });
-        const sec = async sn => { await m.goto(B + "/tek-mail"); for (const n of [1, 2, 3]) await m.locator("#tmListe li", { hasText: "Sıra Kafe " + n }).locator("[data-sec]").check(); await m.evaluate(s => document.getElementById("tsKutu").dataset.bekle = s, sn); };
+        const sec = async sn => { await m.goto(B + "/tek-mail"); for (const n of [1, 2, 3]) await m.locator("#tmListe li", { hasText: "Sıra Kafe " + n }).locator("[data-sec]").check(); await m.evaluate(s => { const x = document.getElementById("tsBekle"); if (![...x.options].some(o => +o.value === s)) x.add(new Option(s, s)); x.value = s; }, sn); };
         await m.goto(B + "/tek-mail"); bekle("seçim yokken ayar kapalı", !(await m.isVisible("#tsAyar")));
-        await sec(45); await m.selectOption("#tsTasarim", { label: "Tasarımlı Tanıtım" });
+        await sec(45); await m.selectOption("#tsBekle", "20"); await m.reload(); bekle("bekleme süresi hatırlanır", (await m.inputValue("#tsBekle")) === "20");
+        await sec(20); await m.selectOption("#tsTasarim", { label: "Tasarımlı Tanıtım" });
         bekle("tasarım seçilince kendi metni gelir", (await m.inputValue("#tsMetin")) === "t" && (await m.innerText("#tsBasla")).includes("3 firmaya"));
         await m.locator("#tsKutu").scrollIntoViewIfNeeded(); await m.screenshot({ path: shot + "/sira-mail.png" });
         await m.click("#tsOnizle"); await m.waitForSelector("#mailOnizleModal.show"); await m.waitForTimeout(400); bekle("sırayla gönderimde önizleme", (await m.frameLocator(".mail-onizle").locator("h1").count()) === 1); await m.click("#mailOnizleModal .btn-close"); await m.waitForSelector("#mailOnizleModal", { state: "hidden" });
