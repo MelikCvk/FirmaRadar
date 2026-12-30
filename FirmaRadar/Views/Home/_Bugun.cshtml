@@ -4,6 +4,7 @@
     var ara = (List<Lead>)ViewBag.Calls;
     var hatirlat = (List<Lead>)ViewBag.Reminders;
     int araSayi = ViewBag.CallCount, hatirlatSayi = ViewBag.ReminderCount, yeniMail = ViewBag.NewWithEmail, yeniWa = ViewBag.NewWithMobile;
+    var alanlar = (List<(string Kod, string Ad, int Mail, int Wa)>)ViewBag.NewAreas;
     const int gorunen = 3;
 
     // Hatırlatma, ilk mesajın gittiği yerden yapılır; orası yoksa öbüründen
@@ -66,14 +67,34 @@
         }
 
         <div class="bugun-baslik"><h3><i class="ti ti-building-plus"></i>Yazılmamış yeni firma <span>@(yeniMail + yeniWa)</span></h3></div>
+        @if (alanlar.Count > 0)
+        {
+            <p class="bugun-not">Alanı seçin, mesajlar firmaya göre hazır gelir.</p>
+            <ul class="bugun-liste" id="bgAlan">
+                @foreach (var a in alanlar)
+                {
+                    <li>
+                        <div class="bugun-firma"><a href="/firmalar?alan=@a.Kod">@a.Ad</a></div>
+                        @if (a.Mail > 0)
+                        {
+                            <a class="btn btn-primary btn-sm" href="/tek-mail?alan=@a.Kod"><i class="ti ti-mail me-1"></i>Mail (@a.Mail)</a>
+                        }
+                        @if (a.Wa > 0)
+                        {
+                            <a class="btn btn-primary btn-sm" href="/whatsapp?alan=@a.Kod"><i class="ti ti-brand-whatsapp me-1"></i>WhatsApp (@a.Wa)</a>
+                        }
+                    </li>
+                }
+            </ul>
+        }
         <div class="bugun-yeni">
             @if (yeniMail > 0)
             {
-                <a class="btn btn-secondary" href="/tek-mail"><i class="ti ti-mail me-1"></i>Mail yaz (@yeniMail)</a>
+                <a class="btn btn-secondary" href="/tek-mail"><i class="ti ti-mail me-1"></i>@(alanlar.Count > 0 ? "Bütün mailler" : "Mail yaz") (@yeniMail)</a>
             }
             @if (yeniWa > 0)
             {
-                <a class="btn btn-secondary" href="/whatsapp"><i class="ti ti-brand-whatsapp me-1"></i>WhatsApp'tan yaz (@yeniWa)</a>
+                <a class="btn btn-secondary" href="/whatsapp"><i class="ti ti-brand-whatsapp me-1"></i>@(alanlar.Count > 0 ? "Bütün WhatsApp mesajları" : "WhatsApp'tan yaz") (@yeniWa)</a>
             }
             @if (yeniMail + yeniWa == 0)
             {

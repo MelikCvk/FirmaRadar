@@ -53,17 +53,9 @@
 }
 
 <div class="wa-duzen">
-    <div class="card">
+    <details class="card metin-kutu">
+        <summary><span><strong>Mesaj metinleri</strong> <small>Okuyun ya da değiştirin</small></span><span class="metin-bugun">Bugün <strong id="tmBugun">@bugun</strong> mail gitti · önerilen en çok @FirmaRadar.Controllers.TekMailController.DailyAdvice</span></summary>
         <div class="card-body">
-            <h2 class="wa-baslik">Mailleriniz</h2>
-            @if (urunTasarimi)
-            {
-                <label class="form-label" for="tmGorunum">Firmalara nasıl gitsin?</label>
-                <select class="form-select mb-3" id="tmGorunum">
-                    <option value="">Düz yazı (önerilen)</option>
-                    <option value="urun">Tasarımlı: her firmaya kendi ürünü</option>
-                </select>
-            }
             <select class="form-select mb-2" id="tmUrun" aria-label="Neyi anlatıyorsunuz?" hidden></select>
             <div class="wa-durumlar" id="tmDurumlar" role="group" aria-label="Firmanın durumu"></div>
             <label class="form-label" for="tmKonu">Konu</label>
@@ -73,15 +65,21 @@
             <div class="form-text">Her durumun metni ayrıdır ve bu cihazda saklanır. {FirmaAdi}, {Il}, {Ilce} firmanın bilgisiyle dolar. Sonuna gönderen adınız ve "istemezseniz yanıtlayın" notu eklenir. Tasarımı, firmaları işaretleyince çıkan bölümde ya da Mail gönder'e basınca seçersiniz.</div>
             <button type="button" class="btn btn-secondary btn-sm mt-2" id="tmOrnek">Örnek metne dön</button>
             <hr />
-            <p class="small mb-1"><strong>Bugün giden mail: <span id="tmBugun">@bugun</span></strong> · önerilen en çok @FirmaRadar.Controllers.TekMailController.DailyAdvice</p>
             <p class="small text-muted mb-0">Göndermeden önce ilk cümleyi firmaya göre değiştirin. Aynı metni çok sayıda firmaya yollamak toplu mail sayılır ve engellenebilir.@(gonderen == null ? "" : " Gönderen: " + gonderen)</p>
         </div>
-    </div>
+    </details>
 
     <div class="card">
         <div class="card-body">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h2 class="wa-baslik mb-0">Sıradaki firmalar <span class="text-muted fw-normal">· <span id="tmKalan">@toplam</span></span></h2>
+                @if (urunTasarimi)
+                {
+                    <select class="form-select gorunum-sec" id="tmGorunum" aria-label="Mailin görünümü">
+                        <option value="">Düz yazı gönder (önerilen)</option>
+                        <option value="urun">Tasarımlı gönder: her firmaya kendi ürünü</option>
+                    </select>
+                }
                 @if (sektorler.Count > 0 || alanlar.Count > 0)
                 {
                     <form method="get" action="/tek-mail" class="wa-suz">
@@ -167,20 +165,14 @@
                             <div class="wa-firma">
                                 <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
                                 <small>@x.Email@(string.IsNullOrWhiteSpace(x.Sector) ? "" : " · " + x.Sector)@(string.IsNullOrWhiteSpace(x.District) ? "" : " · " + x.District)</small>
-                                @{ var site = Text.SafeUrl(x.Website); var harita = Text.SafeUrl(x.GoogleMapsUrl); }
+                                @{ var site = Text.SafeUrl(x.Website); var harita = Text.SafeUrl(x.GoogleMapsUrl); var kod = alanli ? FirmaAlani.Kod(x) : null; hemen = kod != null && !FirmaAlani.Dikkat(kod); }
                                 <small>
-                                    @(site != "#" ? "Sitesi var" : "Kayıtlı sitesi yok")
+                                    <span class="@(kod == null ? "" : FirmaAlani.Dikkat(kod) ? "alan-dikkat" : "alan-ad")">@(kod != null ? FirmaAlani.Ad(kod) + (kod == "elle" ? ": siteye bakıp Firmalarım'dan alanını seçin" : "") : site != "#" ? "Sitesi var" : "Kayıtlı sitesi yok")</span>
                                     @if (site != "#" || harita != "#")
                                     {
                                         <text>· </text><a class="wa-site" href="@(site != "#" ? site : harita)" target="_blank" rel="noopener noreferrer">@(site != "#" ? "Siteye bak" : "Haritada bak")</a>
                                     }
                                 </small>
-                                @if (alanli)
-                                {
-                                    var kod = FirmaAlani.Kod(x);
-                                    hemen = !FirmaAlani.Dikkat(kod);
-                                    <small class="@(FirmaAlani.Dikkat(kod) ? "alan-dikkat" : "alan-ad")">@FirmaAlani.Ad(kod)@(kod == "elle" ? ": siteye bakıp Firmalarım'dan alanını seçin" : "")</small>
-                                }
                                 @if (hemen)
                                 {
                                     <small class="tm-hazir"></small>
@@ -444,7 +436,7 @@
                 };
                 const metinListesi = () => {
                     const onceki = metinSec.value;
-                    metinSec.replaceChildren(...(tasarim.value ? [new Option("Tasarımın kendi metni", "t")] : []), new Option("Firmanın durumuna göre (Mailleriniz bölümü)", ""), ...kayitli.map(x => new Option(x.ad, x.id)));
+                    metinSec.replaceChildren(...(tasarim.value ? [new Option("Tasarımın kendi metni", "t")] : []), new Option("Firmanın durumuna göre", ""), ...kayitli.map(x => new Option(x.ad, x.id)));
                     metinSec.value = tasarim.value ? "t" : onceki === "t" ? "" : onceki;
                 };
                 const tazele = () => {
@@ -492,7 +484,7 @@
                 $("tsBasla").addEventListener("click", async () => {
                     // Metinler başta sabitlenir; gönderim sürerken soldaki yazı değişse de karışmaz
                     const plan = secilenler().map(satir => ({ satir, ...icerik(satir) })), n = plan.length, aralik = +bekleSec.value;
-                    if (plan.some(x => !x.subject || !x.body)) { uyari.textContent = "Konu ya da mesaj boş. Metni yazıp yeniden deneyin."; uyari.hidden = false; return; }
+                    if (plan.some(x => !x.subject || !x.body)) { mesaj.closest("details").open = true; uyari.textContent = "Konu ya da mesaj boş. Metni yazıp yeniden deneyin."; uyari.hidden = false; return; }
                     if (!confirm(`${n} firmaya ayrı ayrı mail gidecek. Başlasın mı?`)) return;
                     calisiyor = true; durdu = false;
                     document.querySelectorAll("#tmListe .tm-yaz").forEach(x => x.hidden = true);

@@ -179,7 +179,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         Assert.DoesNotContain("href=\"javascript", await t.Oku($"/firmalar/detay/{l.Id}"));
         await t.GonderSayfadan($"/firmalar/duzenle/{l.Id}", "/firmalar/duzenle", ("Id", $"{l.Id}"), ("CompanyName", "Çınar Yapı"), ("Status", "Aranacak"));
         Assert.Contains("Çınar Yapı", await t.Oku("/firmalar?search=Yapı"));
-        await t.GonderSayfadan("/firmalar", "/firmalar/sil", ("id", $"{l.Id}"));
+        await t.GonderSayfadan("/firmalar/ekle", "/firmalar/sil", ("id", $"{l.Id}"));
         Assert.False(o.Db(d => d.Leads.Any(x => x.TenantId == id)));
 
         o.Db(d => { d.Leads.AddRange(Enumerable.Range(0, 150).Select(i => new Lead { TenantId = id, CompanyName = $"Toplu-{i:000}", CreatedAt = DateTime.Now.AddMinutes(-i) })); return d.SaveChanges(); });
@@ -226,7 +226,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
             Assert.Contains("Paketleri gör", sayfa);
             Assert.DoesNotContain("name=\"leadId\"", sayfa);
         }
-        await t.GonderSayfadan("/firmalar", "/gonderimler/baslat", ("type", "Mail"), ("targetGroup", "all"), ("subject", "a"), ("message", "b"), ("consent", "true"));
+        await t.GonderSayfadan("/firmalar/ekle", "/gonderimler/baslat", ("type", "Mail"), ("targetGroup", "all"), ("subject", "a"), ("message", "b"), ("consent", "true"));
         Assert.False(o.Db(d => d.BulkJobs.Any(x => x.TenantId == id)));
         Assert.DoesNotContain("<h2>Deneme</h2>", await t.Oku("/paketim"));
     }
@@ -252,7 +252,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         Assert.True(o.Db(d => d.AppUsers.Single(x => x.Id == yonetici).IsActive));
 
         // Müşteri bu adresleri kullanamaz
-        await t.GonderSayfadan("/firmalar", $"/yonetim/musteri-durum/{id}");
+        await t.GonderSayfadan("/firmalar/ekle", $"/yonetim/musteri-durum/{id}");
         Assert.True(o.Db(d => d.Tenants.Single(x => x.Id == id).IsActive));
 
         await y.GonderSayfadan("/yonetim", $"/yonetim/musteri-durum/{id}");
@@ -552,7 +552,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         Assert.NotNull(o.Db(d => d.Leads.Single(x => x.Id == firma).UnsubscribedAt));
         Assert.Contains("geçersiz", await o.Ac().Oku("/ileti-iptal?t=uydurma"));
 
-        await t.GonderSayfadan("/firmalar", "/mail/gonder", ("leadId", $"{firma}"), ("subject", "tekrar"), ("body", "x"));
+        await t.GonderSayfadan("/firmalar/ekle", "/mail/gonder", ("leadId", $"{firma}"), ("subject", "tekrar"), ("body", "x"));
         Assert.DoesNotContain(o.Mailler, x => x.Subject == "tekrar");
     }
 
@@ -737,7 +737,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         string[] siteler = ["ana.com.tr", "https://iletisimli.com/", "yok.com", "bozuk.com", ""];
         o.Db(d => { d.Leads.AddRange(siteler.Select(x => new Lead { TenantId = id, CompanyName = x + "!", Website = x })); return d.SaveChanges(); });
         Assert.Contains("E-posta Bul (4)", await t.Oku("/firmalar"));
-        await t.GonderSayfadan("/firmalar", "/firmalar/eposta-bul");
+        await t.GonderSayfadan("/firmalar/ekle", "/firmalar/eposta-bul");
         for (var i = 0; i < 100 && o.Db(d => d.Leads.Any(x => x.TenantId == id && x.EmailStatus == "Queued")); i++) await Task.Delay(100);
         var l = o.Db(d => d.Leads.Where(x => x.TenantId == id).OrderBy(x => x.Id).ToList());
         Assert.Equal(["info@ana.com.tr", "satis@iletisimli.com", null, null, null], l.Select(x => x.Email));
@@ -869,7 +869,7 @@ public class Testler(Ortam o) : IClassFixture<Ortam>
         var sayfa = await t.Oku("/gonderimler");
         Assert.Contains("4 firma · 1 gitti · 0 gitmedi", sayfa);
         Assert.Contains("mail hakkınız doldu", sayfa);
-        await t.GonderSayfadan("/firmalar", "/firmalar/sil", ("id", $"{o.Db(d => d.Leads.First(x => x.TenantId == id).Id)}"));
+        await t.GonderSayfadan("/firmalar/ekle", "/firmalar/sil", ("id", $"{o.Db(d => d.Leads.First(x => x.TenantId == id).Id)}"));
         Assert.Contains("4 firma", await t.Oku("/gonderimler")); // çöp kutusu geçmişi eksiltmez
         var firma = o.Db(d => d.Leads.IgnoreQueryFilters().Single(x => x.TenantId == id && x.DeletedAt != null).Id);
         await t.GonderSayfadan("/firmalar/cop-kutusu", "/firmalar/kalici-sil", ("id", $"{firma}"));

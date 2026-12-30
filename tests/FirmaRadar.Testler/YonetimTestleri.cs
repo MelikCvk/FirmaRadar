@@ -17,7 +17,7 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
     {
         var (t, id, _) = await o.MusteriAsync();
         var firma = o.Firma(id, "Çöpteki Firma");
-        await t.GonderSayfadan("/firmalar", "/firmalar/sil", ("id", $"{firma}"));
+        await t.GonderSayfadan("/firmalar/ekle", "/firmalar/sil", ("id", $"{firma}"));
         Assert.DoesNotContain("Çöpteki Firma", await t.Oku("/firmalar"));
         Assert.Contains("Çöpteki Firma", await t.Oku("/firmalar/cop-kutusu"));
 
@@ -25,7 +25,7 @@ public class YonetimTestleri(Ortam o) : IClassFixture<Ortam>
         o.Firma(baskaId);
         Assert.DoesNotContain("Çöpteki Firma", await baska.Oku("/firmalar/cop-kutusu"));
         foreach (var eylem in new[] { "geri-al", "kalici-sil" })
-            await baska.GonderSayfadan("/firmalar", $"/firmalar/{eylem}", ("id", $"{firma}"));
+            await baska.GonderSayfadan("/firmalar/ekle", $"/firmalar/{eylem}", ("id", $"{firma}"));
         Assert.NotNull(o.Db(d => d.Leads.IgnoreQueryFilters().Single(x => x.Id == firma).DeletedAt));
 
         // Hak doluyken geri alma sınırı delmez

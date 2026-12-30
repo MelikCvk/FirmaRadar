@@ -55,3 +55,16 @@ document.addEventListener("click", async e => {
     document.querySelector(".mail-onizle").srcdoc = html;
     bootstrap.Modal.getOrCreateInstance(document.getElementById("mailOnizleModal")).show();
 });
+
+// Telefonda firma alanları tek seçim kutusunda durur
+document.querySelectorAll(".alanlar").forEach((alanlar) => {
+    const kutu = document.createElement("select");
+    kutu.className = "form-select alan-sec";
+    kutu.setAttribute("aria-label", "Firma alanı");
+    alanlar.querySelectorAll("a").forEach((a) => {
+        const sayi = a.querySelector("span")?.textContent, ad = a.firstChild.textContent.trim();
+        kutu.add(new Option(sayi ? `${ad} (${sayi})` : ad, a.href, a.classList.contains("active"), a.classList.contains("active")));
+    });
+    kutu.addEventListener("change", () => { location.href = kutu.value; });
+    alanlar.before(kutu);
+});

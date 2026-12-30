@@ -19,21 +19,23 @@
     var menu = new List<(string Adres, string Ad, string Simge, bool Secili)>
     {
         ("/panel", "Panel", "layout-dashboard", controller == "Home"),
-        ("/firmalar", "Firmalarım", "building", controller == "Leads"),
         ("/firma-ara", "Firma ara", "search", controller == "Search"),
+        ("/firmalar", "Firmalarım", "building", controller == "Leads"),
         ("/tek-mail", "Gönder", "send", gonder),
         ("/mail-sablonlari", "Şablonlar", "template", sablon)
     };
 
     // Aynı işin ekranları tek menü satırında; aralarında sayfanın üstündeki sekmelerle geçilir
+    // Seçili alan mail ile WhatsApp arasında geçerken korunur
+    var alanKodu = superAdmin && controller is "TekMail" or "WhatsApp" ? FirmaRadar.Helpers.FirmaAlani.Hepsi.FirstOrDefault(x => x.Kod == Context.Request.Query["alan"])?.Kod : null;
     (string Adres, string Ad, bool Secili)[] sekmeler = gonder
-        ? [("/tek-mail", "Tek tek mail", controller == "TekMail"), ("/whatsapp", "WhatsApp", controller == "WhatsApp"), ("/mail", "Mail kampanyası", controller == "Mail"),
-           ("/sms", "SMS", controller == "Sms"), ("/gonderimler", "Gönderim geçmişi", controller == "Bulk")]
+        ? [("/tek-mail" + (alanKodu == null ? "" : "?alan=" + alanKodu), "Mail", controller == "TekMail"), ("/whatsapp" + (alanKodu == null ? "" : "?kim=hepsi&alan=" + alanKodu), "WhatsApp", controller == "WhatsApp"), ("/mail", "Toplu mail", controller == "Mail"),
+           ("/sms", "SMS", controller == "Sms"), ("/gonderimler", "Gönderilenler", controller == "Bulk")]
         : sablon ? [("/mail-sablonlari", "Mail şablonları", controller == "MailTemplates"), ("/sms-sablonlari", "SMS şablonları", controller == "SmsTemplates")] : [];
 
     if (superAdmin)
     {
-        menu.Insert(1, ("/yonetim", "Yönetim", "shield", controller is "SuperAdmin" or "SectorOptions"));
+        menu.Add(("/yonetim", "Yönetim", "shield", controller is "SuperAdmin" or "SectorOptions"));
     }
     else
     {
@@ -96,6 +98,7 @@
 
             <div class="fr-sidebar-footer">
                 <button type="button" class="fr-menu-item fr-menu-dugme" data-uygulama-yukle hidden><i class="ti ti-download"></i>Uygulamayı yükle</button>
+                <div class="fr-kim">@Context.Session.GetString("FullName")<small>@(superAdmin ? "Sistem yöneticisi" : "Firma yöneticisi")</small></div>
                 <a href="/cikis" class="fr-menu-item fr-logout"><i class="ti ti-logout"></i>Çıkış</a>
                 <div class="fr-imza"><partial name="_Imza" /></div>
             </div>
@@ -125,10 +128,6 @@
                     }
                 </div>
 
-                <div class="fr-user-card">
-                    <div class="fr-user-title">@Context.Session.GetString("FullName")</div>
-                    <div class="fr-user-subtitle">@(superAdmin ? "Sistem yöneticisi" : "Firma yöneticisi")</div>
-                </div>
             </header>
 
             @if (sekmeler.Length > 0)

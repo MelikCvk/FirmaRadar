@@ -101,6 +101,13 @@ public class AlanTestleri
         Assert.Contains("checked", await Sira($"/tek-mail?firmalar={menulu}"));
         Assert.Contains("data-site='0'", (await Sira($"/tek-mail?firmalar={insta}")).Replace("&#x27;", "'"));
 
+        // Panel: yazılacak alanlar bağlantısıyla; belirsiz ve ürünü olanlar burada çıkmaz. Müşteride bölüm hiç yok
+        var panel = WebUtility.HtmlDecode(await y.Oku("/panel"));
+        Assert.Contains("/tek-mail?alan=qr-yok", panel);
+        Assert.Contains("/tek-mail?alan=qr-ikisiyok", panel);
+        foreach (var yok in new[] { "alan=elle", "alan=qr-var", "alan=diger-siteli" }) Assert.DoesNotContain(yok, panel);
+        Assert.DoesNotContain("bgAlan", await t.Oku("/panel"));
+
         // Elle düzeltme ve yeniden bakma
         Task<HttpResponseMessage> Ata(Tarayici k, int id, string secim) => k.GonderSayfadan("/firmalar/ekle", "/firmalar/alan", ("firmalar", $"{id}"), ("secim", secim), ("alan", "elle"));
         Assert.Equal("/firmalar?alan=elle", (await Ata(y, kapali, "eksik")).Headers.Location?.OriginalString);

@@ -3094,7 +3094,6 @@ img.fr-brand-icon, img.auth-brand-icon { background: none; box-shadow: none; obj
 .takip-acik details > .takip-dugmeler { margin-top: 0; }
 
 /* Firmalarım'da seçip yazma */
-.leads-sec { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .leads-sec .form-check-input { flex: none; width: 20px; height: 20px; margin: 0; }
 .secim-cubugu { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; min-height: 58px; margin-bottom: 12px; background: #fff; }
 .secim-cubugu.dolu { position: sticky; top: 10px; z-index: 30; border-color: var(--fr-green); box-shadow: 0 8px 24px -14px rgba(16, 21, 28, .4); }
@@ -3120,4 +3119,64 @@ img.fr-brand-icon, img.auth-brand-icon { background: none; box-shadow: none; obj
 @media (min-width: 601px) {
     .wa-liste li:has(> .sira-sec):has(> .wa-secim:not([hidden])) .wa-firma { flex-basis: calc(100% - 50px); }
     .wa-liste li:has(> .sira-sec) > .wa-secim { width: 250px; min-width: 0; margin-left: 36px; }
+}
+
+/* Sade yerleşim: başlık bir kez yazılır, liste sayfanın üstündedir */
+.fr-topbar-bos { display: none; }
+.fr-main:has([class$="-hero"]) .fr-topbar, .fr-main:has(.dash-header) .fr-topbar { display: none; }
+.fr-topbar { padding: 0; border: 0; background: none; margin: 0 0 16px; }
+.fr-topbar-title { font-size: 24px; font-weight: 800; }
+.fr-topbar-subtitle { font-size: 14px; }
+.fr-kim { padding: 0 11px 8px; color: #fff; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.fr-kim small { display: block; color: #87909C; font-weight: 400; }
+.firma-ara-cubuk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.firma-ara-cubuk > .form-control { flex: 1 1 200px; width: auto; background: #fff; }
+.firma-ara-cubuk details[open] { order: 9; flex: 1 0 100%; }
+.firma-ara-cubuk summary { list-style: none; }
+.firma-ara-cubuk summary::-webkit-details-marker { display: none; }
+.firma-suzgec { margin-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: 10px; padding: 14px; border: 1px solid var(--fr-border); border-radius: 12px; background: #fff; }
+.firma-temizle { font-size: 14px; font-weight: 600; color: var(--fr-green-hover); }
+.liste-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.liste-sayi { color: var(--fr-muted); font-size: 14px; }
+.liste-arac { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.leads-sec { display: flex; align-items: center; gap: 10px; }
+.leads-sec label { display: grid; place-items: center; min-width: 28px; min-height: 28px; margin-left: -4px; cursor: pointer; }
+.leads-sec a { color: inherit; text-decoration: none; }
+.leads-sec a:hover { text-decoration: underline; }
+.leads-iletisim { display: grid; gap: 2px; justify-items: start; overflow-wrap: anywhere; }
+.metin-kutu > summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; min-height: 52px; padding: 12px 18px; cursor: pointer; }
+.metin-kutu > summary::after { content: ""; flex: none; width: 9px; height: 9px; border: solid var(--fr-muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.metin-kutu[open] > summary::after { transform: rotate(-135deg); }
+.metin-kutu > summary small, .metin-bugun { color: var(--fr-muted); font-size: 14px; }
+.metin-bugun { margin-left: auto; }
+.metin-kutu .card-body { max-width: 760px; padding-top: 4px; }
+.wa-duzen { grid-template-columns: minmax(0, 1fr); }
+.wa-firma small span { font-size: inherit; }
+.gorunum-sec { flex: 1 1 260px; width: auto; max-width: 340px; margin-left: auto; }
+.lead-track-list { gap: 0; }
+.lead-track-list div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border: 0; border-top: 1px solid var(--fr-border); border-radius: 0; background: none; }
+.lead-track-list div:first-child { border-top: 0; }
+.lead-track-list span { margin: 0; font-size: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.lead-track-list strong { text-align: right; }
+.alan-sec { display: none; margin-bottom: 12px; }
+@media (max-width: 767px) { .fr-ust-sekme a { flex: 1 1 auto; justify-content: center; padding: 0 10px; font-size: 13px; } .alan-sec { display: block; } .alan-sec + .alanlar { display: none; } }
+@media (max-width: 767px) {
+    .leads-hero { gap: 12px; margin-bottom: 12px; }
+    .firma-suzgec { grid-template-columns: 1fr; }
+    .leads-table td:nth-child(4) { display: none; }
+    .lead-detail-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .metin-bugun { margin-left: 0; }
+    .gorunum-sec { max-width: none; flex-basis: 100%; }
+}
+.sira-hepsi, .leads-sec label, .sira-sec { margin-bottom: 0; }
+.liste-ust { flex: 1 1 100%; }
+.leads-table-card > .card-body { border-radius: inherit; }
+.wa-duzen .wa-baslik.mb-0 { flex: 1 0 100%; }
+.gorunum-sec { flex: 1 1 280px; min-width: 0; max-width: none; margin: 0; }
+.wa-suz { flex: 2 1 320px; min-width: 0; }
+.wa-suz .form-select { flex: 1 1 130px; min-width: 0; }
+.firma-ara-cubuk > .form-control { flex-basis: 120px; min-width: 0; }
+@media (max-width: 767px) {
+    .lead-summary-card { order: -1; margin-bottom: 12px; }
+    .lead-detail-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }

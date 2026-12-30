@@ -43,9 +43,9 @@
 }
 
 <div class="wa-duzen">
-    <div class="card">
+    <details class="card metin-kutu">
+        <summary><span><strong>Mesaj metinleri</strong> <small>Okuyun ya da değiştirin</small></span><span class="metin-bugun">Bugün <strong id="waBugun">@bugun</strong> kişiye yazıldı · önerilen en çok @onerilen</span></summary>
         <div class="card-body">
-            <h2 class="wa-baslik">Mesajlarınız</h2>
             <select class="form-select mb-2" id="waKonu" aria-label="Neyi tanıtıyorsunuz?" hidden></select>
             <div class="wa-durumlar" id="waDurumlar" role="group" aria-label="Firmanın durumu"></div>
             @if (sablonlar.Count > 0)
@@ -62,10 +62,9 @@
             <div class="form-text">Her durumun mesajı ayrıdır ve bu cihazda saklanır. İsterseniz {FirmaAdi}, {Il}, {Ilce} yazın; firmanın bilgisiyle dolar.</div>
             <button type="button" class="btn btn-secondary btn-sm mt-2" id="waOrnek">Örnek mesaja dön</button>
             <hr />
-            <p class="small mb-1"><strong>Bugün yazılan: <span id="waBugun">@bugun</span></strong> · önerilen en çok @onerilen</p>
             <p class="small text-muted mb-0">Çok sayıda kişi şikâyet ederse WhatsApp numaranızı kısıtlayabilir. Kişisel hattınız yerine ayrı bir WhatsApp Business hattı kullanın.</p>
         </div>
-    </div>
+    </details>
 
     <div class="card">
         <div class="card-body">
@@ -118,7 +117,7 @@
                     <div class="sira-ayar" id="wsAyar" hidden>
                         <div class="sira-tam"><label class="form-label" for="wsMetin">Mesaj</label>
                             <select class="form-select" id="wsMetin">
-                                <option value="">Firmanın durumuna göre (Mesajlarınız bölümü)</option>
+                                <option value="">Firmanın durumuna göre</option>
                                 @foreach (var s in sablonlar)
                                 {
                                     <option value="@s.Message">@s.TemplateName</option>
@@ -150,19 +149,14 @@
                             <div class="wa-firma">
                                 <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
                                 <small>@x.Phone@(string.IsNullOrWhiteSpace(x.Sector) ? "" : " · " + x.Sector)@(string.IsNullOrWhiteSpace(x.District) ? "" : " · " + x.District)</small>
-                                @{ var site = Text.SafeUrl(x.Website); var harita = Text.SafeUrl(x.GoogleMapsUrl); }
+                                @{ var site = Text.SafeUrl(x.Website); var harita = Text.SafeUrl(x.GoogleMapsUrl); var kod = alanli ? FirmaAlani.Kod(x) : null; }
                                 <small>
-                                    @(site != "#" ? "Sitesi var" : "Kayıtlı sitesi yok")
+                                    <span class="@(kod == null ? "" : FirmaAlani.Dikkat(kod) ? "alan-dikkat" : "alan-ad")">@(kod != null ? FirmaAlani.Ad(kod) + (kod == "elle" ? ": siteye bakıp Firmalarım'dan alanını seçin" : "") : site != "#" ? "Sitesi var" : "Kayıtlı sitesi yok")</span>
                                     @if (site != "#" || harita != "#")
                                     {
                                         <text>· </text><a class="wa-site" href="@(site != "#" ? site : harita)" target="_blank" rel="noopener noreferrer">@(site != "#" ? "Siteye bak" : "Haritada bak")</a>
                                     }
                                 </small>
-                                @if (alanli)
-                                {
-                                    var kod = FirmaAlani.Kod(x);
-                                    <small class="@(FirmaAlani.Dikkat(kod) ? "alan-dikkat" : "alan-ad")">@FirmaAlani.Ad(kod)@(kod == "elle" ? ": siteye bakıp Firmalarım'dan alanını seçin" : "")</small>
-                                }
                                 @if (x.WhatsAppAt is { } once)
                                 {
                                     <small class="text-danger">@once.ToString("dd.MM.yyyy") tarihinde işlendi</small>
@@ -288,7 +282,7 @@
                 if (ac) {
                     const d = bul(satir.querySelector(".wa-secim").value);
                     durumAc(d);
-                    if (!metin(d).trim()) { e.preventDefault(); mesaj.focus(); return; }
+                    if (!metin(d).trim()) { e.preventDefault(); mesaj.closest("details").open = true; mesaj.focus(); return; }
                     ac.href = `https://wa.me/${satir.dataset.no}?text=${encodeURIComponent(doldur(satir.dataset, metin(d)))}`;
                     kutu.hidden = false;
                 }

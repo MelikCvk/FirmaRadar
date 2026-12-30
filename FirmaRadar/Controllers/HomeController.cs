@@ -54,6 +54,17 @@ namespace FirmaRadar.Controllers
             ViewBag.NewWithMobile = fresh.Where(x => (x.Email == null || x.Email == "") && x.WhatsAppAt == null && x.Phone != null && x.Phone != "")
                 .Select(x => x.Phone).ToList().Select(Phone.ToMobile).Where(x => x != null).Distinct().Count();
 
+            // Yöneticinin yazılmamış firmaları alan alan: tıklayınca o alanın hazır mesajlarına gidilir
+            ViewBag.NewAreas = new List<(string Kod, string Ad, int Mail, int Wa)>();
+            if (isSuperAdmin)
+            {
+                var byArea = fresh.ToList().ToLookup(FirmaAlani.Kod);
+                ViewBag.NewAreas = FirmaAlani.Hepsi.Where(x => !FirmaAlani.Dikkat(x.Kod)).Select(x => (x.Kod, x.Ad,
+                    Mail: byArea[x.Kod].Where(y => !string.IsNullOrEmpty(y.Email) && y.MailSkippedAt == null).Select(y => y.Email!.ToLower()).Distinct().Count(),
+                    Wa: byArea[x.Kod].Where(y => string.IsNullOrEmpty(y.Email) && y.WhatsAppAt == null).Select(y => Phone.ToMobile(y.Phone)).Where(y => y != null).Distinct().Count()))
+                    .Where(x => x.Mail + x.Wa > 0).ToList();
+            }
+
             // Durumu sonradan değişen firma da sayılsın diye oran gönderim kaydından hesaplanır
             int total = ViewBag.TotalLeads;
             var mailed = leads.Count(l => _context.EmailLogs.Any(e => e.LeadId == l.Id && e.IsSuccess));
