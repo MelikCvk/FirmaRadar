@@ -8,6 +8,8 @@
     var sablonlar = (List<SmsTemplate>)ViewBag.Templates;
     var secili = ViewBag.Sector as string;
     var toplam = (int)ViewBag.Total;
+    var alanlar = (List<(string Kod, string Ad, int Adet)>)ViewBag.Areas;
+    var alanli = (bool)ViewBag.Admin;
     var secilen = (int)ViewBag.Picked;
     var hatirlatma = (bool)ViewBag.Reminder;
     var bugun = (int)ViewBag.Today;
@@ -74,6 +76,16 @@
                         <option value="">E-postası olmayanlar</option>
                         <option value="hepsi" selected="@hepsi">Hepsi (e-postalı @epostali firma dahil)</option>
                     </select>
+                    @if (alanlar.Count > 0)
+                    {
+                        <select name="alan" class="form-select" aria-label="Alan" onchange="this.form.submit()">
+                            <option value="">Bütün alanlar</option>
+                            @foreach (var (kod, ad, adet) in alanlar)
+                            {
+                                <option value="@kod" selected="@(kod == (string)ViewBag.Area)">@ad (@adet)</option>
+                            }
+                        </select>
+                    }
                     @if (sektorler.Count > 0)
                     {
                         <select name="sektor" class="form-select" aria-label="Sektör" onchange="this.form.submit()">
@@ -133,8 +145,8 @@
                 <ol class="wa-liste" id="waListe">
                     @foreach (var x in Model)
                     {
-                        <li data-id="@x.Id" data-no="90@(Phone.ToMobile(x.Phone))" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address" data-site='@(Text.SafeUrl(x.Website) != "#" ? "1" : "0")' data-hatirlat="@(hatirlatma ? "1" : null)">
-                            <label class="sira-sec"><input type="checkbox" class="form-check-input" data-sec checked="@(secilen > 0 && !(x.WhatsAppAt >= DateTime.Today))" aria-label="@x.CompanyName seç" /></label>
+                        <li data-id="@x.Id" data-no="90@(Phone.ToMobile(x.Phone))" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address" data-site='@((alanli ? FirmaAlani.SitesiVar(x) : Text.SafeUrl(x.Website) != "#") ? "1" : "0")' data-urun="@(alanli ? FirmaAlani.Urun(x) : null)" data-dikkat="@(alanli && FirmaAlani.Dikkat(FirmaAlani.Kod(x)) ? "1" : null)" data-hatirlat="@(hatirlatma ? "1" : null)">
+                            <label class="sira-sec"><input type="checkbox" class="form-check-input" data-sec checked="@(secilen > 0 && !(alanli && FirmaAlani.Dikkat(FirmaAlani.Kod(x))) && !(x.WhatsAppAt >= DateTime.Today))" aria-label="@x.CompanyName seç" /></label>
                             <div class="wa-firma">
                                 <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
                                 <small>@x.Phone@(string.IsNullOrWhiteSpace(x.Sector) ? "" : " · " + x.Sector)@(string.IsNullOrWhiteSpace(x.District) ? "" : " · " + x.District)</small>
@@ -146,6 +158,11 @@
                                         <text>· </text><a class="wa-site" href="@(site != "#" ? site : harita)" target="_blank" rel="noopener noreferrer">@(site != "#" ? "Siteye bak" : "Haritada bak")</a>
                                     }
                                 </small>
+                                @if (alanli)
+                                {
+                                    var kod = FirmaAlani.Kod(x);
+                                    <small class="@(FirmaAlani.Dikkat(kod) ? "alan-dikkat" : "alan-ad")">@FirmaAlani.Ad(kod)@(kod == "elle" ? ": siteye bakıp Firmalarım'dan alanını seçin" : "")</small>
+                                }
                                 @if (x.WhatsAppAt is { } once)
                                 {
                                     <small class="text-danger">@once.ToString("dd.MM.yyyy") tarihinde işlendi</small>
@@ -181,7 +198,7 @@
             <ul class="wa-liste" id="waGecmis">
                 @foreach (var x in gecmis)
                 {
-                    <li data-id="@x.Id" data-no="90@(Phone.ToMobile(x.Phone))" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address">
+                    <li data-id="@x.Id" data-no="90@(Phone.ToMobile(x.Phone))" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address" data-urun="@(alanli ? FirmaAlani.Urun(x) : null)">
                         <div class="wa-firma">
                             <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
                             @if (x.Status is "Görüşüldü" or "Teklif Gönderildi" or "Müşteri Oldu")
@@ -224,7 +241,9 @@
             const oku = k => { try { return localStorage.getItem(kok + k); } catch { return null; } };
             const yaz = (k, v) => { try { v === null ? localStorage.removeItem(kok + k) : localStorage.setItem(kok + k, v); } catch { } };
             let konu = konular.find(x => x.kod === oku("konu")) || konular[0], durum = konu.durumlar[0];
-            const yer = d => konu.kod + "-" + d.kod, metin = d => oku(yer(d)) ?? d.metin;
+            konular.forEach(k => k.durumlar.forEach(d => d.konu = k.kod));
+            const kimlik = d => d.konu + ":" + d.kod, bul = v => konular.flatMap(k => k.durumlar).find(d => kimlik(d) === v);
+            const yer = d => d.konu + "-" + d.kod, metin = d => oku(yer(d)) ?? d.metin;
 
             const durumAc = d => {
                 durum = d; mesaj.value = metin(d);
@@ -235,8 +254,13 @@
                 durumKutu.replaceChildren(...k.durumlar.map(d => { const b = document.createElement("button"); b.type = "button"; b.dataset.kod = d.kod; b.textContent = d.ad; b.onclick = () => durumAc(d); return b; }));
                 // Sitesi olan firmaya "siteniz yok" denmesin: seçenekler firmanın kaydına göre gelir
                 document.querySelectorAll(".wa-secim").forEach(s => {
-                    const li = s.closest("li"), site = li.dataset.site, uygun = k.durumlar.filter(d => li.dataset.hatirlat ? d.hatirlat : !d.hatirlat && d.site === (site ? site === "1" : null));
-                    s.replaceChildren(...uygun.map(d => new Option(d.ad, d.kod)));
+                    const li = s.closest("li"), site = li.dataset.site, onceki = s.value;
+                    // Firmanın alanı belliyse kendi ürünü önce gelir; öbür ürün yine seçilebilir
+                    const kendi = konular.find(x => x.kod === li.dataset.urun) || k, digerleri = site && li.dataset.urun ? konular.filter(x => x !== kendi) : [];
+                    const sec = x => x.durumlar.filter(d => li.dataset.hatirlat ? d.hatirlat : !d.hatirlat && d.site === (site ? site === "1" : null));
+                    const uygun = [...sec(kendi), ...digerleri.flatMap(sec)];
+                    s.replaceChildren(...uygun.map(d => new Option((d.konu === kendi.kod ? "" : konular.find(x => x.kod === d.konu).ad + ": ") + d.ad, kimlik(d))));
+                    if (uygun.some(d => kimlik(d) === onceki)) s.value = onceki;
                     s.hidden = uygun.length < 2;
                 });
                 durumAc((@Json.Serialize(hatirlatma) && k.durumlar.find(d => d.hatirlat)) || k.durumlar[0]);
@@ -245,7 +269,7 @@
             konuSec.value = konu.kod; konuSec.hidden = konular.length < 2;
             konuSec.addEventListener("change", () => konuAc(konular.find(x => x.kod === konuSec.value)));
             const listeler = document.querySelectorAll("#waListe, #waGecmis");
-            listeler.forEach(l => l.addEventListener("change", e => { if (e.target.matches(".wa-secim")) durumAc(konu.durumlar.find(d => d.kod === e.target.value)); }));
+            listeler.forEach(l => l.addEventListener("change", e => { if (e.target.matches(".wa-secim")) { const d = bul(e.target.value); if (d.konu !== konu.kod) { konuSec.value = d.konu; konuAc(konular.find(k => k.kod === d.konu)); } durumAc(d); } }));
             konuAc(konu);
 
             mesaj.addEventListener("input", () => yaz(yer(durum), mesaj.value));
@@ -260,7 +284,7 @@
                 if (!satir) return;
                 const kutu = satir.querySelector(".wa-onay");
                 if (ac) {
-                    const d = konu.durumlar.find(x => x.kod === satir.querySelector(".wa-secim").value);
+                    const d = bul(satir.querySelector(".wa-secim").value);
                     durumAc(d);
                     if (!metin(d).trim()) { e.preventDefault(); mesaj.focus(); return; }
                     ac.href = `https://wa.me/${satir.dataset.no}?text=${encodeURIComponent(doldur(satir.dataset, metin(d)))}`;
@@ -292,7 +316,7 @@
                 const tazele = () => {
                     if (basladi) return;
                     const n = secilenler().length, toplam = +$("waBugun").textContent + n;
-                    hepsi.checked = n > 0 && n === liste.querySelectorAll("[data-sec]").length; hepsi.indeterminate = n > 0 && !hepsi.checked;
+                    hepsi.checked = n > 0 && n >= liste.querySelectorAll("li:not([data-dikkat='1']) [data-sec]").length; hepsi.indeterminate = n > 0 && !hepsi.checked;
                     $("wsSayi").textContent = n ? `${n} firma seçildi` : "Birden çok firmaya sırayla yazmak için seçin";
                     $("wsAyar").hidden = !n; $("wsBasla").textContent = `${n} firmaya sırayla yaz`;
                     $("wsUyari").hidden = toplam <= @onerilen; $("wsUyari").textContent = `Bugünkü toplam ${toplam} olacak; önerilen en çok @onerilen. Fazlası numaranızın kısıtlanmasına yol açabilir.`;
@@ -332,9 +356,9 @@
                 tazele();
                 liste.addEventListener("change", e => { if (e.target.matches("[data-sec]")) tazele(); });
                 new MutationObserver(tazele).observe(liste, { childList: true });
-                hepsi.addEventListener("change", () => { liste.querySelectorAll("[data-sec]").forEach(x => x.checked = hepsi.checked); tazele(); });
+                hepsi.addEventListener("change", () => { liste.querySelectorAll("li:not([data-dikkat='1']) [data-sec]").forEach(x => x.checked = hepsi.checked); if (!hepsi.checked) liste.querySelectorAll("[data-sec]").forEach(x => x.checked = false); tazele(); });
                 $("wsBasla").addEventListener("click", () => {
-                    plan = secilenler().map(satir => ({ satir, metin: doldur(satir.dataset, metinSec.value || metin(konu.durumlar.find(d => d.kod === satir.querySelector(".wa-secim").value))) }));
+                    plan = secilenler().map(satir => ({ satir, metin: doldur(satir.dataset, metinSec.value || metin(bul(satir.querySelector(".wa-secim").value))) }));
                     if (plan.some(x => !x.metin)) { $("wsUyari").textContent = "Mesaj boş. Mesajınızı yazıp yeniden deneyin."; $("wsUyari").hidden = false; return; }
                     calisiyor = basladi = true; sira = 0; yazilan = 0; hataYazi.textContent = "";
                     liste.hidden = true; hepsi.disabled = true; $("wsAyar").hidden = true; $("wsDurum").hidden = false; $("wsCubuk").max = plan.length;

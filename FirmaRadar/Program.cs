@@ -95,6 +95,8 @@ builder.Services.AddSingleton<EmailFinder>();
 builder.Services.AddHttpClient(EmailFinder.ClientName).ConfigurePrimaryHttpMessageHandler(PublicOnlyHandler.Create);
 builder.Services.AddSingleton<EmailDiscoveryWorker>();
 builder.Services.AddHostedService(s => s.GetRequiredService<EmailDiscoveryWorker>());
+builder.Services.AddSingleton<SiteAnalizi>();
+builder.Services.AddHostedService(s => s.GetRequiredService<SiteAnalizi>());
 builder.Services.AddHostedService<BackupService>();
 
 var app = builder.Build();

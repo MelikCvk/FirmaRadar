@@ -17,6 +17,9 @@
     string Yon(string alan) => sort == alan ? alan + "-ters" : alan;
     Microsoft.AspNetCore.Html.IHtmlContent Ok(string alan) => new Microsoft.AspNetCore.Html.HtmlString(sort == alan ? "<i class=\"ti ti-chevron-up\"></i>" : sort == alan + "-ters" ? "<i class=\"ti ti-chevron-down\"></i>" : "");
 
+    var alanlar = ViewBag.Areas as List<(string Kod, string Ad, int Adet)> ?? [];
+    var alani = ViewBag.AreaOf as Dictionary<int, string>;
+
     bool Yazilabilir(FirmaRadar.Models.Lead x) => x.UnsubscribedAt == null && (!string.IsNullOrWhiteSpace(x.Email) || Phone.ToMobile(x.Phone) != null);
 
     string DisplayStatus(string? status)
@@ -92,6 +95,7 @@
     <div class="card leads-filter-card mb-4">
         <div class="card-body">
             <form method="get" asp-controller="Leads" asp-action="Index" class="row g-3 align-items-end">
+                <input type="hidden" name="alan" value="@ViewBag.Area" />
                 <div class="col-lg-8">
                     <label class="form-label">Firma ara</label>
                     <input name="search"
@@ -138,6 +142,25 @@
         </div>
     </div>
 
+    @if (alanlar.Count > 0)
+    {
+        <nav class="alanlar" aria-label="Firma alanları">
+            <a class="@(string.IsNullOrEmpty((string)ViewBag.Area) ? "active" : "")" asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site">Bütün firmalar</a>
+            @foreach (var (kod, ad, adet) in alanlar)
+            {
+                <a class="@(kod == (string)ViewBag.Area ? "active" : "")" asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-alan="@kod">@ad <span>@adet</span></a>
+            }
+        </nav>
+        @if ((string)ViewBag.Area == "elle")
+        {
+            <p class="alan-not">Bu sitelere ulaşılamadı ya da içeriği okunamadı. Website bağlantısından bakın, firmayı işaretleyip alanını seçin.</p>
+        }
+        else if ((string)ViewBag.Area is "qr-ikisiyok" or "randevu-ikisiyok")
+        {
+            <p class="alan-not">Kayıtlı bir internet sitesi olmayan firmalar. Masasında basılı QR menü ya da telefonla randevu düzeni olup olmadığı buradan bilinemez.</p>
+        }
+    }
+
     @if (Model.Any(Yazilabilir))
     {
         <div class="sira-kutu secim-cubugu" id="flCubuk">
@@ -145,6 +168,20 @@
             <div class="wa-sonuc" id="flDugmeler" hidden>
                 <a class="btn btn-primary btn-sm" id="flMail"><i class="ti ti-mail me-1"></i>Mail gönder <span></span></a>
                 <a class="btn btn-primary btn-sm" id="flWa"><i class="ti ti-brand-whatsapp me-1"></i>WhatsApp'tan yaz <span></span></a>
+                @if (alanlar.Count > 0)
+                {
+                    <form method="post" action="/firmalar/alan" id="flAlan">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="firmalar" /><input type="hidden" name="alan" value="@ViewBag.Area" />
+                        <select name="secim" class="form-select form-select-sm" aria-label="Alanı değiştir">
+                            <option value="">Alanı değiştir</option>
+                            <option value="sitesiz">Sitesi yok</option>
+                            <option value="eksik">Sitesi var, QR menü / randevu yok</option>
+                            <option value="var">QR menü / randevu zaten var</option>
+                            <option value="tekrar">Siteye yeniden bak</option>
+                        </select>
+                    </form>
+                }
             </div>
         </div>
     }
@@ -163,7 +200,7 @@
                         {
                             <form asp-controller="Leads" asp-action="FindEmails" method="post"><button type="submit" class="btn btn-dark btn-sm"><i class="ti ti-mail-check me-1"></i>E-posta Bul (@ViewBag.EmailCandidates)</button></form>
                         }
-                        <a asp-controller="Leads" asp-action="Export" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" class="btn btn-secondary btn-sm"><i class="ti ti-download me-1"></i>Excel'e Aktar</a>
+                        <a asp-controller="Leads" asp-action="Export" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-alan="@ViewBag.Area" class="btn btn-secondary btn-sm"><i class="ti ti-download me-1"></i>Excel'e Aktar</a>
                         @if (ViewBag.TrashCount > 0)
                         {
                             <a href="/firmalar/cop-kutusu" class="btn btn-secondary btn-sm"><i class="ti ti-trash me-1"></i>Çöp Kutusu (@ViewBag.TrashCount)</a>
@@ -175,12 +212,12 @@
                     <table class="table leads-table mb-0">
                         <thead>
                             <tr>
-                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-sort="@Yon("ad")">Firma adı@(Ok("ad"))</a></th>
+                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-alan="@ViewBag.Area" asp-route-sort="@Yon("ad")">Firma adı@(Ok("ad"))</a></th>
                                 <th>Telefon</th>
                                 <th>E-posta / Website</th>
                                 <th>Adres</th>
-                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-sort="@Yon("durum")">Durum@(Ok("durum"))</a></th>
-                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-sort="@Yon("tarih")">Eklenme tarihi@(Ok("tarih"))</a></th>
+                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-alan="@ViewBag.Area" asp-route-sort="@Yon("durum")">Durum@(Ok("durum"))</a></th>
+                                <th><a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-alan="@ViewBag.Area" asp-route-sort="@Yon("tarih")">Eklenme tarihi@(Ok("tarih"))</a></th>
                                 <th>İşlemler</th>
                             </tr>
                         </thead>
@@ -230,6 +267,10 @@
                                     </td>
                                     <td>
                                         <span class="fr-status @LeadStatuses.BadgeClass(item.Status)">@DisplayStatus(item.Status)</span>
+                                        @if (alani != null && alani.TryGetValue(item.Id, out var alanKod))
+                                        {
+                                            <div class="@(FirmaAlani.Dikkat(alanKod) ? "alan-dikkat" : "alan-ad")">@FirmaAlani.Ad(alanKod)@(alanKod == "qr-yok" && FirmaAlani.Isaretli(item, FirmaAlani.Menu) ? " (menü sayfası var)" : "")</div>
+                                        }
                                         @if (item.UnsubscribedAt != null)
                                         {
                                             <div class="text-muted small">İleti istemiyor</div>
@@ -276,13 +317,13 @@
             <div>
             @if (ViewBag.Page > 1)
             {
-                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-sort="@sort" asp-route-page="@(ViewBag.Page - 1)" class="btn btn-secondary"><i class="ti ti-chevron-left"></i> Önceki</a>
+                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-alan="@ViewBag.Area" asp-route-sort="@sort" asp-route-page="@(ViewBag.Page - 1)" class="btn btn-secondary"><i class="ti ti-chevron-left"></i> Önceki</a>
             }
             </div>
             <div>
             @if (ViewBag.Page < ViewBag.Pages)
             {
-                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-sort="@sort" asp-route-page="@(ViewBag.Page + 1)" class="btn btn-secondary">Sonraki <i class="ti ti-chevron-right"></i></a>
+                <a asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-alan="@ViewBag.Area" asp-route-sort="@sort" asp-route-page="@(ViewBag.Page + 1)" class="btn btn-secondary">Sonraki <i class="ti ti-chevron-right"></i></a>
             }
             </div>
         </div>
@@ -300,6 +341,7 @@
                 hepsi.checked = s.length === kutular.length; hepsi.indeterminate = s.length > 0 && !hepsi.checked;
                 $("flSayi").textContent = s.length ? `${s.length} firma seçildi` : "Yazmak için firma seçin";
                 $("flDugmeler").hidden = !s.length;
+                if ($("flAlan")) $("flAlan").firmalar.value = s.map(x => x.dataset.fl).join(",");
                 $("flCubuk").classList.toggle("dolu", s.length > 0);
                 for (const [id, alan, adres] of [["flMail", "mail", "/tek-mail"], ["flWa", "wa", "/whatsapp"]]) {
                     const uygun = s.filter(x => x.dataset[alan]);
@@ -307,6 +349,7 @@
                     $(id).href = `${adres}?firmalar=${uygun.map(x => x.dataset.fl).join(",")}`;
                 }
             };
+            $("flAlan")?.secim.addEventListener("change", e => { if (e.target.value) e.target.form.submit(); });
             hepsi.addEventListener("change", () => { kutular.forEach(x => x.checked = hepsi.checked); tazele(); });
             kutular.forEach(x => x.addEventListener("change", tazele));
             // Geri tuşuyla dönünce tarayıcı seçimleri geri getirir

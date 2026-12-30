@@ -366,6 +366,17 @@ namespace FirmaRadar.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("SiteCheckedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SiteFeatures")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SiteState")
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(50)

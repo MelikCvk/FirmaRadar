@@ -38,6 +38,7 @@ namespace FirmaRadar.Helpers
             ("firmalar/sil/{id?}", "Leads/Delete"),
             ("firmalar/ileti-durdur/{id?}", "Leads/Unsubscribe"),
             ("firmalar/takip/{id?}", "Leads/FollowUp"),
+            ("firmalar/alan", "Leads/Area"),
             ("firmalar/eposta-bul", "Leads/FindEmails"),
             ("firmalar/cop-kutusu", "Leads/Trash"),
             ("firmalar/geri-al/{id?}", "Leads/Restore"),

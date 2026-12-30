@@ -69,11 +69,21 @@ namespace FirmaRadar.Controllers
             return IletisimFiltre.Uygula(leads, iletisim, site);
         }
 
-        public IActionResult Index(string? search, string? status, string? sort, string? iletisim, string? site, int page = 1)
+        public IActionResult Index(string? search, string? status, string? sort, string? iletisim, string? site, string? alan, int page = 1)
         {
             ViewBag.Statuses = LeadStatuses.All;
 
             var leads = Filter(search, status, iletisim, site);
+
+            if (IsSuperAdmin())
+            {
+                // Sayılar öbür filtrelere göre; alan seçilince liste ona daralır
+                var areas = Areas(leads);
+                ViewBag.Areas = FirmaAlani.Hepsi.Select(x => (x.Kod, x.Ad, Adet: areas.Count(y => y.Value == x.Kod))).Where(x => x.Adet > 0 || x.Kod == alan).ToList();
+                ViewBag.AreaOf = areas;
+                ViewBag.Area = alan;
+                leads = InArea(leads, areas, alan);
+            }
 
             ViewBag.QueuedEmails = GetAuthorizedLeads().Count(x => x.EmailStatus == EmailStatuses.Queued);
             ViewBag.EmailCandidates = EmailCandidates(GetAuthorizedLeads()).Count();
@@ -114,6 +124,45 @@ namespace FirmaRadar.Controllers
                 .Skip((page - 1) * PageSize).Take(PageSize).ToList());
         }
 
+        /// <summary>Yöneticinin kendi firmalarının alanları; müşteri hesaplarının firmaları girmez.</summary>
+        private static Dictionary<int, string> Areas(IQueryable<Lead> leads) =>
+            leads.Where(x => x.TenantId == null).Select(x => new Lead { Id = x.Id, CompanyName = x.CompanyName, Sector = x.Sector, Website = x.Website, SiteState = x.SiteState, SiteFeatures = x.SiteFeatures })
+                .AsEnumerable().ToDictionary(x => x.Id, FirmaAlani.Kod);
+
+        private static IQueryable<Lead> InArea(IQueryable<Lead> leads, Dictionary<int, string> areas, string? alan)
+        {
+            if (string.IsNullOrEmpty(alan)) return leads;
+            var ids = areas.Where(x => x.Value == alan).Select(x => x.Key).ToList();
+            return leads.Where(x => ids.Contains(x.Id));
+        }
+
+        /// <summary>Alanı elle düzeltir. secim: sitesiz, eksik (site var, ürün yok), var (ürün zaten var), tekrar (siteye yeniden bak).</summary>
+        [HttpPost]
+        public IActionResult Area(string? firmalar, string? secim, string? alan, [FromServices] SiteAnalizi analiz)
+        {
+            if (!IsSuperAdmin()) return NotFound();
+
+            var ids = Takip.Secilenler(firmalar);
+            var picked = GetAuthorizedLeads(asNoTracking: false).Where(x => x.TenantId == null && ids.Contains(x.Id)).ToList();
+
+            foreach (var x in picked)
+            {
+                var found = FirmaAlani.Urun(x) switch { "qrmenu" => FirmaAlani.Qr, "randevu" => FirmaAlani.Randevu, _ => null };
+                if (secim == "sitesiz") (x.SiteState, x.SiteFeatures) = (FirmaAlani.SiteYok, null);
+                else if (secim == "eksik") (x.SiteState, x.SiteFeatures) = (FirmaAlani.Tamam, null);
+                else if (secim == "var") (x.SiteState, x.SiteFeatures) = (FirmaAlani.Tamam, found);
+                else if (secim == "tekrar") (x.SiteState, x.SiteFeatures) = (null, null);
+                else return BadRequest();
+            }
+
+            _context.SaveChanges();
+            if (secim == "tekrar") analiz.Wake();
+
+            if (picked.Count == 0) TempData["Error"] = "Önce firma seçin.";
+            else TempData["Success"] = secim == "tekrar" ? $"{picked.Count} firmanın sitesine yeniden bakılıyor." : $"{picked.Count} firmanın alanı değiştirildi.";
+            return RedirectToAction("Index", new { alan });
+        }
+
         private static IQueryable<Lead> EmailCandidates(IQueryable<Lead> leads) =>
             leads.Where(x => x.EmailStatus == null && x.Website != null && x.Website != "" && (x.Email == null || x.Email == ""));
 
@@ -133,11 +182,13 @@ namespace FirmaRadar.Controllers
         }
 
         /// <summary>Filtredeki firmaları Excel'in açtığı CSV dosyası olarak indirir.</summary>
-        public IActionResult Export(string? search, string? status, string? iletisim, string? site)
+        public IActionResult Export(string? search, string? status, string? iletisim, string? site, string? alan)
         {
+            var leads = Filter(search, status, iletisim, site);
+            if (IsSuperAdmin()) leads = InArea(leads, Areas(leads), alan);
             var csv = new System.Text.StringBuilder("Firma;Telefon;E-posta;Web sitesi;İl;İlçe;Sektör;Adres;Puan;Yorum;Durum;Not;Kayıt tarihi\r\n");
 
-            foreach (var x in Filter(search, status, iletisim, site).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id))
+            foreach (var x in leads.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id))
                 csv.AppendJoin(';', new[]
                 {
                     x.CompanyName, x.Phone, x.Email, x.Website, x.City, x.District, x.Sector, x.Address,
@@ -249,6 +300,9 @@ namespace FirmaRadar.Controllers
             // Site değiştiyse e-posta yeniden aranabilir
             if (existingLead.Website != lead.Website && existingLead.EmailStatus != EmailStatuses.Queued)
                 existingLead.EmailStatus = null;
+
+            if (existingLead.Website != lead.Website)
+                (existingLead.SiteState, existingLead.SiteFeatures, existingLead.SiteCheckedAt) = (null, null, null);
 
             existingLead.Website = lead.Website;
             existingLead.Address = lead.Address;

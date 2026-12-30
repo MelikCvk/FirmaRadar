@@ -40,7 +40,7 @@ namespace FirmaRadar.Controllers
 
         private static string Key(string? email) => (email ?? "").Trim().ToLowerInvariant();
 
-        public async Task<IActionResult> Index(string? sektor = null, int? firma = null, string? firmalar = null, string? tur = null)
+        public async Task<IActionResult> Index(string? sektor = null, int? firma = null, string? firmalar = null, string? tur = null, string? alan = null)
         {
             var tenantId = TenantId;
             var leads = await Mine().AsNoTracking().Where(x => x.Email != null && x.Email != "").OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync();
@@ -50,6 +50,16 @@ namespace FirmaRadar.Controllers
             // Aynı adres birden çok firmada olabilir: birine yazıldıysa ya da biri istemediyse diğeri de sıraya girmez
             var closed = sent.Select(x => Key(x.Email)).Concat(leads.Where(x => x.UnsubscribedAt != null || x.MailSkippedAt != null).Select(x => Key(x.Email))).ToHashSet();
             var queue = leads.Where(x => !closed.Contains(Key(x.Email)) && x.Status is not ("Müşteri Oldu" or "İlgilenmedi")).DistinctBy(x => Key(x.Email)).ToList();
+
+            // Alanlar yalnızca yöneticinin firmalarında hesaplanır
+            ViewBag.Admin = HttpContext.Session.GetString("Role") == "SuperAdmin";
+            ViewBag.Area = alan;
+            ViewBag.Areas = new List<(string Kod, string Ad, int Adet)>();
+            if (ViewBag.Admin)
+            {
+                ViewBag.Areas = FirmaAlani.Hepsi.Select(x => (x.Kod, x.Ad, Adet: queue.Count(y => FirmaAlani.Kod(y) == x.Kod))).Where(x => x.Adet > 0).ToList();
+                if (!string.IsNullOrEmpty(alan)) queue = queue.Where(x => FirmaAlani.Kod(x) == alan).ToList();
+            }
 
             ViewBag.Sectors = queue.Where(x => !string.IsNullOrWhiteSpace(x.Sector)).GroupBy(x => x.Sector!).OrderByDescending(x => x.Count()).Select(x => (x.Key, x.Count())).ToList();
             ViewBag.Sector = sektor;

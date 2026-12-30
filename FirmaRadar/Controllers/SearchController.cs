@@ -412,6 +412,7 @@ namespace FirmaRadar.Controllers
 
             _context.SaveChanges();
             worker.Wake();
+            HttpContext.RequestServices.GetRequiredService<SiteAnalizi>().Wake();
 
             TempData["Success"] = $"{savedCount} firma kaydedildi. {(skippedCount > 0 ? $"{skippedCount} firma zaten listenizdeydi. " : "")}{(withEmail > 0 ? $"{withEmail} tanesinin e-postası hazır. " : "")}Sitesi olup e-postası olmayanlarda e-posta aranıyor.";
 

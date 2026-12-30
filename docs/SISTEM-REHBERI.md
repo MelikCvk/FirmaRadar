@@ -80,3 +80,10 @@ Ayrıntı: `YAYIN.md`. `master`'a push testleri çalıştırır, geçerse yayın
 - Elle gün verilen firma o gün "Aranacak" listesindedir. Sonuç düğmeleri (`/firmalar/takip/{id}`) durumu, günü ve notu birlikte işler.
 - Hiçbir şey kendiliğinden gönderilmez.
 - Seçilen firmalar `/tek-mail?firmalar=1,2` ve `/whatsapp?firmalar=1,2` adresleriyle taşınır (en çok 30); `tur=hatirlatma` hatırlatma metnini seçer.
+
+## Firma alanları (yalnız yönetici)
+
+- `Services/SiteAnalizi.cs` yöneticinin bakılmamış (`SiteState` boş) firmalarının sitesini arka planda gezer; QR menü, menü sayfası ve online randevu arar. Müşteri hesaplarının firmalarına bakmaz.
+- `Helpers/FirmaAlani.cs` ürünü sektörden, alanı site sonucundan bulur. Siteye ulaşılamazsa ya da içerik okunamazsa "yok" denmez, firma "Elle bakılacak" alanına düşer.
+- Alan Firmalarım'dan elle değiştirilir (`/firmalar/alan`). Site adresi değişirse firmaya yeniden bakılır.
+- Tek tek mail ve WhatsApp ekranlarında her firmaya kendi ürününün metni seçilir. Ürünü zaten olan ve belirsiz firmalar "hepsini seç" ile işaretlenmez.

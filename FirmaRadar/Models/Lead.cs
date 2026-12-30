@@ -70,6 +70,16 @@ namespace FirmaRadar.Models
         [StringLength(10)]
         public string? WhatsAppResult { get; set; }
 
+        /// <summary>Site incelemesi: null (bakılmadı), Ok, NoSite, Unclear (Helpers/FirmaAlani.cs). Yalnızca yöneticinin firmalarında dolar.</summary>
+        [StringLength(10)]
+        public string? SiteState { get; set; }
+
+        /// <summary>Sitede bulunanlar, virgülle: qr, menu, randevu.</summary>
+        [StringLength(50)]
+        public string? SiteFeatures { get; set; }
+
+        public DateTime? SiteCheckedAt { get; set; }
+
         /// <summary>Bu gün panelde görünür: ilk mesajdan sonra hatırlatma, elle verilmişse arama (Helpers/Takip.cs).</summary>
         public DateTime? FollowUpAt { get; set; }
 

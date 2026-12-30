@@ -32,22 +32,8 @@ namespace FirmaRadar.Services
         /// <summary>Bulunan adres; yoksa null. Siteye hiç ulaşılamazsa HttpRequestException fırlatır.</summary>
         public async Task<string?> FindAsync(string website, CancellationToken ct)
         {
-            var url = Text.SafeUrl(website);
-
-            if (url == "#")
-                throw new HttpRequestException("Geçersiz adres.");
-
             var client = http.CreateClient(ClientName);
-            var home = new Uri(url);
-            string html;
-            try { html = await GetAsync(client, home, ct); }
-            catch (HttpRequestException) when (!ct.IsCancellationRequested)
-            {
-                // Küçük işletme sitelerinin sertifikası sık bozulur: diğer protokolle bir kez daha denenir
-                home = new UriBuilder(home) { Scheme = home.Scheme == "https" ? "http" : "https", Port = -1 }.Uri;
-                html = await GetAsync(client, home, ct);
-            }
-
+            var (home, html) = await HomeAsync(client, website, ct);
             var found = Pick(html, home.Host);
 
             if (found != null)
@@ -65,7 +51,25 @@ namespace FirmaRadar.Services
             return null;
         }
 
-        private static async Task<string> GetAsync(HttpClient client, Uri url, CancellationToken ct)
+        /// <summary>Ana sayfa ve açıldığı adres. Ulaşılamazsa HttpRequestException fırlatır.</summary>
+        internal static async Task<(Uri Home, string Html)> HomeAsync(HttpClient client, string website, CancellationToken ct)
+        {
+            var url = Text.SafeUrl(website);
+
+            if (url == "#")
+                throw new HttpRequestException("Geçersiz adres.");
+
+            var home = new Uri(url);
+            try { return (home, await GetAsync(client, home, ct)); }
+            catch (HttpRequestException) when (!ct.IsCancellationRequested)
+            {
+                // Küçük işletme sitelerinin sertifikası sık bozulur: diğer protokolle bir kez daha denenir
+                home = new UriBuilder(home) { Scheme = home.Scheme == "https" ? "http" : "https", Port = -1 }.Uri;
+                return (home, await GetAsync(client, home, ct));
+            }
+        }
+
+        internal static async Task<string> GetAsync(HttpClient client, Uri url, CancellationToken ct)
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(TimeSpan.FromSeconds(12));
@@ -107,7 +111,7 @@ namespace FirmaRadar.Services
         }
 
         private static string Bare(string host) => host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? host[4..] : host;
-        private static bool SameSite(string a, string b) => Bare(a).Equals(Bare(b), StringComparison.OrdinalIgnoreCase);
+        internal static bool SameSite(string a, string b) => Bare(a).Equals(Bare(b), StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Sayfadaki en uygun adres: önce sitenin kendi alan adı, sonra "info" gibi genel kutular.</summary>
         public static string? Pick(string html, string host)

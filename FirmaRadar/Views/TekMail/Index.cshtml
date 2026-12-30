@@ -9,6 +9,8 @@
     var secili = ViewBag.Sector as string;
     var gonderen = ViewBag.Sender as string;
     var toplam = (int)ViewBag.Total;
+    var alanlar = (List<(string Kod, string Ad, int Adet)>)ViewBag.Areas;
+    var alanli = (bool)ViewBag.Admin;
     var secilen = (int)ViewBag.Picked;
     var hatirlatma = (bool)ViewBag.Reminder;
     var bugun = (int)ViewBag.Today;
@@ -70,9 +72,19 @@
         <div class="card-body">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h2 class="wa-baslik mb-0">Sıradaki firmalar <span class="text-muted fw-normal">· <span id="tmKalan">@toplam</span></span></h2>
-                @if (sektorler.Count > 0)
+                @if (sektorler.Count > 0 || alanlar.Count > 0)
                 {
                     <form method="get" action="/tek-mail" class="wa-suz">
+                        @if (alanlar.Count > 0)
+                        {
+                            <select name="alan" class="form-select" aria-label="Alan" onchange="this.form.submit()">
+                                <option value="">Bütün alanlar</option>
+                                @foreach (var (kod, ad, adet) in alanlar)
+                                {
+                                    <option value="@kod" selected="@(kod == (string)ViewBag.Area)">@ad (@adet)</option>
+                                }
+                            </select>
+                        }
                         <select name="sektor" class="form-select" aria-label="Sektör" onchange="this.form.submit()">
                             <option value="">Bütün sektörler</option>
                             @foreach (var (ad, adet) in sektorler)
@@ -135,8 +147,8 @@
                 <ol class="wa-liste" id="tmListe">
                     @foreach (var x in Model)
                     {
-                        <li data-id="@x.Id" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address" data-site='@(Text.SafeUrl(x.Website) != "#" ? "1" : "0")' data-hatirlat="@(hatirlatma ? "1" : null)">
-                            <label class="sira-sec"><input type="checkbox" class="form-check-input" data-sec checked="@(secilen > 0 && !(son.TryGetValue(x.Id, out var sonMail) && sonMail >= DateTime.Today))" aria-label="@x.CompanyName seç" /></label>
+                        <li data-id="@x.Id" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address" data-site='@((alanli ? FirmaAlani.SitesiVar(x) : Text.SafeUrl(x.Website) != "#") ? "1" : "0")' data-urun="@(alanli ? FirmaAlani.Urun(x) : null)" data-dikkat="@(alanli && FirmaAlani.Dikkat(FirmaAlani.Kod(x)) ? "1" : null)" data-hatirlat="@(hatirlatma ? "1" : null)">
+                            <label class="sira-sec"><input type="checkbox" class="form-check-input" data-sec checked="@(secilen > 0 && !(alanli && FirmaAlani.Dikkat(FirmaAlani.Kod(x))) && !(son.TryGetValue(x.Id, out var sonMail) && sonMail >= DateTime.Today))" aria-label="@x.CompanyName seç" /></label>
                             <div class="wa-firma">
                                 <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
                                 <small>@x.Email@(string.IsNullOrWhiteSpace(x.Sector) ? "" : " · " + x.Sector)@(string.IsNullOrWhiteSpace(x.District) ? "" : " · " + x.District)</small>
@@ -148,6 +160,11 @@
                                         <text>· </text><a class="wa-site" href="@(site != "#" ? site : harita)" target="_blank" rel="noopener noreferrer">@(site != "#" ? "Siteye bak" : "Haritada bak")</a>
                                     }
                                 </small>
+                                @if (alanli)
+                                {
+                                    var kod = FirmaAlani.Kod(x);
+                                    <small class="@(FirmaAlani.Dikkat(kod) ? "alan-dikkat" : "alan-ad")">@FirmaAlani.Ad(kod)@(kod == "elle" ? ": siteye bakıp Firmalarım'dan alanını seçin" : "")</small>
+                                }
                                 @if (son.TryGetValue(x.Id, out var once))
                                 {
                                     <small class="text-danger">@once.ToString("dd.MM.yyyy") tarihinde mail gönderildi</small>
@@ -175,7 +192,7 @@
             <ul class="wa-liste" id="tmGecmis">
                 @foreach (var x in gecmis)
                 {
-                    <li data-id="@x.Id" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address">
+                    <li data-id="@x.Id" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address" data-urun="@(alanli ? FirmaAlani.Urun(x) : null)">
                         <div class="wa-firma">
                             <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
                             @if (x.Status is "Görüşüldü" or "Teklif Gönderildi" or "Müşteri Oldu")
@@ -258,7 +275,9 @@
             const oku = k => { try { return localStorage.getItem(kok + k); } catch { return null; } };
             const sakla = (k, v) => { try { v === null ? localStorage.removeItem(kok + k) : localStorage.setItem(kok + k, v); } catch { } };
             let urun = konular.find(x => x.kod === oku("urun")) || konular[0], durum = urun.durumlar[0];
-            const yer = d => urun.kod + "-" + d.kod, metin = d => oku(yer(d)) ?? d.metin, baslik = d => oku(yer(d) + "-konu") ?? d.baslik;
+            konular.forEach(k => k.durumlar.forEach(d => d.konu = k.kod));
+            const kimlik = d => d.konu + ":" + d.kod, bul = v => konular.flatMap(k => k.durumlar).find(d => kimlik(d) === v);
+            const yer = d => d.konu + "-" + d.kod, metin = d => oku(yer(d)) ?? d.metin, baslik = d => oku(yer(d) + "-konu") ?? d.baslik;
 
             const durumAc = d => {
                 durum = d; mesaj.value = metin(d); konuAlan.value = baslik(d);
@@ -268,8 +287,13 @@
                 urun = u; sakla("urun", u.kod);
                 durumKutu.replaceChildren(...u.durumlar.map(d => { const b = document.createElement("button"); b.type = "button"; b.dataset.kod = d.kod; b.textContent = d.ad; b.onclick = () => durumAc(d); return b; }));
                 document.querySelectorAll(".wa-secim").forEach(s => {
-                    const li = s.closest("li"), site = li.dataset.site, uygun = u.durumlar.filter(d => li.dataset.hatirlat ? d.hatirlat : !d.hatirlat && d.site === (site ? site === "1" : null));
-                    s.replaceChildren(...uygun.map(d => new Option(d.ad, d.kod)));
+                    const li = s.closest("li"), site = li.dataset.site, onceki = s.value;
+                    // Firmanın alanı belliyse kendi ürünü önce gelir; öbür ürün yine seçilebilir
+                    const kendi = konular.find(x => x.kod === li.dataset.urun) || u, digerleri = site && li.dataset.urun ? konular.filter(x => x !== kendi) : [];
+                    const sec = x => x.durumlar.filter(d => li.dataset.hatirlat ? d.hatirlat : !d.hatirlat && d.site === (site ? site === "1" : null));
+                    const uygun = [...sec(kendi), ...digerleri.flatMap(sec)];
+                    s.replaceChildren(...uygun.map(d => new Option((d.konu === kendi.kod ? "" : konular.find(x => x.kod === d.konu).ad + ": ") + d.ad, kimlik(d))));
+                    if (uygun.some(d => kimlik(d) === onceki)) s.value = onceki;
                     s.hidden = uygun.length < 2;
                 });
                 document.querySelectorAll(".tm-yaz").forEach(x => x.hidden = true);
@@ -295,7 +319,7 @@
                 if (kutu.templateId) kutu.querySelector(".tm-uyari").hidden = !tasarimli;
             };
             const ac = satir => {
-                const d = urun.durumlar.find(x => x.kod === satir.querySelector(".wa-secim").value), kutu = satir.querySelector(".tm-yaz");
+                const d = bul(satir.querySelector(".wa-secim").value), kutu = satir.querySelector(".tm-yaz");
                 durumAc(d);
                 if (kutu.templateId) kutu.templateId.value = "";
                 gorunum(satir, baslik(d), metin(d));
@@ -317,7 +341,7 @@
                 l.addEventListener("submit", e => { if (e.target.matches(".tm-yaz")) e.preventDefault(); });
                 l.addEventListener("change", e => {
                     if (e.target.name === "templateId") {
-                        const satir = e.target.closest("li"), t = tasarimlar.find(x => x.id === +e.target.value), d = urun.durumlar.find(x => x.kod === satir.querySelector(".wa-secim").value);
+                        const satir = e.target.closest("li"), t = tasarimlar.find(x => x.id === +e.target.value), d = bul(satir.querySelector(".wa-secim").value);
                         gorunum(satir, t ? t.subject : baslik(d), t ? t.body : metin(d));
                         return;
                     }
@@ -358,7 +382,7 @@
 
                 const icerik = satir => {
                     const t = metinSec.value === "t" ? tasarimlar.find(x => x.id === +tasarim.value) : kayitli.find(x => x.id === +metinSec.value);
-                    const d = urun.durumlar.find(x => x.kod === satir.querySelector(".wa-secim").value);
+                    const d = bul(satir.querySelector(".wa-secim").value);
                     return { subject: doldur(satir.dataset, t ? t.subject : baslik(d)), body: doldur(satir.dataset, t ? t.body : metin(d)) };
                 };
                 const metinListesi = () => {
@@ -369,7 +393,7 @@
                 const tazele = () => {
                     if (calisiyor) return;
                     const s = secilenler(), n = s.length, bugunKac = +$("tmBugun").textContent, bekle = +bekleSec.value;
-                    hepsi.checked = n > 0 && n === liste.querySelectorAll("[data-sec]").length; hepsi.indeterminate = n > 0 && !hepsi.checked;
+                    hepsi.checked = n > 0 && n >= liste.querySelectorAll("li:not([data-dikkat='1']) [data-sec]").length; hepsi.indeterminate = n > 0 && !hepsi.checked;
                     $("tsSayi").textContent = n ? `${n} firma seçildi` : "Birden çok firmaya sırayla göndermek için seçin";
                     $("tsAyar").hidden = !n;
                     $("tsOnizle").hidden = !tasarim.value;
@@ -393,7 +417,7 @@
                 bekleSec.addEventListener("change", () => { sakla("bekle", bekleSec.value); tazele(); });
                 metinListesi(); tazele();
                 liste.addEventListener("change", e => { if (e.target.matches("[data-sec], .wa-secim")) tazele(); });
-                hepsi.addEventListener("change", () => { liste.querySelectorAll("[data-sec]").forEach(x => x.checked = hepsi.checked); tazele(); });
+                hepsi.addEventListener("change", () => { liste.querySelectorAll("li:not([data-dikkat='1']) [data-sec]").forEach(x => x.checked = hepsi.checked); if (!hepsi.checked) liste.querySelectorAll("[data-sec]").forEach(x => x.checked = false); tazele(); });
                 tasarim.addEventListener("change", () => { metinListesi(); tazele(); });
                 metinSec.addEventListener("change", tazele);
                 [mesaj, konuAlan].forEach(x => x.addEventListener("input", tazele));

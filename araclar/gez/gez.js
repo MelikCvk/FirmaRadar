@@ -221,6 +221,24 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
         await m.click("text=Sırayla mail (2)"); await m.waitForLoadState(); bekle("hatırlatma maili hazır", (await m.innerText("#tsOrnek")).includes("hatırlatma") && (await m.innerText("#tsSayi")) === "2 firma seçildi"); await m.screenshot({ path: shot + "/bugun-hatirlat.png" }); await m.goto(B + "/panel");
         await s.locator("button[value=acmadi]").click(); await m.waitForLoadState(); bekle("sonuç işlenen firma düşer", (await m.locator("#bgAra li", { hasText: "Sıra Berber 1" }).count()) === 0 && (await yazi(m)).includes("yarın yeniden aranacak"));
     }
+    // Yöneticinin firma alanları: sayılar, süzme, elle atama ve firmaya göre mesaj
+    {
+        const ek = (ad, sektor, site, durum, bulgu, no) => `INSERT INTO Leads (CompanyName, Sector, Website, SiteState, SiteFeatures, Email, Phone, City, District, Status, CreatedAt) VALUES ('${ad}','${sektor}',${site ? `'${site}'` : "NULL"},${durum ? `'${durum}'` : "NULL"},${bulgu ? `'${bulgu}'` : "NULL"},'alan${no}@ornek.invalid','0536 000 00 0${no}','İstanbul','Kadıköy','Yeni','2026-01-01 10:00:0${no}');`;
+        sql(ek("Numune Kafe", "Kafe", null, null, null, 1) + ek("Deneme Restoran", "Restoran", "https://deneme.invalid", "Ok", "menu", 2) + ek("Taslak Bistro", "Restoran", "https://taslak.invalid", "Ok", "qr", 3) + ek("Örnek Kuaför", "Kuaför", "https://kuafor.invalid", "Ok", null, 4) + ek("Temsili Berber", "Berber", null, null, null, 5) + ek("Misal Oto", "Oto Servis", null, null, null, 6) + ek("Kapalı Kafe", "Kafe", "https://kapali.invalid", "Unclear", null, 7));
+        await y.goto(B + "/firmalar"); bekle("alanlar sayılı", (await y.locator(".alanlar a").count()) === 8); await y.screenshot({ path: shot + "/alan.png", fullPage: true });
+        await y.setViewportSize({ width: 390, height: 780 }); await y.screenshot({ path: shot + "/alan-cep.png" }); await y.setViewportSize({ width: 1366, height: 850 });
+        await y.click(".alanlar a:has-text('Elle bakılacak')"); await y.waitForLoadState(); bekle("alan süzer", (await y.locator(".leads-table tbody tr").count()) === 1); await y.locator("[data-fl]").check(); await y.screenshot({ path: shot + "/alan-elle.png" });
+        await Promise.all([y.waitForNavigation(), y.selectOption("#flAlan [name=secim]", "eksik")]); bekle("alan elle atanır", (await yazi(y)).includes("1 firmanın alanı değiştirildi"));
+        await y.goto(B + "/firmalar?alan=qr-yok"); bekle("atanan firma yeni alanında", (await y.locator(".leads-table tbody tr").count()) === 2); await y.check("#flHepsi"); await y.click("#flMail"); await y.waitForLoadState();
+        bekle("alanın maili seçili", (await y.innerText("#tsSayi")) === "2 firma seçildi" && (await y.innerText("#tsOrnek")).includes("QR menü")); await y.screenshot({ path: shot + "/alan-mail.png" });
+        // Kafe ve kuaför birlikte: her biri kendi ürününün mesajını alır; QR menüsü olan "hepsini seç" ile işaretlenmez
+        await y.goto(B + "/tek-mail"); const konu = async ad => { const l = y.locator("#tmListe li", { hasText: ad }); await l.locator("[data-yaz]").click(); const k = await l.locator("[name=subject]").inputValue(); await l.locator("[data-vazgec]").click(); return k; };
+        bekle("firmaya göre mesaj", (await konu("Örnek Kuaför")).includes("randevu") && (await konu("Deneme Restoran")).includes("QR menü"));
+        await y.check("#tsHepsi"); bekle("ürünü olan seçilmez", !(await y.locator("#tmListe li", { hasText: "Taslak Bistro" }).locator("[data-sec]").isChecked()) && await y.locator("#tmListe li", { hasText: "Örnek Kuaför" }).locator("[data-sec]").isChecked());
+        await y.goto(B + "/whatsapp?kim=hepsi&alan=randevu-ikisiyok"); const l = y.locator("#waListe li", { hasText: "Temsili Berber" }); let u = ""; await y.context().route("https://wa.me/**", r => { u = r.request().url(); r.fulfill({ contentType: "text/html", body: "ok" }); });
+        const [pen] = await Promise.all([y.waitForEvent("popup"), l.locator("[data-wa-ac]").click()]); await pen.waitForLoadState(); await pen.close(); bekle("WhatsApp randevu mesajı", new URL(u).searchParams.get("text").includes("rendy.com.tr") && (await y.locator("#waListe li").count()) === 1);
+        await l.locator(".wa-secim").selectOption({ index: 2 }); bekle("öbür ürün de seçilebilir", (await y.inputValue("#waKonu")) === "qrmenu" && (await y.inputValue("#waMesaj")).length > 50); await y.screenshot({ path: shot + "/alan-wa.png" });
+    }
     // Şablon listesi: önizle, kullan; firma değişince yazı durur; kaydedilen kopya tasarımlı kalır
     const cerceve = () => m.getAttribute(".mail-onizle", "srcdoc");
     await m.goto(B + "/mail-sablonlari"); const satir = m.locator("tbody tr", { hasText: "QR Menü Tanıtımı" }).first();
@@ -239,7 +257,7 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
     const L = {
         z: ["", "iletisim", "konu/firma-bulma-programi", "firma-listesi", "firma-listesi/istanbul-dis-klinigi", "gizlilik", "kullanim-sartlari", "satis-ve-iade", "giris", "kayit", "sifremi-unuttum", "sifre-yenile?t=x", "odeme/sonuc", "odeme/sonuc?hata=1", "yok"],
         m: ["panel", "firmalar", "firmalar?search=yokboyle", "firmalar?iletisim=cep&site=yok", "firmalar/ekle", "firmalar/detay/2", "firmalar/duzenle/2", "firmalar/cop-kutusu", "firma-ara", "mail", "tek-mail", "whatsapp", "sms", "gonderimler", "gonderimler/detay/1", "mail-sablonlari", "mail-sablonlari/ekle", "sms-sablonlari", "paketim", "ayarlar", "ayarlar/mail", "ayarlar/sms", "sifre-degistir"],
-        p: ["ayarlar", "ayarlar/mail", "mail", "mail-sablonlari", "yonetim", "yonetim/icerik", "yonetim/marka", "yonetim/ayarlar", "yonetim/talepler", "yonetim/kayitlar", "yonetim/sektorler", "yonetim/sektorler/ekle"]
+        p: ["panel", "firmalar", "firmalar?alan=qr-yok", "tek-mail", "whatsapp?kim=hepsi", "ayarlar", "ayarlar/mail", "mail", "mail-sablonlari", "yonetim", "yonetim/icerik", "yonetim/marka", "yonetim/ayarlar", "yonetim/talepler", "yonetim/kayitlar", "yonetim/sektorler", "yonetim/sektorler/ekle"]
     };
     const durum = { z: undefined, m: await m.context().storageState(), p: await y.context().storageState() };
     // Masaüstü altı genişlikte bakıldığı için bölümleri aynı anda gezilir

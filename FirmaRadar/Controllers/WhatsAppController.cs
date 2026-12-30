@@ -25,7 +25,7 @@ namespace FirmaRadar.Controllers
             return db.Leads.Where(x => x.TenantId == tenantId);
         }
 
-        public async Task<IActionResult> Index(string? sektor = null, int? firma = null, string? kim = null, string? firmalar = null, string? tur = null)
+        public async Task<IActionResult> Index(string? sektor = null, int? firma = null, string? kim = null, string? firmalar = null, string? tur = null, string? alan = null)
         {
             var leads = await Mine().AsNoTracking().Where(x => x.Phone != null && x.Phone != "").OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync();
 
@@ -39,6 +39,16 @@ namespace FirmaRadar.Controllers
             ViewBag.All = all;
             ViewBag.WithEmail = queue.Count(x => !string.IsNullOrWhiteSpace(x.Email));
             if (!all) queue = queue.Where(x => string.IsNullOrWhiteSpace(x.Email)).ToList();
+
+            // Alanlar yalnızca yöneticinin firmalarında hesaplanır
+            ViewBag.Admin = HttpContext.Session.GetString("Role") == "SuperAdmin";
+            ViewBag.Area = alan;
+            ViewBag.Areas = new List<(string Kod, string Ad, int Adet)>();
+            if (ViewBag.Admin)
+            {
+                ViewBag.Areas = FirmaAlani.Hepsi.Select(x => (x.Kod, x.Ad, Adet: queue.Count(y => FirmaAlani.Kod(y) == x.Kod))).Where(x => x.Adet > 0).ToList();
+                if (!string.IsNullOrEmpty(alan)) queue = queue.Where(x => FirmaAlani.Kod(x) == alan).ToList();
+            }
 
             ViewBag.Sectors = queue.Where(x => !string.IsNullOrWhiteSpace(x.Sector)).GroupBy(x => x.Sector!).OrderByDescending(x => x.Count()).Select(x => (x.Key, x.Count())).ToList();
             ViewBag.Sector = sektor;
