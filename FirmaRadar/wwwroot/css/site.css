@@ -3116,3 +3116,8 @@ img.fr-brand-icon, img.auth-brand-icon { background: none; box-shadow: none; obj
 .alan-yaz { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 12px 14px; border-radius: 12px; background: var(--fr-green-soft); font-size: 14px; }
 .alan-yaz span { flex: 1 1 220px; font-weight: 600; color: #085041; }
 @media (max-width: 600px) { .alan-yaz .btn { flex: 1 1 100%; } }
+/* Durum seçilen satırlarda düğmeler hep aynı hizada: üstte firma, altta seçim ve düğmeler */
+@media (min-width: 601px) {
+    .wa-liste li:has(> .sira-sec):has(> .wa-secim:not([hidden])) .wa-firma { flex-basis: calc(100% - 50px); }
+    .wa-liste li:has(> .sira-sec) > .wa-secim { width: 250px; min-width: 0; margin-left: 36px; }
+}
