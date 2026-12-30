@@ -94,10 +94,40 @@
             }
             else
             {
+                <div class="sira-kutu" id="wsKutu">
+                    <label class="sira-hepsi"><input type="checkbox" class="form-check-input" id="wsHepsi" /> <span id="wsSayi">Birden çok firmaya sırayla yazmak için seçin</span></label>
+                    <div class="sira-ayar" id="wsAyar" hidden>
+                        <div class="sira-tam"><label class="form-label" for="wsMetin">Mesaj</label>
+                            <select class="form-select" id="wsMetin">
+                                <option value="">Firmanın durumuna göre (Mesajlarınız bölümü)</option>
+                                @foreach (var s in sablonlar)
+                                {
+                                    <option value="@s.Message">@s.TemplateName</option>
+                                }
+                            </select></div>
+                        <p class="sira-ornek">Her firmanın mesajı WhatsApp'ta hazır açılır, siz Gönder'e basarsınız. WhatsApp kendiliğinden göndermeye izin vermez.</p>
+                        <p class="small text-danger mb-0" id="wsUyari" hidden></p>
+                        <div class="wa-sonuc"><button type="button" class="btn btn-primary" id="wsBasla">Sırayla yaz</button></div>
+                    </div>
+                    <div class="sira-durum" id="wsDurum" hidden>
+                        <progress id="wsCubuk" value="0" max="1"></progress>
+                        <p id="wsYazi" role="status"></p>
+                        <p class="sira-mesaj" id="wsMesaj"></p>
+                        <div class="wa-sonuc">
+                            <button type="button" class="btn btn-primary" id="wsAc">WhatsApp'ta aç</button>
+                            <button type="button" class="btn btn-primary" id="wsSonraki" hidden></button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="wsYok">Numarada WhatsApp yok</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="wsAtla">Şimdilik atla</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="wsBitir">Bitir</button>
+                        </div>
+                        <p class="small text-danger mb-0" id="wsHata" role="alert"></p>
+                    </div>
+                </div>
                 <ol class="wa-liste" id="waListe">
                     @foreach (var x in Model)
                     {
                         <li data-id="@x.Id" data-no="90@(Phone.ToMobile(x.Phone))" data-ad="@x.CompanyName" data-il="@x.City" data-ilce="@x.District" data-tel="@x.Phone" data-mail="@x.Email" data-adres="@x.Address" data-site='@(Text.SafeUrl(x.Website) != "#" ? "1" : "0")'>
+                            <label class="sira-sec"><input type="checkbox" class="form-check-input" data-sec aria-label="@x.CompanyName seç" /></label>
                             <div class="wa-firma">
                                 <a href="/firmalar/detay/@x.Id"><strong>@x.CompanyName</strong></a>
                                 <small>@x.Phone@(string.IsNullOrWhiteSpace(x.Sector) ? "" : " · " + x.Sector)@(string.IsNullOrWhiteSpace(x.District) ? "" : " · " + x.District)</small>
@@ -244,6 +274,75 @@
                 const liste = satir.parentElement; satir.remove();
                 if (!liste.children.length) { const q = new URLSearchParams(location.search); q.delete("firma"); location.href = location.pathname + (q.size ? "?" + q : ""); }
             }));
+
+            // Seçilenlere sırayla: mesaj WhatsApp'ta hazır açılır, "Gönderdim" deyince sıradaki firma açılır
+            const kutu = document.getElementById("wsKutu");
+            if (kutu) {
+                const $ = id => document.getElementById(id), liste = $("waListe"), hepsi = $("wsHepsi"), metinSec = $("wsMetin"), sonraki = $("wsSonraki"), hataYazi = $("wsHata");
+                const secilenler = () => [...liste.querySelectorAll("[data-sec]:checked")].map(x => x.closest("li"));
+                let plan = [], sira = 0, yazilan = 0, calisiyor = false, basladi = false;
+
+                const tazele = () => {
+                    if (basladi) return;
+                    const n = secilenler().length, toplam = +$("waBugun").textContent + n;
+                    hepsi.checked = n > 0 && n === liste.querySelectorAll("[data-sec]").length; hepsi.indeterminate = n > 0 && !hepsi.checked;
+                    $("wsSayi").textContent = n ? `${n} firma seçildi` : "Birden çok firmaya sırayla yazmak için seçin";
+                    $("wsAyar").hidden = !n; $("wsBasla").textContent = `${n} firmaya sırayla yaz`;
+                    $("wsUyari").hidden = toplam <= @onerilen; $("wsUyari").textContent = `Bugünkü toplam ${toplam} olacak; önerilen en çok @onerilen. Fazlası numaranızın kısıtlanmasına yol açabilir.`;
+                };
+                const isaretle = async (satir, sonuc) => {
+                    const veri = new FormData($("waGuvenlik")); veri.set("id", satir.dataset.id); veri.set("sonuc", sonuc);
+                    let tamam = false;
+                    try { tamam = (await fetch("/whatsapp/sonuc", { method: "POST", body: veri, keepalive: true, headers: { "X-Requested-With": "fetch" } })).status === 204; } catch { }
+                    if (!tamam) { hataYazi.textContent = `${satir.dataset.ad} kaydedilemedi. Listede kaldı, sonra oradan işaretleyin.`; return; }
+                    const say = (id, n) => { const x = $(id); x.textContent = Math.max(0, +x.textContent + n); };
+                    say("waKalan", -1); if (sonuc === "gonderildi") say("waBugun", 1);
+                    satir.remove();
+                };
+                const goster = acildi => {
+                    if (sira >= plan.length) { bitir(); return; }
+                    const x = plan[sira], sonMu = sira === plan.length - 1;
+                    $("wsCubuk").value = sira;
+                    $("wsYazi").textContent = `${sira + 1} / ${plan.length}: ${x.satir.dataset.ad} · ${x.satir.dataset.tel}`;
+                    $("wsMesaj").textContent = x.metin;
+                    $("wsAc").textContent = acildi ? "Yeniden aç" : "WhatsApp'ta aç"; $("wsAc").className = "btn " + (acildi ? "btn-secondary btn-sm" : "btn-primary");
+                    sonraki.hidden = !acildi; sonraki.textContent = sonMu ? "Gönderdim, bitir" : "Gönderdim, sıradakini aç";
+                };
+                // Pencere tıklama anında açılmalı; yoksa tarayıcı engeller. Hep aynı sekme kullanılır.
+                const ac = () => {
+                    const p = window.open(`https://wa.me/${plan[sira].satir.dataset.no}?text=${encodeURIComponent(plan[sira].metin)}`, "fr-wa");
+                    if (!p) hataYazi.textContent = "Tarayıcı pencereyi engelledi. Bu site için açılır pencereye izin verip yeniden deneyin.";
+                    goster(!!p);
+                };
+                const bitir = () => {
+                    calisiyor = false;
+                    $("wsCubuk").value = sira; $("wsMesaj").textContent = "";
+                    $("wsYazi").textContent = `Bitti: ${yazilan} firmaya yazıldı.`;
+                    ["wsAc", "wsSonraki", "wsYok", "wsAtla"].forEach(x => $(x).hidden = true);
+                    $("wsBitir").textContent = "Listeyi yenile";
+                };
+
+                tazele();
+                liste.addEventListener("change", e => { if (e.target.matches("[data-sec]")) tazele(); });
+                new MutationObserver(tazele).observe(liste, { childList: true });
+                hepsi.addEventListener("change", () => { liste.querySelectorAll("[data-sec]").forEach(x => x.checked = hepsi.checked); tazele(); });
+                $("wsBasla").addEventListener("click", () => {
+                    plan = secilenler().map(satir => ({ satir, metin: doldur(satir.dataset, metinSec.value || metin(konu.durumlar.find(d => d.kod === satir.querySelector(".wa-secim").value))) }));
+                    if (plan.some(x => !x.metin)) { $("wsUyari").textContent = "Mesaj boş. Mesajınızı yazıp yeniden deneyin."; $("wsUyari").hidden = false; return; }
+                    calisiyor = basladi = true; sira = 0; yazilan = 0; hataYazi.textContent = "";
+                    liste.hidden = true; hepsi.disabled = true; $("wsAyar").hidden = true; $("wsDurum").hidden = false; $("wsCubuk").max = plan.length;
+                    goster(false);
+                });
+                $("wsAc").addEventListener("click", () => { hataYazi.textContent = ""; ac(); });
+                sonraki.addEventListener("click", () => {
+                    const biten = plan[sira].satir; hataYazi.textContent = ""; yazilan++; sira++;
+                    if (sira < plan.length) ac(); else goster(false);
+                    isaretle(biten, "gonderildi");
+                });
+                $("wsYok").addEventListener("click", () => { const biten = plan[sira].satir; hataYazi.textContent = ""; sira++; goster(false); isaretle(biten, "yok"); });
+                $("wsAtla").addEventListener("click", () => { hataYazi.textContent = ""; sira++; goster(false); });
+                $("wsBitir").addEventListener("click", () => { if (calisiyor) bitir(); else location.reload(); });
+            }
         })();
     </script>
 }

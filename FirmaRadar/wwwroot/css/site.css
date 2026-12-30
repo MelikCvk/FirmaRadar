@@ -3035,3 +3035,26 @@ img.fr-brand-icon, img.auth-brand-icon { background: none; box-shadow: none; obj
 .auth-ayrac { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--fr-muted); font-size: 13px; }
 .auth-ayrac::before, .auth-ayrac::after { content: ""; flex: 1; height: 1px; background: #e1e6ec; }
 .google-kisi { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; padding: 11px 14px; border-radius: 12px; background: #eefaf3; color: #14653f; font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+
+/* Seçilenlere sırayla gönderme (tek tek mail, WhatsApp) */
+.sira-kutu { display: grid; gap: 12px; margin-bottom: 8px; padding: 12px 14px; border: 1px solid var(--fr-border); border-radius: 12px; background: #f8fafb; }
+.sira-hepsi { display: flex; align-items: center; gap: 10px; min-height: 32px; font-weight: 600; cursor: pointer; }
+.sira-kutu .form-check-input, .sira-sec .form-check-input { flex: none; width: 20px; height: 20px; margin: 0; }
+.sira-sec { display: grid; place-items: center; width: 32px; height: 40px; margin-left: -6px; cursor: pointer; }
+.sira-ayar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sira-ayar[hidden], .sira-durum[hidden] { display: none; }
+.sira-ayar > :not(div:not(.wa-sonuc)), .sira-ayar > .sira-tam { grid-column: 1 / -1; }
+.sira-ornek { margin: 0; font-size: 14px; color: var(--fr-muted); overflow-wrap: anywhere; }
+.sira-durum { display: grid; gap: 10px; justify-items: start; }
+.sira-durum p { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.sira-durum progress { width: 100%; height: 10px; border: 0; border-radius: 6px; background: #e1e6ec; appearance: none; overflow: hidden; }
+.sira-durum progress::-webkit-progress-bar { background: #e1e6ec; }
+.sira-durum progress::-webkit-progress-value { background: var(--fr-green); }
+.sira-durum progress::-moz-progress-bar { background: var(--fr-green); }
+.sira-kutu .form-check-input:indeterminate { background-color: var(--fr-green); border-color: var(--fr-green); }
+.sira-durum .sira-mesaj { width: 100%; padding: 12px 14px; border-radius: 10px; background: #fff; border: 1px solid var(--fr-border); font-weight: 400; white-space: pre-wrap; }
+.sira-durum .sira-mesaj:empty { display: none; }
+.wa-firma .sira-isaret { font-weight: 600; color: var(--fr-green); }
+.wa-firma .sira-isaret.hata { color: #b42318; }
+.sira-bitti { opacity: .65; }
+@media (max-width: 600px) { .sira-ayar { grid-template-columns: minmax(0, 1fr); } .wa-liste li:has(.sira-sec) .wa-firma { flex-basis: calc(100% - 50px); } }

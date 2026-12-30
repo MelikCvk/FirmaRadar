@@ -165,6 +165,42 @@ const sql = k => execFileSync("python3", ["-c", "import sqlite3,sys;d=sqlite3.co
       await f.locator("[name=templateId]").selectOption(""); bekle("düz yazıya dönülür", (await f.locator("[name=body]").inputValue()).startsWith("Merhaba, nasılsınız?"));
       await f.locator("[data-gonder]").click(); await m.waitForFunction(() => [...document.querySelectorAll("#tmListe [role=alert]")].some(x => x.textContent), null, { timeout: 30000 }); bekle("tek mail gitmezse nedeni yazar", /bağlanılamadı|Mail ayarları/.test(await f.locator("[role=alert]").innerText()));
       await m.screenshot({ path: shot + "/tek.png" }); await f.locator("[data-gec]").click(); await f.waitFor({ state: "detached" }); await m.goto(B + "/tek-mail"); bekle("geçilen firma geçmişte", (await m.innerText("#tmGecmis")).includes("Tek Mail Kafe")); }
+    // Seçilenlere sırayla: her firmaya kendi adıyla ayrı mail; durdurma ve üst üste hata
+    const firmaEkle = async (ad, alan, deger) => { await m.goto(B + "/firmalar/ekle"); await m.fill("[name=CompanyName]", ad); await m.fill(`[name=${alan}]`, deger); await m.locator("form:has([name=CompanyName]) button[type=submit]").first().click(); await m.waitForLoadState(); };
+    for (const n of [1, 2, 3]) await firmaEkle("Sıra Kafe " + n, "Email", `sira${n}@ornek.invalid`);
+    {
+        const giden = []; let hata = null;
+        await m.route("**/tek-mail/gonder", r => { const v = Object.fromEntries([...r.request().postData().matchAll(/name="(\w+)"\r\n\r\n([\s\S]*?)\r\n--/g)].map(x => [x[1], x[2]])); giden.push(v); r.fulfill({ json: { hata } }); });
+        const sec = async sn => { await m.goto(B + "/tek-mail"); for (const n of [1, 2, 3]) await m.locator("#tmListe li", { hasText: "Sıra Kafe " + n }).locator("[data-sec]").check(); await m.evaluate(s => document.getElementById("tsKutu").dataset.bekle = s, sn); };
+        await m.goto(B + "/tek-mail"); bekle("seçim yokken ayar kapalı", !(await m.isVisible("#tsAyar")));
+        await sec(45); await m.selectOption("#tsTasarim", { label: "Tasarımlı Tanıtım" });
+        bekle("tasarım seçilince kendi metni gelir", (await m.inputValue("#tsMetin")) === "t" && (await m.innerText("#tsBasla")).includes("3 firmaya"));
+        await m.locator("#tsKutu").scrollIntoViewIfNeeded(); await m.screenshot({ path: shot + "/sira-mail.png" });
+        await m.click("#tsOnizle"); await m.waitForSelector("#mailOnizleModal.show"); await m.waitForTimeout(400); bekle("sırayla gönderimde önizleme", (await m.frameLocator(".mail-onizle").locator("h1").count()) === 1); await m.click("#mailOnizleModal .btn-close"); await m.waitForSelector("#mailOnizleModal", { state: "hidden" });
+        await m.setViewportSize({ width: 390, height: 780 }); await m.locator("#tsKutu").scrollIntoViewIfNeeded(); await m.screenshot({ path: shot + "/sira-mail-cep.png" }); await m.setViewportSize({ width: 1366, height: 850 });
+        await sec(1); await m.selectOption("#tsTasarim", { label: "Tasarımlı Tanıtım" }); await m.click("#tsBasla"); await m.waitForFunction(() => document.getElementById("tsYazi").textContent.startsWith("Bitti"), null, { timeout: 15000 });
+        bekle("üç firmaya ayrı ayrı gider", giden.length === 3 && new Set(giden.map(x => x.id)).size === 3 && giden.every(x => x.templateId && x.subject && x.body && !x.subject.includes("{")) && (await m.innerText("#tsYazi")) === "Bitti: 3 gönderildi.");
+        await m.screenshot({ path: shot + "/sira-mail-bitti.png" });
+        giden.length = 0; await sec(30); await m.click("#tsBasla"); await m.waitForFunction(() => document.getElementById("tsYazi").textContent.includes("sn sonra")); await m.click("#tsDur"); await m.waitForFunction(() => document.getElementById("tsYazi").textContent.startsWith("Durduruldu"));
+        bekle("durdurunca kalanlara gitmez, düz yazı kendi adıyla", giden.length === 1 && giden[0].templateId === "" && giden[0].subject.startsWith("Sıra Kafe"));
+        giden.length = 0; hata = "550 reddedildi"; await sec(0); await m.click("#tsBasla"); await m.waitForFunction(() => document.getElementById("tsYazi").textContent.startsWith("Bitti")); bekle("üst üste iki hatada durur", giden.length === 2 && (await m.innerText("#tsYazi")).includes("Üst üste iki"));
+        await m.unroute("**/tek-mail/gonder");
+    }
+    // WhatsApp sırayla: "Gönderdim, sıradakini aç" işaretler ve bir sonrakini aynı sekmede açar
+    for (const n of [1, 2, 3]) await firmaEkle("Sıra Berber " + n, "Phone", "0535 000 00 0" + n);
+    {
+        await m.goto(B + "/whatsapp"); const once = +(await m.innerText("#waBugun")); for (const n of [1, 2, 3]) await m.locator("#waListe li", { hasText: "Sıra Berber " + n }).locator("[data-sec]").check();
+        await m.locator("#wsKutu").scrollIntoViewIfNeeded(); await m.screenshot({ path: shot + "/sira-wa-sec.png" });
+        await m.click("#wsBasla"); const no = () => wa.match(/wa\.me\/(\d+)/)?.[1], acilanlar = []; wa = "";
+        const [pencere] = await Promise.all([m.waitForEvent("popup"), m.click("#wsAc")]); await pencere.waitForLoadState(); acilanlar.push(no());
+        await m.waitForSelector("#wsSonraki"); await m.screenshot({ path: shot + "/sira-wa.png" }); await m.setViewportSize({ width: 390, height: 780 }); await m.locator("#wsDurum").scrollIntoViewIfNeeded(); await m.screenshot({ path: shot + "/sira-wa-cep.png" }); await m.setViewportSize({ width: 1366, height: 850 });
+        await m.click("#wsSonraki"); for (let i = 0; i < 40 && no() === acilanlar[0]; i++) await m.waitForTimeout(100); acilanlar.push(no());
+        await m.click("#wsSonraki"); for (let i = 0; i < 40 && no() === acilanlar[1]; i++) await m.waitForTimeout(100); acilanlar.push(no());
+        await m.click("#wsAtla"); await m.waitForFunction(() => document.getElementById("wsYazi").textContent.startsWith("Bitti")); await m.waitForTimeout(400);
+        bekle("WhatsApp üç ayrı numarayı sırayla açar", new Set(acilanlar).size === 3 && acilanlar.every(x => /^90535/.test(x)));
+        bekle("yazılan ikisi işaretlenir, atlanan kalır", (await m.innerText("#wsYazi")) === "Bitti: 2 firmaya yazıldı." && +(await m.innerText("#waBugun")) === once + 2);
+        await m.click("#wsBitir"); await m.waitForLoadState(); bekle("atlanan listede", (await m.locator("#waListe li", { hasText: "Sıra Berber" }).count()) === 1);
+    }
     // Şablon listesi: önizle, kullan; firma değişince yazı durur; kaydedilen kopya tasarımlı kalır
     const cerceve = () => m.getAttribute(".mail-onizle", "srcdoc");
     await m.goto(B + "/mail-sablonlari"); const satir = m.locator("tbody tr", { hasText: "QR Menü Tanıtımı" }).first();

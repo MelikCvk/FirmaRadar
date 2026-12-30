@@ -9,11 +9,14 @@ namespace FirmaRadar.Controllers
 {
     /// <summary>
     /// Firmalara tek tek, elle gözden geçirilen düz yazı mail. Toplu gönderim Mail kampanyalarındadır;
-    /// burada bilerek "hepsine gönder" yok: barındırma firmaları toplu tanıtımı engelliyor.
+    /// burada seçilen firmalara mailler ayrı ayrı ve aralıklı gider (ekran sırayla Send çağırır).
     /// </summary>
     public class TekMailController(AppDbContext db, LimitService limits, MessageSender sender, UnsubscribeLinks links) : Controller
     {
         public const int PageSize = 30, DailyAdvice = 15;
+
+        /// <summary>Seçilenlere sırayla gönderirken iki mail arasındaki bekleme.</summary>
+        public const int PauseSeconds = 45;
 
         private int? TenantId => HttpContext.Session.GetInt32("TenantId");
 
@@ -24,10 +27,12 @@ namespace FirmaRadar.Controllers
         }
 
         /// <summary>Kullanılabilen tasarımlı şablonlar; hesabın kendi şablonları önce.</summary>
-        private IQueryable<MailTemplate> Designs()
+        private IQueryable<MailTemplate> Designs() => Templates().Where(x => x.IsDesigned);
+
+        private IQueryable<MailTemplate> Templates()
         {
             var tenantId = TenantId;
-            return db.MailTemplates.AsNoTracking().Where(x => x.IsActive && x.IsDesigned && (x.TenantId == tenantId && !x.IsSystemTemplate ||
+            return db.MailTemplates.AsNoTracking().Where(x => x.IsActive && (x.TenantId == tenantId && !x.IsSystemTemplate ||
                 x.IsSystemTemplate && !db.TenantMailTemplatePreferences.Any(p => p.TenantId == tenantId && p.MailTemplateId == x.Id && p.IsHidden)))
                 .OrderBy(x => x.IsSystemTemplate).ThenBy(x => x.TemplateName);
         }
@@ -57,7 +62,9 @@ namespace FirmaRadar.Controllers
             ViewBag.Last = last;
             ViewBag.History = leads.Where(x => last.ContainsKey(x.Id) || x.MailSkippedAt != null)
                 .OrderByDescending(x => last.TryGetValue(x.Id, out var at) ? at : x.MailSkippedAt).Take(50).ToList();
-            ViewBag.Designs = await Designs().ToListAsync();
+            var templates = await Templates().ToListAsync();
+            ViewBag.Designs = templates.Where(x => x.IsDesigned).ToList();
+            ViewBag.Texts = templates.Where(x => !x.IsDesigned).ToList();
             ViewBag.Sender = (await sender.MailSettingAsync(tenantId))?.MailAddress;
             return View(queue.Take(PageSize).ToList());
         }
