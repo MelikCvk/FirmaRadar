@@ -151,6 +151,13 @@
                 <a class="@(kod == (string)ViewBag.Area ? "active" : "")" asp-controller="Leads" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-iletisim="@ViewBag.Iletisim" asp-route-site="@ViewBag.Site" asp-route-alan="@kod">@ad <span>@adet</span></a>
             }
         </nav>
+        @if (!string.IsNullOrEmpty((string)ViewBag.Area) && !FirmaAlani.Dikkat((string)ViewBag.Area))
+        {
+            <div class="alan-yaz"><span>Bu alandaki yazılmamış firmaların mesajı hazır.</span>
+                <a class="btn btn-primary btn-sm" href="/tek-mail?alan=@ViewBag.Area"><i class="ti ti-mail me-1"></i>Hazır maillere geç</a>
+                <a class="btn btn-primary btn-sm" href="/whatsapp?kim=hepsi&alan=@ViewBag.Area"><i class="ti ti-brand-whatsapp me-1"></i>Hazır WhatsApp mesajlarına geç</a>
+            </div>
+        }
         @if ((string)ViewBag.Area == "elle")
         {
             <p class="alan-not">Bu sitelere ulaşılamadı ya da içeriği okunamadı. Website bağlantısından bakın, firmayı işaretleyip alanını seçin.</p>

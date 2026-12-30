@@ -70,9 +70,13 @@ namespace FirmaRadar.Helpers
             return x.SiteState switch { null => "bekliyor", Tamam => on + "-yok", _ => "elle" };
         }
 
+        /// <summary>Alanın ürün tasarımı: logosu bu dosya olan mail şablonu.</summary>
+        public static int? Tasarim(IEnumerable<MailTemplate> tasarimlar, string urun) =>
+            tasarimlar.FirstOrDefault(x => x.LogoUrl != null && x.LogoUrl.EndsWith(urun == "qrmenu" ? "/mail/qrmenu.png" : "/mail/rendy.png"))?.Id;
+
         public static string Ad(string kod) => Hepsi.First(x => x.Kod == kod).Ad;
 
-        /// <summary>Hazır mesaj yanlış şey söyleyebilir: ürün zaten var ya da siteye bakılamadı.</summary>
-        public static bool Dikkat(string kod) => kod is "elle" or "bekliyor" || kod.EndsWith("-var");
+        /// <summary>Hazır mesaj yanlış şey söyleyebilir: ürün zaten var, siteye bakılamadı ya da sektöre uyan ürün yok.</summary>
+        public static bool Dikkat(string kod) => kod is "elle" or "bekliyor" or "diger-siteli" || kod.EndsWith("-var");
     }
 }

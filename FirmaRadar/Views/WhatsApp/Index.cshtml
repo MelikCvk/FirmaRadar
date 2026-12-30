@@ -261,6 +261,8 @@
                     const uygun = [...sec(kendi), ...digerleri.flatMap(sec)];
                     s.replaceChildren(...uygun.map(d => new Option((d.konu === kendi.kod ? "" : konular.find(x => x.kod === d.konu).ad + ": ") + d.ad, kimlik(d))));
                     if (uygun.some(d => kimlik(d) === onceki)) s.value = onceki;
+                    // Sektörü QR menüye de randevuya da uymayana yalnızca web sitesi önerilir
+                    else if (@Json.Serialize(alanli) && !li.dataset.urun && uygun.some(d => d.kod === "siteyok")) s.value = kendi.kod + ":siteyok";
                     s.hidden = uygun.length < 2;
                 });
                 durumAc((@Json.Serialize(hatirlatma) && k.durumlar.find(d => d.hatirlat)) || k.durumlar[0]);
