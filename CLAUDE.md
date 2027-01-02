@@ -3,6 +3,11 @@
 ASP.NET Core MVC (.NET 10), EF Core + SQLite (`App_Data/firmaradar.db`). Neyin nerede olduğu: `docs/SISTEM-REHBERI.md`.
 
 ## Kurallar
+- **README.md sistem rehberidir; her değişiklikle birlikte, aynı commit içinde güncellenir:**
+  1. Yeni ekran, ayar, tablo, adres veya kural eklendiyse "Nereyi değiştireceğim?" tablosuna satır ekleyin (arıza bilgisi de varsa arıza tablosuna).
+  2. "Son değişiklikler" tablosunun en üstüne tarih, ne değişti ve nerede olduğunu yazın.
+  3. `python3 araclar/rehber.py` çalıştırın. Satır numaralarını ve `otomatik` işaretli tabloları o yazar; elle düzenlemeyin. Kaybolan bir yer varsa söyler.
+  4. Koda bağlantı şöyle yazılır: `[[dosya/yolu.cs|satırda geçen metin]]`.
 - Yanıtlar kısa ve Türkçe. Çalışan yapıyı bozma; her değişikliği teslimden önce test et, denenmemiş şeye "çalışıyor" deme.
 - `master`'a push = canlı yayın. Görünüm değişikliği önce kullanıcıya gösterilir, onaydan sonra `master`'a alınır.
 - Depo herkese açık: anahtar, şifre, veritabanı, yedek, müşteri verisi asla eklenmez. Sır sohbete de yazılmaz (GitHub Secrets ya da panel).
